@@ -249,8 +249,8 @@ export default function DriverDashboard() {
       )}
 
       {showProofModal && (
-        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
-          <div className="max-w-md w-full max-h-[90vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4" onClick={() => setShowProofModal(null)}>
+          <div className="max-w-md w-full max-h-[90vh] overflow-y-auto" onClick={(e) => e.stopPropagation()}>
             <ProofOfDelivery 
               moveId={showProofModal} 
               onComplete={handleDeliveryComplete}
