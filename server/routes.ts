@@ -293,6 +293,42 @@ export async function registerRoutes(
     }
   });
 
+  // === Cancel Move (within 5 minutes) ===
+  app.post(api.moves.cancel.path, isAuthenticated, async (req: any, res) => {
+    const userId = req.user.claims.sub;
+    const profile = await storage.getProfile(userId);
+    const id = parseInt(req.params.id);
+    
+    if (!profile) {
+      return res.status(403).json({ message: "Profile required" });
+    }
+
+    const move = await storage.getMove(id);
+    
+    if (!move) return res.status(404).json({ message: "Move not found" });
+    
+    if (move.customerId !== profile.id) {
+      return res.status(403).json({ message: "You can only cancel your own moves" });
+    }
+
+    if (move.status !== 'pending') {
+      return res.status(400).json({ message: "Can only cancel pending moves" });
+    }
+
+    if (move.createdAt) {
+      const createdAt = new Date(move.createdAt);
+      const now = new Date();
+      const diffMinutes = (now.getTime() - createdAt.getTime()) / (1000 * 60);
+      
+      if (diffMinutes > 5) {
+        return res.status(400).json({ message: "Cancellation period has expired (5 minutes)" });
+      }
+    }
+
+    const updated = await storage.updateMove(id, { status: 'cancelled' });
+    res.json(updated);
+  });
+
   // === Stats ===
   app.get(api.stats.dashboard.path, isAuthenticated, async (req: any, res) => {
     const userId = req.user.claims.sub;

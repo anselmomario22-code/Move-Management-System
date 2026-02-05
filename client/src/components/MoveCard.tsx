@@ -1,10 +1,13 @@
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { format } from "date-fns";
-import { MapPin, Calendar, Package, ArrowRight, Truck, Clock, User, Navigation } from "lucide-react";
+import { format, differenceInMinutes } from "date-fns";
+import { MapPin, Calendar, Package, ArrowRight, Truck, Clock, User, Navigation, X } from "lucide-react";
 import { useLocation } from "wouter";
 import type { MoveWithDetails } from "@shared/schema";
+import { useMutation } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 
 interface MoveCardProps {
   move: MoveWithDetails;
@@ -33,10 +36,29 @@ const statusLabels: Record<string, string> = {
 
 export function MoveCard({ move, isDriverView, onAction, actionLabel, actionVariant = "default", showTrack = false }: MoveCardProps) {
   const [, setLocation] = useLocation();
+  const { toast } = useToast();
   const displayDate = move.scheduledDate || move.createdAt;
   const customerName = move.customer?.user 
     ? `${move.customer.user.firstName || ''} ${move.customer.user.lastName || ''}`.trim() || 'Customer'
     : 'Customer';
+
+  const canCancel = move.status === 'pending' && move.createdAt && 
+    differenceInMinutes(new Date(), new Date(move.createdAt)) < 5;
+
+  const cancelMutation = useMutation({
+    mutationFn: () => apiRequest("POST", `/api/moves/${move.id}/cancel`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/moves'] });
+      toast({ title: "Move cancelled", description: "Your move has been cancelled successfully." });
+    },
+    onError: (error: any) => {
+      toast({ 
+        title: "Cannot cancel", 
+        description: error.message || "The 5-minute cancellation window has expired.",
+        variant: "destructive"
+      });
+    },
+  });
 
   return (
     <Card className="group overflow-hidden border-border/60 shadow-sm hover:shadow-md transition-all duration-300" data-testid={`move-card-${move.id}`}>
@@ -109,7 +131,7 @@ export function MoveCard({ move, isDriverView, onAction, actionLabel, actionVari
         </div>
       </CardContent>
 
-      {(onAction && actionLabel) || showTrack ? (
+      {(onAction && actionLabel) || showTrack || canCancel ? (
         <CardFooter className="p-4 sm:p-5 bg-muted/10 border-t border-border/50 gap-2 flex-wrap">
           {showTrack && (move.status === 'accepted' || move.status === 'in_progress') && (
             <Button 
@@ -120,6 +142,18 @@ export function MoveCard({ move, isDriverView, onAction, actionLabel, actionVari
             >
               <Navigation className="w-4 h-4 mr-2" />
               Track
+            </Button>
+          )}
+          {canCancel && !isDriverView && (
+            <Button 
+              className="flex-1 font-semibold"
+              variant="destructive"
+              onClick={() => cancelMutation.mutate()}
+              disabled={cancelMutation.isPending}
+              data-testid={`button-cancel-${move.id}`}
+            >
+              <X className="w-4 h-4 mr-2" />
+              {cancelMutation.isPending ? "Cancelling..." : "Cancel Move"}
             </Button>
           )}
           {onAction && actionLabel && (

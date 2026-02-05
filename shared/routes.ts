@@ -153,6 +153,15 @@ export const api = {
         400: errorSchemas.validation,
       },
     },
+    cancel: {
+      method: 'POST' as const,
+      path: '/api/moves/:id/cancel',
+      responses: {
+        200: z.custom<typeof moves.$inferSelect>(),
+        400: errorSchemas.validation,
+        404: errorSchemas.notFound,
+      },
+    },
   },
 
   // Stats (Admin)
