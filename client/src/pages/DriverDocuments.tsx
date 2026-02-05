@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { useProfile, useUpdateProfile } from "@/hooks/use-profiles";
+import { useProfile } from "@/hooks/use-profiles";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -8,6 +9,8 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { FileText, Upload, CheckCircle, Clock, XCircle, ArrowLeft, Camera, Car, Shield } from "lucide-react";
 import { Link } from "wouter";
+import { apiRequest } from "@/lib/queryClient";
+import { api } from "@shared/routes";
 
 const verificationStatusConfig = {
   pending: { label: "Pending Review", color: "bg-amber-100 text-amber-700", icon: Clock },
@@ -17,7 +20,7 @@ const verificationStatusConfig = {
 
 export default function DriverDocuments() {
   const { data: profile, isLoading } = useProfile();
-  const updateProfile = useUpdateProfile();
+  const queryClient = useQueryClient();
   const { toast } = useToast();
   
   const [documents, setDocuments] = useState({
@@ -25,6 +28,18 @@ export default function DriverDocuments() {
     vehicleRegistrationUrl: "",
     insuranceUrl: "",
     profilePhotoUrl: "",
+  });
+
+  const updateDocuments = useMutation({
+    mutationFn: async (data: Record<string, string>) => {
+      return apiRequest(api.profiles.uploadDocuments.path, {
+        method: api.profiles.uploadDocuments.method,
+        body: JSON.stringify(data),
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [api.profiles.me.path] });
+    },
   });
 
   if (isLoading) {
@@ -42,6 +57,15 @@ export default function DriverDocuments() {
   const statusConfig = verificationStatusConfig[status];
   const StatusIcon = statusConfig.icon;
 
+  const isValidUrl = (url: string) => {
+    try {
+      new URL(url);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
   const handleSave = () => {
     const updates: Record<string, string> = {};
     if (documents.driverLicenseUrl) updates.driverLicenseUrl = documents.driverLicenseUrl;
@@ -50,14 +74,31 @@ export default function DriverDocuments() {
     if (documents.profilePhotoUrl) updates.profilePhotoUrl = documents.profilePhotoUrl;
 
     if (Object.keys(updates).length === 0) {
-      toast({ title: "No changes", description: "Please enter at least one document URL." });
+      toast({ title: "No changes", description: "Please enter at least one document URL.", variant: "destructive" });
       return;
     }
 
-    updateProfile.mutate(updates, {
+    const invalidUrls = Object.entries(updates).filter(([, url]) => !isValidUrl(url));
+    if (invalidUrls.length > 0) {
+      toast({ 
+        title: "Invalid URL", 
+        description: "Please enter valid URLs starting with http:// or https://", 
+        variant: "destructive" 
+      });
+      return;
+    }
+
+    updateDocuments.mutate(updates, {
       onSuccess: () => {
         toast({ title: "Documents updated", description: "Your documents have been submitted for review." });
         setDocuments({ driverLicenseUrl: "", vehicleRegistrationUrl: "", insuranceUrl: "", profilePhotoUrl: "" });
+      },
+      onError: (error) => {
+        toast({ 
+          title: "Failed to save", 
+          description: error instanceof Error ? error.message : "Please try again.", 
+          variant: "destructive" 
+        });
       },
     });
   };
@@ -158,12 +199,12 @@ export default function DriverDocuments() {
 
           <Button 
             onClick={handleSave} 
-            disabled={updateProfile.isPending}
+            disabled={updateDocuments.isPending}
             className="w-full"
             data-testid="button-save-documents"
           >
             <Upload className="w-4 h-4 mr-2" />
-            {updateProfile.isPending ? "Saving..." : "Save Documents"}
+            {updateDocuments.isPending ? "Saving..." : "Save Documents"}
           </Button>
         </CardContent>
       </Card>

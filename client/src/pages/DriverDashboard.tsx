@@ -137,6 +137,13 @@ export default function DriverDashboard() {
                       title: data.isAvailable ? "You're Online!" : "You're Offline",
                       description: data.isAvailable ? "You can now receive job requests." : "You won't receive new job requests.",
                     });
+                  },
+                  onError: (error) => {
+                    toast({
+                      title: "Failed to update status",
+                      description: error instanceof Error ? error.message : "Please try again.",
+                      variant: "destructive",
+                    });
                   }
                 });
               }}

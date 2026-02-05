@@ -15,7 +15,7 @@ interface EarningsData {
 }
 
 export default function DriverEarnings() {
-  const { data: earnings, isLoading } = useQuery<EarningsData>({
+  const { data: earnings, isLoading, isError, error } = useQuery<EarningsData>({
     queryKey: ["/api/profiles/earnings"],
   });
 
@@ -28,6 +28,31 @@ export default function DriverEarnings() {
             {[1, 2, 3].map(i => <div key={i} className="h-32 bg-muted rounded-2xl" />)}
           </div>
         </div>
+      </div>
+    );
+  }
+
+  if (isError) {
+    return (
+      <div className="max-w-4xl mx-auto px-4 py-8">
+        <div className="flex items-center gap-4 mb-6">
+          <Link href="/driver">
+            <Button variant="ghost" size="icon">
+              <ArrowLeft className="w-5 h-5" />
+            </Button>
+          </Link>
+          <h1 className="text-2xl sm:text-3xl font-display font-bold">Earnings</h1>
+        </div>
+        <Card className="p-8 text-center">
+          <p className="text-destructive mb-2">Failed to load earnings</p>
+          <p className="text-sm text-muted-foreground">{error instanceof Error ? error.message : "Please try again later."}</p>
+          <Link href="/driver">
+            <Button variant="outline" className="mt-4">
+              <ArrowLeft className="w-4 h-4 mr-2" />
+              Back to Dashboard
+            </Button>
+          </Link>
+        </Card>
       </div>
     );
   }
