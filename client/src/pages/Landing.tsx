@@ -48,21 +48,33 @@ export default function Landing() {
             <span className="font-display font-bold text-2xl tracking-tight">MAAV</span>
           </div>
           <div className="flex items-center gap-3">
-            <Button 
-              variant="ghost" 
-              className="font-medium"
-              onClick={() => window.location.href = "/api/login"}
-              data-testid="button-login"
-            >
-              Login
-            </Button>
-            <Button 
-              className="shadow-lg shadow-primary/25"
-              onClick={() => window.location.href = "/api/login"}
-              data-testid="button-get-started"
-            >
-              Get Started
-            </Button>
+            {user && profile ? (
+              <Button 
+                className="shadow-lg shadow-primary/25"
+                onClick={() => setLocation(profile.role === "driver" ? "/driver" : "/dashboard")}
+                data-testid="button-go-dashboard"
+              >
+                Go to Dashboard
+              </Button>
+            ) : (
+              <>
+                <Button 
+                  variant="ghost" 
+                  className="font-medium"
+                  onClick={() => window.location.href = "/api/login"}
+                  data-testid="button-login"
+                >
+                  Login
+                </Button>
+                <Button 
+                  className="shadow-lg shadow-primary/25"
+                  onClick={() => window.location.href = "/api/login"}
+                  data-testid="button-get-started"
+                >
+                  Get Started
+                </Button>
+              </>
+            )}
           </div>
         </header>
 
@@ -87,7 +99,13 @@ export default function Landing() {
                 <Button 
                   size="lg" 
                   className="h-14 px-8 text-lg rounded-xl shadow-xl shadow-primary/25 hover:shadow-2xl hover:shadow-primary/30 transition-all duration-300"
-                  onClick={() => window.location.href = "/api/login"}
+                  onClick={() => {
+                    if (user && profile) {
+                      setLocation("/book");
+                    } else {
+                      window.location.href = "/api/login";
+                    }
+                  }}
                   disabled={isLoading}
                   data-testid="button-ship-now"
                 >
@@ -98,7 +116,13 @@ export default function Landing() {
                   size="lg" 
                   variant="outline" 
                   className="h-14 px-8 text-lg rounded-xl"
-                  onClick={() => window.location.href = "/api/login"}
+                  onClick={() => {
+                    if (user && profile) {
+                      setLocation("/driver");
+                    } else {
+                      window.location.href = "/api/login";
+                    }
+                  }}
                   data-testid="button-become-driver"
                 >
                   <Truck className="mr-2 w-5 h-5" />
@@ -168,7 +192,15 @@ export default function Landing() {
               return (
                 <div 
                   key={vt.id}
-                  className="bg-white p-4 rounded-2xl border border-border/50 text-center hover:shadow-lg hover:border-primary/30 transition-all cursor-pointer group"
+                  onClick={() => {
+                    if (user && profile) {
+                      setLocation(`/book?vehicle=${vt.id}`);
+                    } else {
+                      window.location.href = "/api/login";
+                    }
+                  }}
+                  className="bg-background p-4 rounded-2xl border border-border/50 text-center hover:shadow-lg hover:border-primary/30 transition-all cursor-pointer group"
+                  data-testid={`vehicle-card-${vt.type}`}
                 >
                   <div className="w-12 h-12 mx-auto mb-3 bg-primary/10 rounded-xl flex items-center justify-center group-hover:bg-primary/20 transition-colors">
                     <Icon className="w-6 h-6 text-primary" />
@@ -225,7 +257,14 @@ export default function Landing() {
               size="lg" 
               variant="secondary"
               className="h-14 px-8 text-lg rounded-xl"
-              onClick={() => window.location.href = "/api/login"}
+              onClick={() => {
+                if (user && profile) {
+                  setLocation("/book");
+                } else {
+                  window.location.href = "/api/login";
+                }
+              }}
+              data-testid="button-start-shipping"
             >
               Start Shipping
             </Button>
@@ -233,7 +272,14 @@ export default function Landing() {
               size="lg" 
               variant="outline"
               className="h-14 px-8 text-lg rounded-xl bg-transparent border-white text-white hover:bg-white/10"
-              onClick={() => window.location.href = "/api/login"}
+              onClick={() => {
+                if (user && profile) {
+                  setLocation("/driver");
+                } else {
+                  window.location.href = "/api/login";
+                }
+              }}
+              data-testid="button-drive-earn"
             >
               Drive & Earn
             </Button>
