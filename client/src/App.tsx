@@ -3,16 +3,57 @@ import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
+import { Navigation } from "@/components/Navigation";
+import { AuthWrapper } from "@/pages/AuthWrapper";
+
+// Pages
+import Landing from "@/pages/Landing";
+import CustomerDashboard from "@/pages/CustomerDashboard";
+import DriverDashboard from "@/pages/DriverDashboard";
+import AvailableJobs from "@/pages/AvailableJobs";
+import BookMove from "@/pages/BookMove";
 import NotFound from "@/pages/not-found";
+import { useAuth } from "@/hooks/use-auth";
 
 function Router() {
+  const { user } = useAuth();
+
   return (
-    <Switch>
-      {/* Add pages below */}
-      {/* <Route path="/" component={Home}/> */}
-      {/* Fallback to 404 */}
-      <Route component={NotFound} />
-    </Switch>
+    <div className="min-h-screen bg-background">
+      {user && <Navigation />}
+      
+      <Switch>
+        {/* Public Route */}
+        <Route path="/" component={Landing} />
+        
+        {/* Protected Routes */}
+        <Route path="/dashboard">
+          <AuthWrapper>
+            <CustomerDashboard />
+          </AuthWrapper>
+        </Route>
+        
+        <Route path="/book">
+          <AuthWrapper>
+            <BookMove />
+          </AuthWrapper>
+        </Route>
+
+        <Route path="/driver-dashboard">
+          <AuthWrapper>
+            <DriverDashboard />
+          </AuthWrapper>
+        </Route>
+
+        <Route path="/available-jobs">
+          <AuthWrapper>
+            <AvailableJobs />
+          </AuthWrapper>
+        </Route>
+
+        <Route component={NotFound} />
+      </Switch>
+    </div>
   );
 }
 
