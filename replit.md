@@ -51,6 +51,26 @@ Key tables:
 4. Profile creation required after first login (onboarding)
 5. Protected routes check both authentication and profile existence
 
+### Dual-Role System
+Users can be both customers AND drivers with the same account:
+
+**Database Fields:**
+- `canBeDriver` (boolean) - Whether user is approved for driver mode
+- `activeRole` (enum: customer/driver) - Current operating mode
+- `driverApplicationDate` (timestamp) - When user applied to become a driver
+
+**Role Logic:**
+- `isActingAsDriver` = `role === 'driver'` OR (`activeRole === 'driver'` AND `canBeDriver` AND `verificationStatus === 'approved'`)
+- Original customers can apply to become drivers via `/become-driver` page
+- Approved dual-role users see role switcher in navigation
+
+**API Endpoints:**
+- `POST /api/profiles/switch-role` - Switch between customer/driver mode (validates approval)
+- `POST /api/profiles/apply-driver` - Apply for driver capability
+
+**Server-Side Authorization:**
+All driver-only endpoints enforce isActingAsDriver check to prevent unauthorized access by unapproved customers.
+
 ## External Dependencies
 
 ### Database
