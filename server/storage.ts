@@ -93,7 +93,10 @@ export class DatabaseStorage implements IStorage {
 
   // Moves
   async createMove(move: InsertMove): Promise<Move> {
-    const [newMove] = await db.insert(moves).values(move).returning();
+    const [newMove] = await db.insert(moves).values({
+      ...move,
+      status: 'pending', // Explicitly set status to pending
+    }).returning();
     return newMove;
   }
 

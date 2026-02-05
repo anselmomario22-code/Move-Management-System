@@ -10,7 +10,6 @@ export function useMoves(filters?: MovesFilter) {
     queryKey: [api.moves.list.path, filters],
     queryFn: async () => {
       const url = new URL(window.location.origin + api.moves.list.path);
-      if (filters?.role) url.searchParams.set("role", filters.role);
       if (filters?.status) url.searchParams.set("status", filters.status);
       
       const res = await fetch(url.toString(), { credentials: "include" });
@@ -48,7 +47,7 @@ export function useCreateMove() {
       return api.moves.create.responses[201].parse(await res.json());
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: [api.moves.list.path] });
+      queryClient.invalidateQueries({ queryKey: [api.moves.list.path], exact: false });
     },
   });
 }

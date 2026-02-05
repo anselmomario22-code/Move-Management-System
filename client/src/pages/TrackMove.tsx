@@ -20,7 +20,7 @@ export default function TrackMove() {
   const moveId = params?.id;
 
   const { data: move, isLoading, refetch } = useQuery<MoveWithDetails>({
-    queryKey: ['/api/moves', moveId],
+    queryKey: [`/api/moves/${moveId}`],
     enabled: !!moveId,
     refetchInterval: 5000,
   });
@@ -79,7 +79,7 @@ export default function TrackMove() {
             <CardHeader className="pb-2">
               <div className="flex items-center justify-between">
                 <CardTitle className="text-lg">Status</CardTitle>
-                <Badge className={`${statusConfig.color} text-white`}>
+                <Badge className={`${statusConfig.color} text-white`} data-testid="badge-status">
                   <StatusIcon className="w-3 h-3 mr-1" />
                   {statusConfig.label}
                 </Badge>
@@ -136,11 +136,11 @@ export default function TrackMove() {
                     <div className="grid grid-cols-2 gap-2 text-sm">
                       <div className="p-3 bg-muted/30 rounded-lg">
                         <p className="text-muted-foreground">Latitude</p>
-                        <p className="font-mono font-medium">{move.driverLat?.toFixed(6)}</p>
+                        <p className="font-mono font-medium" data-testid="text-driver-lat">{move.driverLat?.toFixed(6)}</p>
                       </div>
                       <div className="p-3 bg-muted/30 rounded-lg">
                         <p className="text-muted-foreground">Longitude</p>
-                        <p className="font-mono font-medium">{move.driverLng?.toFixed(6)}</p>
+                        <p className="font-mono font-medium" data-testid="text-driver-lng">{move.driverLng?.toFixed(6)}</p>
                       </div>
                     </div>
 

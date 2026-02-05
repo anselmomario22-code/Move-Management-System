@@ -6,7 +6,7 @@ import { Link } from "wouter";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 export default function CustomerDashboard() {
-  const { data: moves, isLoading } = useMoves({ role: 'customer' });
+  const { data: moves, isLoading } = useMoves();
 
   if (isLoading) {
     return (

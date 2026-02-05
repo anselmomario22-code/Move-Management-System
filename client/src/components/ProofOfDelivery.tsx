@@ -169,6 +169,7 @@ export function ProofOfDelivery({ moveId, onComplete }: ProofOfDeliveryProps) {
                   setPhotoUrl(null);
                   if (photoInputRef.current) photoInputRef.current.value = '';
                 }}
+                data-testid="button-retake-photo"
               >
                 Retake
               </Button>
@@ -204,6 +205,7 @@ export function ProofOfDelivery({ moveId, onComplete }: ProofOfDeliveryProps) {
               onTouchStart={startDrawing}
               onTouchMove={draw}
               onTouchEnd={stopDrawing}
+              data-testid="canvas-signature"
             />
             {signatureUrl && (
               <Button
@@ -211,6 +213,7 @@ export function ProofOfDelivery({ moveId, onComplete }: ProofOfDeliveryProps) {
                 size="sm"
                 className="absolute top-1 right-1"
                 onClick={clearSignature}
+                data-testid="button-clear-signature"
               >
                 Clear
               </Button>
