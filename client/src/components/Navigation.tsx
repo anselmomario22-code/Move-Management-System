@@ -26,7 +26,7 @@ export function Navigation() {
                 <Box className="w-6 h-6" />
               </div>
               <span className="font-display font-bold text-xl tracking-tight text-foreground">
-                Maav
+                MAAV
               </span>
             </Link>
 

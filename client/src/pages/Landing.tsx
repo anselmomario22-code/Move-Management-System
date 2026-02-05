@@ -55,7 +55,7 @@ export default function Landing() {
             <div className="bg-primary text-white p-2 rounded-xl shadow-lg shadow-primary/30">
               <Package className="w-6 h-6" />
             </div>
-            <span className="font-display font-bold text-2xl tracking-tight">Maav</span>
+            <span className="font-display font-bold text-2xl tracking-tight">MAAV</span>
           </div>
           <div className="flex items-center gap-3">
             <Button 
@@ -196,7 +196,7 @@ export default function Landing() {
       <section className="py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
-            <h2 className="text-3xl font-display font-bold mb-3">Why Choose Maav?</h2>
+            <h2 className="text-3xl font-display font-bold mb-3">Why Choose MAAV?</h2>
             <p className="text-muted-foreground max-w-2xl mx-auto">
               The smartest way to move your cargo
             </p>
@@ -256,10 +256,10 @@ export default function Landing() {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center gap-4">
           <div className="flex items-center gap-2">
             <Package className="w-5 h-5 text-primary" />
-            <span className="font-display font-bold">Maav</span>
+            <span className="font-display font-bold">MAAV</span>
           </div>
           <p className="text-sm text-muted-foreground">
-            2025 Maav. Fast, reliable cargo delivery.
+            2025 MAAV. Fast, reliable cargo delivery.
           </p>
         </div>
       </footer>

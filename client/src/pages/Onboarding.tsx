@@ -57,7 +57,7 @@ export default function Onboarding() {
             <User className="w-6 h-6" />
           </div>
           <CardTitle className="text-2xl font-display">Complete Your Profile</CardTitle>
-          <CardDescription>Tell us how you'll be using Maav</CardDescription>
+          <CardDescription>Tell us how you'll be using MAAV</CardDescription>
         </CardHeader>
         <CardContent>
           <Form {...form}>
