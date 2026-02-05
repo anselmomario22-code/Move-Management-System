@@ -1,34 +1,61 @@
 import { db } from "./db";
-import { eq, and, desc, ne } from "drizzle-orm";
+import { eq, and, desc, or, sql } from "drizzle-orm";
 import { 
-  users, profiles, moves, reviews,
-  type User, type Profile, type Move, type Review,
-  type InsertProfile, type InsertMove, type InsertReview
+  users, profiles, moves, reviews, vehicleTypes,
+  type User, type Profile, type Move, type Review, type VehicleType,
+  type InsertProfile, type InsertMove, type InsertReview, type MoveWithDetails, type ProfileWithUser
 } from "@shared/schema";
 
 export interface IStorage {
+  // Vehicle Types
+  getVehicleTypes(): Promise<VehicleType[]>;
+  getVehicleType(id: number): Promise<VehicleType | undefined>;
+  
   // Profiles
-  getProfile(userId: string): Promise<Profile | undefined>;
+  getProfile(userId: string): Promise<ProfileWithUser | undefined>;
   getProfileById(id: number): Promise<Profile | undefined>;
-  createProfile(userId: string, profile: InsertProfile): Promise<Profile>;
+  createProfile(userId: string, profile: Partial<InsertProfile>): Promise<Profile>;
   updateProfile(userId: string, updates: Partial<InsertProfile>): Promise<Profile>;
+  toggleAvailability(userId: string): Promise<Profile>;
 
   // Moves
   createMove(move: InsertMove): Promise<Move>;
-  getMove(id: number): Promise<(Move & { customer?: Profile, driver?: Profile }) | undefined>;
-  getMoves(filters?: { status?: string, role?: string, userId?: string }): Promise<(Move & { customer?: Profile })[]>;
+  getMove(id: number): Promise<MoveWithDetails | undefined>;
+  getMovesByProfile(profileId: number, role: 'customer' | 'driver' | 'admin'): Promise<MoveWithDetails[]>;
   updateMove(id: number, updates: Partial<Move>): Promise<Move>;
   
-  // Reviews
-  createReview(review: InsertReview): Promise<Review>;
-  getReviewsForTarget(targetId: number): Promise<Review[]>;
+  // Stats
+  getDashboardStats(): Promise<{
+    totalMoves: number;
+    activeMoves: number;
+    completedMoves: number;
+    totalDrivers: number;
+    totalCustomers: number;
+    revenue: number;
+  }>;
 }
 
 export class DatabaseStorage implements IStorage {
+  // Vehicle Types
+  async getVehicleTypes(): Promise<VehicleType[]> {
+    return await db.select().from(vehicleTypes);
+  }
+
+  async getVehicleType(id: number): Promise<VehicleType | undefined> {
+    const [vt] = await db.select().from(vehicleTypes).where(eq(vehicleTypes.id, id));
+    return vt;
+  }
+
   // Profiles
-  async getProfile(userId: string): Promise<Profile | undefined> {
-    const [profile] = await db.select().from(profiles).where(eq(profiles.userId, userId));
-    return profile;
+  async getProfile(userId: string): Promise<ProfileWithUser | undefined> {
+    const result = await db.query.profiles.findFirst({
+      where: eq(profiles.userId, userId),
+      with: {
+        user: true,
+        vehicleType: true,
+      }
+    });
+    return result as ProfileWithUser | undefined;
   }
 
   async getProfileById(id: number): Promise<Profile | undefined> {
@@ -36,8 +63,12 @@ export class DatabaseStorage implements IStorage {
     return profile;
   }
 
-  async createProfile(userId: string, profile: InsertProfile): Promise<Profile> {
-    const [newProfile] = await db.insert(profiles).values({ ...profile, userId }).returning();
+  async createProfile(userId: string, profile: Partial<InsertProfile>): Promise<Profile> {
+    const [newProfile] = await db.insert(profiles).values({ 
+      ...profile, 
+      userId,
+      role: profile.role || 'customer'
+    }).returning();
     return newProfile;
   }
 
@@ -49,80 +80,79 @@ export class DatabaseStorage implements IStorage {
     return updated;
   }
 
+  async toggleAvailability(userId: string): Promise<Profile> {
+    const profile = await this.getProfile(userId);
+    if (!profile) throw new Error("Profile not found");
+    
+    const [updated] = await db.update(profiles)
+      .set({ isAvailable: !profile.isAvailable })
+      .where(eq(profiles.userId, userId))
+      .returning();
+    return updated;
+  }
+
   // Moves
   async createMove(move: InsertMove): Promise<Move> {
     const [newMove] = await db.insert(moves).values(move).returning();
     return newMove;
   }
 
-  async getMove(id: number): Promise<(Move & { customer?: Profile, driver?: Profile }) | undefined> {
+  async getMove(id: number): Promise<MoveWithDetails | undefined> {
     const result = await db.query.moves.findFirst({
       where: eq(moves.id, id),
       with: {
-        customer: true,
-        driver: true
+        customer: {
+          with: { user: true }
+        },
+        driver: {
+          with: { user: true }
+        },
+        vehicleType: true
       }
     });
-    return result;
+    return result as MoveWithDetails | undefined;
   }
 
-  async getMoves(filters?: { status?: string, role?: string, userId?: string }): Promise<(Move & { customer?: Profile })[]> {
-    const conditions = [];
-
-    if (filters?.status) {
-      conditions.push(eq(moves.status, filters.status as any));
-    }
-
-    if (filters?.role === 'customer' && filters.userId) {
-       // Need to find profile ID first, but for efficiency assume we pass profile ID or handle upstream
-       // Here we assume filters.userId is actually the Profile ID for simplicity in this method, 
-       // or we join. Let's do a join or subquery logic.
-       // ACTUALLY: The caller should pass the profileId. 
-       // Let's refine the interface usage in routes.
-    }
-    
-    // Simplification: We will use Drizzle's query builder which is nicer
-    return await db.query.moves.findMany({
-      orderBy: [desc(moves.createdAt)],
-      with: {
-        customer: true
-      },
-      where: (moves, { eq, and, or }) => {
-        const parts = [];
-        if (filters?.status) parts.push(eq(moves.status, filters.status as any));
-        
-        // This part relies on caller passing the right ID. 
-        // But wait, the interface says userId (string).
-        // I need to look up the profile first if I want to filter by user.
-        return and(...parts);
-      }
-    });
-  }
-
-  // Explicit method for better type safety and logic
-  async getMovesByProfile(profileId: number, role: 'customer' | 'driver' | 'admin'): Promise<(Move & { customer?: Profile })[]> {
+  async getMovesByProfile(profileId: number, role: 'customer' | 'driver' | 'admin'): Promise<MoveWithDetails[]> {
     if (role === 'admin') {
-      return this.getMoves(); // Return all
+      const result = await db.query.moves.findMany({
+        orderBy: [desc(moves.createdAt)],
+        with: {
+          customer: { with: { user: true } },
+          driver: { with: { user: true } },
+          vehicleType: true
+        }
+      });
+      return result as MoveWithDetails[];
     }
 
     if (role === 'customer') {
-      return await db.query.moves.findMany({
+      const result = await db.query.moves.findMany({
         where: eq(moves.customerId, profileId),
         orderBy: [desc(moves.createdAt)],
-        with: { customer: true }
+        with: {
+          customer: { with: { user: true } },
+          driver: { with: { user: true } },
+          vehicleType: true
+        }
       });
+      return result as MoveWithDetails[];
     }
 
     if (role === 'driver') {
-      // Drivers see their own jobs OR open jobs
-      return await db.query.moves.findMany({
-        where: (table, { eq, or, and }) => or(
-          eq(table.driverId, profileId),
-          and(eq(table.status, 'open'))
+      const result = await db.query.moves.findMany({
+        where: or(
+          eq(moves.driverId, profileId),
+          eq(moves.status, 'pending')
         ),
         orderBy: [desc(moves.createdAt)],
-        with: { customer: true }
+        with: {
+          customer: { with: { user: true } },
+          driver: { with: { user: true } },
+          vehicleType: true
+        }
       });
+      return result as MoveWithDetails[];
     }
 
     return [];
@@ -136,14 +166,25 @@ export class DatabaseStorage implements IStorage {
     return updated;
   }
 
-  // Reviews
-  async createReview(review: InsertReview): Promise<Review> {
-    const [newReview] = await db.insert(reviews).values(review).returning();
-    return newReview;
-  }
+  // Stats
+  async getDashboardStats() {
+    const [totalMovesResult] = await db.select({ count: sql<number>`count(*)` }).from(moves);
+    const [activeMovesResult] = await db.select({ count: sql<number>`count(*)` }).from(moves).where(
+      or(eq(moves.status, 'pending'), eq(moves.status, 'accepted'), eq(moves.status, 'in_progress'))
+    );
+    const [completedMovesResult] = await db.select({ count: sql<number>`count(*)` }).from(moves).where(eq(moves.status, 'completed'));
+    const [driversResult] = await db.select({ count: sql<number>`count(*)` }).from(profiles).where(eq(profiles.role, 'driver'));
+    const [customersResult] = await db.select({ count: sql<number>`count(*)` }).from(profiles).where(eq(profiles.role, 'customer'));
+    const [revenueResult] = await db.select({ sum: sql<number>`coalesce(sum(price), 0)` }).from(moves).where(eq(moves.status, 'completed'));
 
-  async getReviewsForTarget(targetId: number): Promise<Review[]> {
-    return await db.select().from(reviews).where(eq(reviews.targetId, targetId));
+    return {
+      totalMoves: Number(totalMovesResult?.count || 0),
+      activeMoves: Number(activeMovesResult?.count || 0),
+      completedMoves: Number(completedMovesResult?.count || 0),
+      totalDrivers: Number(driversResult?.count || 0),
+      totalCustomers: Number(customersResult?.count || 0),
+      revenue: Number(revenueResult?.sum || 0),
+    };
   }
 }
 

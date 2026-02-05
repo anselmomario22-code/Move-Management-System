@@ -1,265 +1,414 @@
-import { useState } from "react";
-import { useForm, useFieldArray } from "react-hook-form";
+import { useState, useEffect } from "react";
+import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { insertMoveSchema } from "@shared/schema";
 import { useCreateMove } from "@/hooks/use-moves";
+import { useVehicleTypes } from "@/hooks/use-vehicle-types";
 import { useLocation } from "wouter";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { ArrowLeft, Plus, Trash2, MapPin, Calendar as CalendarIcon, Package, DollarSign } from "lucide-react";
+import { Checkbox } from "@/components/ui/checkbox";
+import { ArrowLeft, MapPin, Calendar as CalendarIcon, Package, DollarSign, Bike, Car, Truck, Check } from "lucide-react";
 import { z } from "zod";
 
-// Frontend schema that handles dates as strings for the input, then transforms
-const formSchema = insertMoveSchema.extend({
-  date: z.string().refine((val) => new Date(val) > new Date(), "Date must be in the future"),
-  items: z.array(z.object({
-    name: z.string().min(1, "Item name required"),
-    quantity: z.number().min(1, "Quantity must be at least 1"),
-  })).min(1, "Add at least one item"),
-});
+const formSchema = z.object({
+  vehicleTypeId: z.number().min(1, "Select a vehicle type"),
+  pickupAddress: z.string().min(5, "Enter pickup address"),
+  pickupDetails: z.string().optional(),
+  dropoffAddress: z.string().min(5, "Enter dropoff address"),
+  dropoffDetails: z.string().optional(),
+  scheduledDate: z.string().optional(),
+  isImmediate: z.boolean().default(true),
+  description: z.string().optional(),
+  itemCount: z.number().min(1).default(1),
+  requiresHelper: z.boolean().default(false),
+  distanceKm: z.number().optional(),
+}).refine(
+  (data) => data.isImmediate || (data.scheduledDate && data.scheduledDate.length > 0),
+  {
+    message: "Please select a scheduled date",
+    path: ["scheduledDate"],
+  }
+);
 
 type BookingForm = z.infer<typeof formSchema>;
 
-const STEPS = ["Locations", "Details", "Review"];
+const STEPS = ["Vehicle", "Locations", "Details", "Review"];
+
+const vehicleIcons: Record<string, any> = {
+  motorcycle: Bike,
+  sedan: Car,
+  minivan: Truck,
+  panelvan: Truck,
+  light_truck: Truck,
+  medium_truck: Truck,
+  heavy_truck: Truck,
+};
 
 export default function BookMove() {
   const [step, setStep] = useState(0);
   const [, setLocation] = useLocation();
+  const [estimatedPrice, setEstimatedPrice] = useState(0);
   const createMove = useCreateMove();
+  const { data: vehicleTypes, isLoading: loadingVehicles } = useVehicleTypes();
 
   const form = useForm<BookingForm>({
     resolver: zodResolver(formSchema),
     defaultValues: {
+      vehicleTypeId: 0,
       pickupAddress: "",
+      pickupDetails: "",
       dropoffAddress: "",
-      date: "",
-      items: [{ name: "", quantity: 1 }],
-      price: 0,
+      dropoffDetails: "",
+      scheduledDate: "",
+      isImmediate: true,
+      description: "",
+      itemCount: 1,
+      requiresHelper: false,
+      distanceKm: 10,
     },
   });
 
-  const { fields, append, remove } = useFieldArray({
-    control: form.control,
-    name: "items",
-  });
+  const selectedVehicleId = form.watch("vehicleTypeId");
+  const requiresHelper = form.watch("requiresHelper");
+  const itemCount = form.watch("itemCount");
+  const isImmediate = form.watch("isImmediate");
 
-  // Calculate estimated price
-  const items = form.watch("items");
-  const estimatedPrice = 5000 + (items.reduce((acc, item) => acc + (item.quantity * 1000), 0)); // Base $50 + $10/item
+  useEffect(() => {
+    if (selectedVehicleId && vehicleTypes) {
+      const vehicle = vehicleTypes.find(v => v.id === selectedVehicleId);
+      if (vehicle) {
+        const distanceKm = form.getValues("distanceKm") || 10;
+        const base = vehicle.basePrice;
+        const distance = distanceKm * vehicle.pricePerKm;
+        const helper = requiresHelper ? 2000 : 0;
+        setEstimatedPrice(base + distance + helper);
+      }
+    }
+  }, [selectedVehicleId, requiresHelper, vehicleTypes]);
 
   const onSubmit = (data: BookingForm) => {
-    // Inject calculated price and transform date
+    const finalIsImmediate = !data.scheduledDate || data.scheduledDate === "";
+    
     createMove.mutate({
-      ...data,
-      date: new Date(data.date), // Convert string to Date object
+      vehicleTypeId: data.vehicleTypeId,
+      pickupAddress: data.pickupAddress,
+      pickupDetails: data.pickupDetails || null,
+      dropoffAddress: data.dropoffAddress,
+      dropoffDetails: data.dropoffDetails || null,
+      scheduledDate: data.scheduledDate ? new Date(data.scheduledDate) : null,
+      isImmediate: finalIsImmediate,
+      description: data.description || null,
+      itemCount: data.itemCount,
+      requiresHelper: data.requiresHelper,
+      distanceKm: data.distanceKm || 10,
       price: estimatedPrice,
+      customerId: 0,
     }, {
       onSuccess: () => setLocation("/dashboard"),
     });
   };
 
   const nextStep = async () => {
-    let isValid = false;
-    if (step === 0) isValid = await form.trigger(["pickupAddress", "dropoffAddress"]);
-    if (step === 1) isValid = await form.trigger(["date", "items"]);
+    let isValid = true;
+    
+    if (step === 0) {
+      isValid = selectedVehicleId > 0;
+      if (!isValid) form.setError("vehicleTypeId", { message: "Select a vehicle type" });
+    }
+    if (step === 1) {
+      isValid = await form.trigger(["pickupAddress", "dropoffAddress"]);
+    }
     
     if (isValid) setStep(s => s + 1);
   };
 
+  const selectedVehicle = vehicleTypes?.find(v => v.id === selectedVehicleId);
+
   return (
-    <div className="min-h-screen bg-muted/20 py-12">
+    <div className="min-h-screen bg-muted/20 py-8 pb-20">
       <div className="max-w-3xl mx-auto px-4">
-        {/* Header */}
-        <div className="mb-8">
-          <Button variant="ghost" className="mb-4 pl-0 hover:bg-transparent hover:text-primary" onClick={() => setLocation("/dashboard")}>
+        <div className="mb-6">
+          <Button variant="ghost" className="mb-2 pl-0 hover:bg-transparent hover:text-primary" onClick={() => setLocation("/dashboard")}>
             <ArrowLeft className="w-4 h-4 mr-2" />
-            Back to Dashboard
+            Back
           </Button>
-          <h1 className="text-3xl font-display font-bold">Book a Move</h1>
+          <h1 className="text-2xl sm:text-3xl font-display font-bold">Book a Move</h1>
         </div>
 
-        {/* Progress Steps */}
-        <div className="flex justify-between mb-8 relative">
-          <div className="absolute top-1/2 left-0 right-0 h-0.5 bg-border -z-10 -translate-y-1/2" />
+        <div className="flex justify-between mb-6 relative">
+          <div className="absolute top-4 left-0 right-0 h-0.5 bg-border -z-10" />
           {STEPS.map((label, i) => (
-            <div key={label} className="flex flex-col items-center gap-2 bg-background px-2">
+            <div key={label} className="flex flex-col items-center gap-1 bg-background px-1">
               <div 
                 className={`
                   w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm transition-all
-                  ${step >= i ? "bg-primary text-primary-foreground scale-110" : "bg-muted text-muted-foreground border-2 border-border"}
+                  ${step >= i ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground border-2 border-border"}
                 `}
               >
-                {i + 1}
+                {step > i ? <Check className="w-4 h-4" /> : i + 1}
               </div>
-              <span className={`text-xs font-medium ${step >= i ? "text-primary" : "text-muted-foreground"}`}>{label}</span>
+              <span className={`text-xs font-medium hidden sm:block ${step >= i ? "text-primary" : "text-muted-foreground"}`}>{label}</span>
             </div>
           ))}
         </div>
 
         <Card className="border-border shadow-lg">
-          <CardContent className="p-6 sm:p-8">
+          <CardContent className="p-4 sm:p-6">
             <Form {...form}>
-              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+              <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
                 
-                {/* Step 1: Locations */}
                 {step === 0 && (
-                  <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-300">
-                    <div className="space-y-4">
-                      <div className="flex items-center gap-2 text-lg font-semibold border-b pb-2">
-                        <MapPin className="w-5 h-5 text-primary" />
-                        Locations
-                      </div>
-                      
-                      <FormField
-                        control={form.control}
-                        name="pickupAddress"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Pickup Address</FormLabel>
-                            <FormControl>
-                              <Input placeholder="Enter pickup location" className="h-12 text-lg" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-
-                      <FormField
-                        control={form.control}
-                        name="dropoffAddress"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Dropoff Address</FormLabel>
-                            <FormControl>
-                              <Input placeholder="Enter destination" className="h-12 text-lg" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
+                  <div className="space-y-4 animate-in fade-in duration-300">
+                    <div className="flex items-center gap-2 text-lg font-semibold border-b pb-2">
+                      <Truck className="w-5 h-5 text-primary" />
+                      Select Vehicle Type
                     </div>
-                  </div>
-                )}
-
-                {/* Step 2: Date & Items */}
-                {step === 1 && (
-                  <div className="space-y-8 animate-in fade-in slide-in-from-right-4 duration-300">
-                    <div className="space-y-4">
-                      <div className="flex items-center gap-2 text-lg font-semibold border-b pb-2">
-                        <CalendarIcon className="w-5 h-5 text-primary" />
-                        Date & Time
-                      </div>
-                      <FormField
-                        control={form.control}
-                        name="date"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>Preferred Move Date</FormLabel>
-                            <FormControl>
-                              <Input type="datetime-local" className="h-12" {...field} />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </div>
-
-                    <div className="space-y-4">
-                      <div className="flex items-center justify-between border-b pb-2">
-                        <div className="flex items-center gap-2 text-lg font-semibold">
-                          <Package className="w-5 h-5 text-primary" />
-                          Inventory
-                        </div>
-                        <Button type="button" size="sm" onClick={() => append({ name: "", quantity: 1 })}>
-                          <Plus className="w-4 h-4 mr-1" /> Add Item
-                        </Button>
-                      </div>
-
-                      <div className="space-y-3">
-                        {fields.map((field, index) => (
-                          <div key={field.id} className="flex gap-3 items-start">
-                            <FormField
-                              control={form.control}
-                              name={`items.${index}.quantity`}
-                              render={({ field }) => (
-                                <FormItem className="w-20">
-                                  <FormControl>
-                                    <Input 
-                                      type="number" 
-                                      min={1} 
-                                      {...field} 
-                                      onChange={e => field.onChange(parseInt(e.target.value))}
-                                    />
-                                  </FormControl>
-                                </FormItem>
-                              )}
-                            />
-                            <FormField
-                              control={form.control}
-                              name={`items.${index}.name`}
-                              render={({ field }) => (
-                                <FormItem className="flex-1">
-                                  <FormControl>
-                                    <Input placeholder="Item name (e.g. Sofa, Box)" {...field} />
-                                  </FormControl>
-                                  <FormMessage />
-                                </FormItem>
-                              )}
-                            />
-                            <Button 
-                              type="button" 
-                              variant="ghost" 
-                              size="icon" 
-                              className="text-muted-foreground hover:text-destructive"
-                              onClick={() => remove(index)}
-                              disabled={fields.length === 1}
+                    
+                    {loadingVehicles ? (
+                      <div className="text-center py-8 text-muted-foreground">Loading vehicles...</div>
+                    ) : (
+                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                        {vehicleTypes?.map((vt) => {
+                          const Icon = vehicleIcons[vt.type] || Truck;
+                          const isSelected = selectedVehicleId === vt.id;
+                          return (
+                            <div
+                              key={vt.id}
+                              data-testid={`vehicle-${vt.type}`}
+                              onClick={() => form.setValue("vehicleTypeId", vt.id, { shouldValidate: true })}
+                              className={`
+                                cursor-pointer rounded-xl border-2 p-4 flex flex-col items-center gap-2 transition-all
+                                ${isSelected ? 'border-primary bg-primary/5 shadow-md' : 'border-border hover:border-primary/50'}
+                              `}
                             >
-                              <Trash2 className="w-4 h-4" />
-                            </Button>
-                          </div>
-                        ))}
+                              <Icon className={`w-8 h-8 ${isSelected ? 'text-primary' : 'text-muted-foreground'}`} />
+                              <span className="font-semibold text-sm text-center">{vt.name}</span>
+                              <span className="text-xs text-muted-foreground">{vt.maxWeight}kg max</span>
+                              <span className="text-sm font-bold text-primary">${(vt.basePrice / 100).toFixed(0)}+</span>
+                            </div>
+                          );
+                        })}
                       </div>
-                      <FormMessage>{form.formState.errors.items?.root?.message}</FormMessage>
-                    </div>
+                    )}
+                    {form.formState.errors.vehicleTypeId && (
+                      <p className="text-destructive text-sm">{form.formState.errors.vehicleTypeId.message}</p>
+                    )}
                   </div>
                 )}
 
-                {/* Step 3: Review */}
+                {step === 1 && (
+                  <div className="space-y-4 animate-in fade-in duration-300">
+                    <div className="flex items-center gap-2 text-lg font-semibold border-b pb-2">
+                      <MapPin className="w-5 h-5 text-primary" />
+                      Pickup & Dropoff
+                    </div>
+                    
+                    <FormField
+                      control={form.control}
+                      name="pickupAddress"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Pickup Address</FormLabel>
+                          <FormControl>
+                            <Input data-testid="input-pickup" placeholder="Enter pickup location" className="h-12" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="pickupDetails"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Pickup Details (optional)</FormLabel>
+                          <FormControl>
+                            <Input data-testid="input-pickup-details" placeholder="Floor, apt number, gate code..." {...field} />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="dropoffAddress"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Dropoff Address</FormLabel>
+                          <FormControl>
+                            <Input data-testid="input-dropoff" placeholder="Enter destination" className="h-12" {...field} />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="dropoffDetails"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Dropoff Details (optional)</FormLabel>
+                          <FormControl>
+                            <Input data-testid="input-dropoff-details" placeholder="Floor, apt number, gate code..." {...field} />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                )}
+
                 {step === 2 && (
-                  <div className="space-y-6 animate-in fade-in slide-in-from-right-4 duration-300">
-                    <div className="bg-primary/5 p-6 rounded-2xl border border-primary/10">
-                      <div className="flex items-center gap-3 text-2xl font-bold text-primary mb-2">
+                  <div className="space-y-6 animate-in fade-in duration-300">
+                    <div className="flex items-center gap-2 text-lg font-semibold border-b pb-2">
+                      <Package className="w-5 h-5 text-primary" />
+                      Move Details
+                    </div>
+
+                    <FormField
+                      control={form.control}
+                      name="isImmediate"
+                      render={({ field }) => (
+                        <FormItem className="flex items-center gap-3">
+                          <FormControl>
+                            <Checkbox 
+                              data-testid="checkbox-immediate"
+                              checked={field.value}
+                              onCheckedChange={(checked) => {
+                                field.onChange(checked);
+                                if (checked) {
+                                  form.setValue("scheduledDate", "");
+                                }
+                              }}
+                            />
+                          </FormControl>
+                          <FormLabel className="!mt-0 cursor-pointer">Book for now (immediate pickup)</FormLabel>
+                        </FormItem>
+                      )}
+                    />
+
+                    {!isImmediate && (
+                      <FormField
+                        control={form.control}
+                        name="scheduledDate"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Scheduled Date & Time</FormLabel>
+                            <FormControl>
+                              <Input data-testid="input-schedule" type="datetime-local" className="h-12" {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    )}
+
+                    <FormField
+                      control={form.control}
+                      name="description"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>What are you moving?</FormLabel>
+                          <FormControl>
+                            <Textarea 
+                              data-testid="input-description"
+                              placeholder="Describe the items (e.g., 2 sofas, 5 boxes, a refrigerator...)" 
+                              className="resize-none h-20"
+                              {...field} 
+                            />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="itemCount"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Approximate number of items</FormLabel>
+                          <FormControl>
+                            <Input 
+                              data-testid="input-item-count"
+                              type="number" 
+                              min={1} 
+                              className="h-12 w-24"
+                              {...field} 
+                              onChange={e => field.onChange(parseInt(e.target.value) || 1)}
+                            />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="requiresHelper"
+                      render={({ field }) => (
+                        <FormItem className="flex items-center gap-3 p-4 bg-muted/50 rounded-xl">
+                          <FormControl>
+                            <Checkbox 
+                              data-testid="checkbox-helper"
+                              checked={field.value}
+                              onCheckedChange={field.onChange}
+                            />
+                          </FormControl>
+                          <div>
+                            <FormLabel className="!mt-0 cursor-pointer">I need a helper (+$20)</FormLabel>
+                            <p className="text-sm text-muted-foreground">Extra person to help with loading/unloading</p>
+                          </div>
+                        </FormItem>
+                      )}
+                    />
+                  </div>
+                )}
+
+                {step === 3 && (
+                  <div className="space-y-6 animate-in fade-in duration-300">
+                    <div className="bg-primary/10 p-6 rounded-2xl border border-primary/20">
+                      <div className="flex items-center gap-3 text-3xl font-bold text-primary mb-1">
                         <DollarSign className="w-8 h-8" />
                         ${(estimatedPrice / 100).toFixed(2)}
                       </div>
-                      <p className="text-muted-foreground">Estimated Total Price</p>
+                      <p className="text-muted-foreground">Estimated Total</p>
                     </div>
 
-                    <div className="grid sm:grid-cols-2 gap-6">
-                      <div className="space-y-2">
-                        <span className="text-sm text-muted-foreground uppercase font-bold">From</span>
-                        <p className="font-medium">{form.getValues("pickupAddress")}</p>
+                    <div className="grid sm:grid-cols-2 gap-4">
+                      <div className="space-y-1 p-3 bg-muted/30 rounded-lg">
+                        <span className="text-xs text-muted-foreground uppercase font-bold">Vehicle</span>
+                        <p className="font-medium">{selectedVehicle?.name}</p>
                       </div>
-                      <div className="space-y-2">
-                        <span className="text-sm text-muted-foreground uppercase font-bold">To</span>
-                        <p className="font-medium">{form.getValues("dropoffAddress")}</p>
+                      <div className="space-y-1 p-3 bg-muted/30 rounded-lg">
+                        <span className="text-xs text-muted-foreground uppercase font-bold">Items</span>
+                        <p className="font-medium">{itemCount} item(s)</p>
                       </div>
-                      <div className="space-y-2">
-                        <span className="text-sm text-muted-foreground uppercase font-bold">Date</span>
-                        <p className="font-medium">{new Date(form.getValues("date")).toLocaleString()}</p>
+                      <div className="space-y-1 p-3 bg-muted/30 rounded-lg">
+                        <span className="text-xs text-muted-foreground uppercase font-bold">From</span>
+                        <p className="font-medium text-sm">{form.getValues("pickupAddress")}</p>
                       </div>
-                      <div className="space-y-2">
-                        <span className="text-sm text-muted-foreground uppercase font-bold">Items</span>
-                        <p className="font-medium">{fields.length} items to move</p>
+                      <div className="space-y-1 p-3 bg-muted/30 rounded-lg">
+                        <span className="text-xs text-muted-foreground uppercase font-bold">To</span>
+                        <p className="font-medium text-sm">{form.getValues("dropoffAddress")}</p>
+                      </div>
+                      <div className="space-y-1 p-3 bg-muted/30 rounded-lg">
+                        <span className="text-xs text-muted-foreground uppercase font-bold">When</span>
+                        <p className="font-medium">{isImmediate ? "ASAP" : form.getValues("scheduledDate") || "Not set"}</p>
                       </div>
                     </div>
+
+                    {requiresHelper && (
+                      <div className="p-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg text-amber-800 dark:text-amber-200 text-sm">
+                        Helper included (+$20)
+                      </div>
+                    )}
                   </div>
                 )}
 
-                {/* Footer Actions */}
-                <div className="flex justify-between pt-6 border-t">
+                <div className="flex justify-between pt-4 border-t gap-4">
                   <Button 
                     type="button" 
                     variant="outline" 
@@ -269,12 +418,18 @@ export default function BookMove() {
                     Back
                   </Button>
                   
-                  {step < 2 ? (
-                    <Button type="button" onClick={nextStep}>
-                      Next Step
+                  {step < 3 ? (
+                    <Button type="button" onClick={nextStep} data-testid="button-next">
+                      Next
                     </Button>
                   ) : (
-                    <Button type="submit" size="lg" disabled={createMove.isPending} className="px-8">
+                    <Button 
+                      type="submit" 
+                      size="lg" 
+                      disabled={createMove.isPending} 
+                      className="px-8"
+                      data-testid="button-confirm"
+                    >
                       {createMove.isPending ? "Booking..." : "Confirm Booking"}
                     </Button>
                   )}

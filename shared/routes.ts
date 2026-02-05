@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { insertMoveSchema, insertProfileSchema, insertReviewSchema, moves, profiles, reviews } from './schema';
+import { insertMoveSchema, insertProfileSchema, moves, profiles, vehicleTypes } from './schema';
 
 export const errorSchemas = {
   validation: z.object({
@@ -15,6 +15,17 @@ export const errorSchemas = {
 };
 
 export const api = {
+  // Vehicle Types
+  vehicleTypes: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/vehicle-types',
+      responses: {
+        200: z.array(z.custom<typeof vehicleTypes.$inferSelect>()),
+      },
+    },
+  },
+
   // Profiles
   profiles: {
     me: {
@@ -28,7 +39,7 @@ export const api = {
     create: {
       method: 'POST' as const,
       path: '/api/profiles',
-      input: insertProfileSchema.pick({ role: true, phone: true, bio: true, vehicleType: true }),
+      input: insertProfileSchema.pick({ role: true, phone: true, bio: true, vehicleTypeId: true, licensePlate: true }),
       responses: {
         201: z.custom<typeof profiles.$inferSelect>(),
         400: errorSchemas.validation,
@@ -41,7 +52,14 @@ export const api = {
       responses: {
         200: z.custom<typeof profiles.$inferSelect>(),
       },
-    }
+    },
+    toggleAvailability: {
+      method: 'POST' as const,
+      path: '/api/profiles/toggle-availability',
+      responses: {
+        200: z.custom<typeof profiles.$inferSelect>(),
+      },
+    },
   },
 
   // Moves
@@ -50,18 +68,17 @@ export const api = {
       method: 'GET' as const,
       path: '/api/moves',
       input: z.object({
-        status: z.enum(['open', 'accepted', 'in_progress', 'completed', 'cancelled']).optional(),
-        role: z.enum(['customer', 'driver', 'admin']).optional(), // filter by my role
+        status: z.enum(['pending', 'accepted', 'in_progress', 'completed', 'cancelled']).optional(),
       }).optional(),
       responses: {
-        200: z.array(z.custom<typeof moves.$inferSelect & { customer?: typeof profiles.$inferSelect }>()),
+        200: z.array(z.custom<typeof moves.$inferSelect>()),
       },
     },
     get: {
       method: 'GET' as const,
       path: '/api/moves/:id',
       responses: {
-        200: z.custom<typeof moves.$inferSelect & { customer?: typeof profiles.$inferSelect, driver?: typeof profiles.$inferSelect }>(),
+        200: z.custom<typeof moves.$inferSelect>(),
         404: errorSchemas.notFound,
       },
     },
@@ -72,6 +89,25 @@ export const api = {
       responses: {
         201: z.custom<typeof moves.$inferSelect>(),
         400: errorSchemas.validation,
+      },
+    },
+    calculatePrice: {
+      method: 'POST' as const,
+      path: '/api/moves/calculate-price',
+      input: z.object({
+        vehicleTypeId: z.number(),
+        distanceKm: z.number().optional(),
+        requiresHelper: z.boolean().optional(),
+      }),
+      responses: {
+        200: z.object({ 
+          price: z.number(),
+          breakdown: z.object({
+            base: z.number(),
+            distance: z.number(),
+            helper: z.number(),
+          })
+        }),
       },
     },
     accept: {
@@ -90,6 +126,24 @@ export const api = {
       responses: {
         200: z.custom<typeof moves.$inferSelect>(),
         400: errorSchemas.validation,
+      },
+    },
+  },
+
+  // Stats (Admin)
+  stats: {
+    dashboard: {
+      method: 'GET' as const,
+      path: '/api/stats/dashboard',
+      responses: {
+        200: z.object({
+          totalMoves: z.number(),
+          activeMoves: z.number(),
+          completedMoves: z.number(),
+          totalDrivers: z.number(),
+          totalCustomers: z.number(),
+          revenue: z.number(),
+        }),
       },
     },
   },

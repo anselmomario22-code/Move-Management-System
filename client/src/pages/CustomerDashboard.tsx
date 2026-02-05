@@ -21,7 +21,7 @@ export default function CustomerDashboard() {
     );
   }
 
-  const activeMoves = moves?.filter(m => ['open', 'accepted', 'in_progress'].includes(m.status));
+  const activeMoves = moves?.filter(m => ['pending', 'accepted', 'in_progress'].includes(m.status));
   const pastMoves = moves?.filter(m => ['completed', 'cancelled'].includes(m.status));
 
   return (

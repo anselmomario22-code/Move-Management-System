@@ -1,8 +1,8 @@
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { insertProfileSchema } from "@shared/schema";
 import { useCreateProfile } from "@/hooks/use-profiles";
+import { useVehicleTypes } from "@/hooks/use-vehicle-types";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -12,12 +12,12 @@ import { useLocation } from "wouter";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { User, Truck } from "lucide-react";
 
-// Only allow required fields for onboarding
-const onboardingSchema = insertProfileSchema.pick({ 
-  role: true, 
-  phone: true, 
-  bio: true, 
-  vehicleType: true 
+const onboardingSchema = z.object({
+  role: z.enum(["customer", "driver"]),
+  phone: z.string().min(5, "Enter a valid phone number"),
+  bio: z.string().optional(),
+  vehicleTypeId: z.number().optional(),
+  licensePlate: z.string().optional(),
 });
 
 type OnboardingForm = z.infer<typeof onboardingSchema>;
@@ -25,6 +25,7 @@ type OnboardingForm = z.infer<typeof onboardingSchema>;
 export default function Onboarding() {
   const [, setLocation] = useLocation();
   const createProfile = useCreateProfile();
+  const { data: vehicleTypes, isLoading: loadingVehicles } = useVehicleTypes();
 
   const form = useForm<OnboardingForm>({
     resolver: zodResolver(onboardingSchema),
@@ -32,16 +33,16 @@ export default function Onboarding() {
       role: "customer",
       phone: "",
       bio: "",
+      vehicleTypeId: undefined,
+      licensePlate: "",
     },
   });
 
   const role = form.watch("role");
 
   const onSubmit = (data: OnboardingForm) => {
-    createProfile.mutate(data, {
+    createProfile.mutate(data as any, {
       onSuccess: () => {
-        // Redirection handled by AuthWrapper in App.tsx
-        // but as a fallback we can direct them based on role
         if (data.role === "customer") setLocation("/dashboard");
         else setLocation("/driver-dashboard");
       },
@@ -67,10 +68,11 @@ export default function Onboarding() {
                 name="role"
                 render={({ field }) => (
                   <FormItem className="space-y-3">
-                    <FormLabel>I want to be a...</FormLabel>
+                    <FormLabel>I want to...</FormLabel>
                     <FormControl>
                       <div className="grid grid-cols-2 gap-4">
                         <div 
+                          data-testid="role-customer"
                           className={`
                             cursor-pointer rounded-xl border-2 p-4 flex flex-col items-center gap-2 transition-all
                             ${field.value === 'customer' ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'}
@@ -78,9 +80,11 @@ export default function Onboarding() {
                           onClick={() => field.onChange('customer')}
                         >
                           <User className="w-8 h-8 text-primary" />
-                          <span className="font-semibold">Customer</span>
+                          <span className="font-semibold">Ship Cargo</span>
+                          <span className="text-xs text-muted-foreground text-center">I need to move items</span>
                         </div>
                         <div 
+                          data-testid="role-driver"
                           className={`
                             cursor-pointer rounded-xl border-2 p-4 flex flex-col items-center gap-2 transition-all
                             ${field.value === 'driver' ? 'border-primary bg-primary/5' : 'border-border hover:border-primary/50'}
@@ -88,7 +92,8 @@ export default function Onboarding() {
                           onClick={() => field.onChange('driver')}
                         >
                           <Truck className="w-8 h-8 text-primary" />
-                          <span className="font-semibold">Driver</span>
+                          <span className="font-semibold">Drive & Earn</span>
+                          <span className="text-xs text-muted-foreground text-center">I have a vehicle</span>
                         </div>
                       </div>
                     </FormControl>
@@ -104,7 +109,7 @@ export default function Onboarding() {
                   <FormItem>
                     <FormLabel>Phone Number</FormLabel>
                     <FormControl>
-                      <Input placeholder="+1 (555) 000-0000" className="h-11" {...field} />
+                      <Input data-testid="input-phone" placeholder="+1 (555) 000-0000" className="h-11" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -115,22 +120,45 @@ export default function Onboarding() {
                 <>
                   <FormField
                     control={form.control}
-                    name="vehicleType"
+                    name="vehicleTypeId"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Vehicle Type</FormLabel>
-                        <Select onValueChange={field.onChange} defaultValue={field.value || undefined}>
+                        <FormLabel>Your Vehicle Type</FormLabel>
+                        <Select 
+                          onValueChange={(val) => field.onChange(parseInt(val, 10))} 
+                          value={field.value?.toString()}
+                        >
                           <FormControl>
-                            <SelectTrigger className="h-11">
-                              <SelectValue placeholder="Select vehicle" />
+                            <SelectTrigger data-testid="select-vehicle" className="h-11">
+                              <SelectValue placeholder="Select your vehicle" />
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
-                            <SelectItem value="Van">Cargo Van</SelectItem>
-                            <SelectItem value="Truck">Box Truck</SelectItem>
-                            <SelectItem value="Pickup">Pickup Truck</SelectItem>
+                            {loadingVehicles ? (
+                              <SelectItem value="-1" disabled>Loading...</SelectItem>
+                            ) : (
+                              vehicleTypes?.map((vt) => (
+                                <SelectItem key={vt.id} value={vt.id.toString()}>
+                                  {vt.name} ({vt.maxWeight}kg max)
+                                </SelectItem>
+                              ))
+                            )}
                           </SelectContent>
                         </Select>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+
+                  <FormField
+                    control={form.control}
+                    name="licensePlate"
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormLabel>License Plate</FormLabel>
+                        <FormControl>
+                          <Input data-testid="input-license" placeholder="ABC-1234" className="h-11" {...field} />
+                        </FormControl>
                         <FormMessage />
                       </FormItem>
                     )}
@@ -141,11 +169,12 @@ export default function Onboarding() {
                     name="bio"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Bio / Experience</FormLabel>
+                        <FormLabel>About You (optional)</FormLabel>
                         <FormControl>
                           <Textarea 
-                            placeholder="Tell customers about your experience moving..." 
-                            className="resize-none h-24"
+                            data-testid="input-bio"
+                            placeholder="Tell customers about your experience..." 
+                            className="resize-none h-20"
                             {...field} 
                             value={field.value || ""} 
                           />
@@ -161,8 +190,9 @@ export default function Onboarding() {
                 type="submit" 
                 className="w-full h-12 text-lg font-semibold shadow-lg hover:shadow-xl transition-all"
                 disabled={createProfile.isPending}
+                data-testid="button-submit"
               >
-                {createProfile.isPending ? "Creating Profile..." : "Complete Setup"}
+                {createProfile.isPending ? "Creating Profile..." : "Get Started"}
               </Button>
             </form>
           </Form>

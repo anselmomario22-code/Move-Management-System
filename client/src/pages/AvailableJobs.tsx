@@ -2,12 +2,18 @@ import { useMoves, useAcceptMove } from "@/hooks/use-moves";
 import { MoveCard } from "@/components/MoveCard";
 import { useToast } from "@/hooks/use-toast";
 import { useLocation } from "wouter";
+import { Briefcase, RefreshCw } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { useQueryClient } from "@tanstack/react-query";
 
 export default function AvailableJobs() {
-  const { data: moves, isLoading } = useMoves({ status: 'open' });
+  const { data: moves, isLoading, refetch } = useMoves();
   const acceptMove = useAcceptMove();
   const { toast } = useToast();
   const [, setLocation] = useLocation();
+
+  // Filter only pending jobs that aren't assigned
+  const pendingJobs = moves?.filter(m => m.status === 'pending');
 
   const handleAccept = (id: number) => {
     acceptMove.mutate(id, {
@@ -17,36 +23,65 @@ export default function AvailableJobs() {
           description: "This move has been added to your schedule.",
         });
         setLocation("/driver-dashboard");
+      },
+      onError: () => {
+        toast({
+          title: "Failed",
+          description: "Could not accept this job. It may have been taken.",
+          variant: "destructive"
+        });
       }
     });
   };
 
-  if (isLoading) return <div className="p-8">Loading...</div>;
+  if (isLoading) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 py-8">
+        <div className="animate-pulse space-y-6">
+          <div className="h-8 w-48 bg-muted rounded" />
+          <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+            {[1, 2, 3].map(i => <div key={i} className="h-64 bg-muted rounded-2xl" />)}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
-      <div>
-        <h1 className="text-3xl font-display font-bold text-foreground">Available Jobs</h1>
-        <p className="text-muted-foreground mt-1">Browse and accept open moving requests.</p>
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground">Available Jobs</h1>
+          <p className="text-muted-foreground mt-1 text-sm">Accept jobs to start earning</p>
+        </div>
+        <Button variant="outline" size="sm" onClick={() => refetch()} data-testid="button-refresh">
+          <RefreshCw className="w-4 h-4 mr-2" />
+          Refresh
+        </Button>
       </div>
 
-      <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-        {moves?.map((move) => (
-          <MoveCard 
-            key={move.id} 
-            move={move} 
-            isDriverView
-            onAction={handleAccept}
-            actionLabel="Accept Job"
-            actionVariant="default"
-          />
-        ))}
-        {moves?.length === 0 && (
-          <div className="col-span-full py-16 text-center text-muted-foreground">
-            No open jobs available right now. Check back later!
+      {pendingJobs && pendingJobs.length > 0 ? (
+        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+          {pendingJobs.map((move) => (
+            <MoveCard 
+              key={move.id} 
+              move={move} 
+              isDriverView
+              onAction={() => handleAccept(move.id)}
+              actionLabel="Accept Job"
+              actionVariant="default"
+            />
+          ))}
+        </div>
+      ) : (
+        <div className="flex flex-col items-center justify-center py-16 bg-muted/20 border-2 border-dashed border-border/60 rounded-3xl text-center">
+          <div className="bg-muted p-4 rounded-full mb-4">
+            <Briefcase className="w-8 h-8 text-muted-foreground" />
           </div>
-        )}
-      </div>
+          <h3 className="text-lg font-bold text-foreground">No jobs available</h3>
+          <p className="text-muted-foreground max-w-sm mt-2">Check back soon for new moving requests</p>
+        </div>
+      )}
     </div>
   );
 }

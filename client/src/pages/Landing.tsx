@@ -1,104 +1,268 @@
 import { useAuth } from "@/hooks/use-auth";
+import { useProfile } from "@/hooks/use-profiles";
+import { useVehicleTypes } from "@/hooks/use-vehicle-types";
 import { Button } from "@/components/ui/button";
-import { Box, Truck, ShieldCheck, MapPin, ArrowRight } from "lucide-react";
+import { Card } from "@/components/ui/card";
+import { Truck, ShieldCheck, Clock, DollarSign, ArrowRight, Bike, Car, Package, Zap, Users, MapPin, Loader2 } from "lucide-react";
+import { useLocation } from "wouter";
+import { useEffect } from "react";
+import Onboarding from "./Onboarding";
+
+const vehicleIcons: Record<string, any> = {
+  motorcycle: Bike,
+  sedan: Car,
+  minivan: Truck,
+  panelvan: Truck,
+  light_truck: Truck,
+  medium_truck: Truck,
+  heavy_truck: Truck,
+};
 
 export default function Landing() {
-  const { isLoading } = useAuth();
+  const { user, isLoading } = useAuth();
+  const { data: profile, isLoading: profileLoading } = useProfile();
+  const { data: vehicleTypes } = useVehicleTypes();
+  const [, setLocation] = useLocation();
+
+  useEffect(() => {
+    if (!isLoading && !profileLoading && user && profile) {
+      if (profile.role === "customer") {
+        setLocation("/dashboard");
+      } else if (profile.role === "driver") {
+        setLocation("/driver-dashboard");
+      }
+    }
+  }, [user, profile, isLoading, profileLoading, setLocation]);
+
+  if (isLoading || profileLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (user && !profile) {
+    return <Onboarding />;
+  }
 
   return (
     <div className="min-h-screen bg-background font-body selection:bg-primary/20">
       {/* Hero Section */}
-      <div className="relative overflow-hidden">
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top_right,_var(--tw-gradient-stops))] from-primary/10 via-background to-background" />
-        
-        <header className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex justify-between items-center">
+      <div className="relative overflow-hidden bg-gradient-to-br from-primary/5 via-background to-accent/30">
+        <header className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
           <div className="flex items-center gap-2">
-            <div className="bg-primary text-white p-2 rounded-xl shadow-lg shadow-primary/20">
-              <Box className="w-6 h-6" />
+            <div className="bg-primary text-white p-2 rounded-xl shadow-lg shadow-primary/30">
+              <Package className="w-6 h-6" />
             </div>
             <span className="font-display font-bold text-2xl tracking-tight">Qmove</span>
           </div>
-          <Button 
-            variant="ghost" 
-            className="font-medium hover:bg-white/50"
-            onClick={() => window.location.href = "/api/login"}
-          >
-            Login
-          </Button>
+          <div className="flex items-center gap-3">
+            <Button 
+              variant="ghost" 
+              className="font-medium"
+              onClick={() => window.location.href = "/api/login"}
+              data-testid="button-login"
+            >
+              Login
+            </Button>
+            <Button 
+              className="shadow-lg shadow-primary/25"
+              onClick={() => window.location.href = "/api/login"}
+              data-testid="button-get-started"
+            >
+              Get Started
+            </Button>
+          </div>
         </header>
 
-        <main className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-16 pb-24 lg:pt-32 lg:pb-40">
+        <main className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-20 lg:pt-20 lg:pb-32">
           <div className="grid lg:grid-cols-2 gap-12 items-center">
-            <div className="space-y-8">
-              <h1 className="font-display text-5xl sm:text-6xl lg:text-7xl font-bold tracking-tight text-foreground leading-[1.1]">
-                Moving made <br/>
-                <span className="text-primary bg-primary/10 px-4 rounded-2xl inline-block -rotate-1 mt-2">simple.</span>
+            <div className="space-y-6">
+              <div className="inline-flex items-center gap-2 bg-primary/10 text-primary px-4 py-2 rounded-full text-sm font-semibold">
+                <Zap className="w-4 h-4" />
+                Fast & Reliable Moving Service
+              </div>
+              
+              <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-foreground leading-[1.1]">
+                Move Anything,<br />
+                <span className="text-primary">Anywhere.</span>
               </h1>
-              <p className="text-xl text-muted-foreground leading-relaxed max-w-lg">
-                Connect with professional drivers instantly. Track your move in real-time. Experience the future of relocation.
+              
+              <p className="text-lg text-muted-foreground leading-relaxed max-w-lg">
+                From small packages to full home relocations. Get matched with a driver in seconds and save 15-30% on every move.
               </p>
               
-              <div className="flex flex-col sm:flex-row gap-4 pt-4">
+              <div className="flex flex-col sm:flex-row gap-3 pt-2">
                 <Button 
                   size="lg" 
-                  className="h-14 px-8 text-lg rounded-2xl shadow-xl shadow-primary/25 hover:shadow-2xl hover:shadow-primary/30 hover:-translate-y-0.5 transition-all duration-300"
+                  className="h-14 px-8 text-lg rounded-xl shadow-xl shadow-primary/25 hover:shadow-2xl hover:shadow-primary/30 transition-all duration-300"
                   onClick={() => window.location.href = "/api/login"}
                   disabled={isLoading}
+                  data-testid="button-ship-now"
                 >
-                  Get Started
+                  Ship Now
                   <ArrowRight className="ml-2 w-5 h-5" />
                 </Button>
                 <Button 
                   size="lg" 
                   variant="outline" 
-                  className="h-14 px-8 text-lg rounded-2xl bg-white/50 backdrop-blur-sm hover:bg-white transition-all duration-300"
+                  className="h-14 px-8 text-lg rounded-xl"
+                  onClick={() => window.location.href = "/api/login"}
+                  data-testid="button-become-driver"
                 >
-                  Learn More
+                  <Truck className="mr-2 w-5 h-5" />
+                  Become a Driver
                 </Button>
               </div>
 
-              <div className="flex items-center gap-6 pt-8 text-sm font-medium text-muted-foreground">
+              {/* Trust Badges */}
+              <div className="flex flex-wrap items-center gap-6 pt-6 text-sm font-medium text-muted-foreground">
                 <div className="flex items-center gap-2">
-                  <ShieldCheck className="w-5 h-5 text-primary" />
-                  Insured Moves
+                  <Clock className="w-5 h-5 text-primary" />
+                  24/7 Service
                 </div>
                 <div className="flex items-center gap-2">
-                  <Truck className="w-5 h-5 text-primary" />
+                  <ShieldCheck className="w-5 h-5 text-primary" />
                   Verified Drivers
+                </div>
+                <div className="flex items-center gap-2">
+                  <DollarSign className="w-5 h-5 text-primary" />
+                  Best Prices
                 </div>
               </div>
             </div>
 
-            <div className="relative lg:h-[600px] w-full">
-              {/* Abstract decoration */}
-              <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[120%] h-[120%] bg-gradient-to-tr from-primary/20 to-accent/20 rounded-full blur-3xl -z-10 opacity-60 animate-pulse" />
+            {/* Hero Image/Stats */}
+            <div className="relative hidden lg:block">
+              <div className="absolute inset-0 bg-gradient-to-tr from-primary/20 to-accent/20 rounded-full blur-3xl -z-10 opacity-60" />
               
-              {/* Unsplash Image with descriptive comment */}
-              {/* modern moving truck logistics delivery happy family unpacking */}
-              <div className="relative rounded-[2.5rem] overflow-hidden shadow-2xl border-8 border-white rotate-2 hover:rotate-0 transition-transform duration-700">
-                <img 
-                  src="https://images.unsplash.com/photo-1600585152220-90363fe7e115?auto=format&fit=crop&q=80&w=1600"
-                  alt="Happy family moving in"
-                  className="w-full h-full object-cover"
-                />
-                
-                {/* Floating card */}
-                <div className="absolute bottom-8 left-8 right-8 bg-white/90 backdrop-blur-md p-6 rounded-2xl shadow-lg border border-white/50">
-                  <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 rounded-full bg-green-100 flex items-center justify-center">
-                      <Truck className="w-6 h-6 text-green-600" />
-                    </div>
-                    <div>
-                      <h3 className="font-bold text-foreground">Move In Progress</h3>
-                      <p className="text-sm text-muted-foreground">Arriving in 15 mins</p>
-                    </div>
+              <Card className="p-8 bg-white/80 backdrop-blur-sm">
+                <div className="grid grid-cols-2 gap-6">
+                  <div className="text-center p-4 bg-primary/5 rounded-2xl">
+                    <div className="text-3xl font-bold text-primary">10s</div>
+                    <div className="text-sm text-muted-foreground">Avg. Matching Time</div>
+                  </div>
+                  <div className="text-center p-4 bg-primary/5 rounded-2xl">
+                    <div className="text-3xl font-bold text-primary">30%</div>
+                    <div className="text-sm text-muted-foreground">Save vs Market</div>
+                  </div>
+                  <div className="text-center p-4 bg-primary/5 rounded-2xl">
+                    <div className="text-3xl font-bold text-primary">24/7</div>
+                    <div className="text-sm text-muted-foreground">Always Available</div>
+                  </div>
+                  <div className="text-center p-4 bg-primary/5 rounded-2xl">
+                    <div className="text-3xl font-bold text-primary">5K+</div>
+                    <div className="text-sm text-muted-foreground">Active Drivers</div>
                   </div>
                 </div>
-              </div>
+              </Card>
             </div>
           </div>
         </main>
       </div>
+
+      {/* Vehicle Types Section */}
+      <section className="py-16 bg-muted/30">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-10">
+            <h2 className="text-3xl font-display font-bold mb-3">Wide Vehicle Range</h2>
+            <p className="text-muted-foreground max-w-2xl mx-auto">
+              From motorcycles to heavy trucks - we have the right vehicle for every cargo type
+            </p>
+          </div>
+
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-4">
+            {vehicleTypes?.map((vt) => {
+              const Icon = vehicleIcons[vt.type] || Truck;
+              return (
+                <div 
+                  key={vt.id}
+                  className="bg-white p-4 rounded-2xl border border-border/50 text-center hover:shadow-lg hover:border-primary/30 transition-all cursor-pointer group"
+                >
+                  <div className="w-12 h-12 mx-auto mb-3 bg-primary/10 rounded-xl flex items-center justify-center group-hover:bg-primary/20 transition-colors">
+                    <Icon className="w-6 h-6 text-primary" />
+                  </div>
+                  <div className="font-semibold text-sm">{vt.name}</div>
+                  <div className="text-xs text-muted-foreground mt-1">{vt.maxWeight}kg</div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* Features Section */}
+      <section className="py-20">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-12">
+            <h2 className="text-3xl font-display font-bold mb-3">Why Choose Qmove?</h2>
+            <p className="text-muted-foreground max-w-2xl mx-auto">
+              The smartest way to move your cargo
+            </p>
+          </div>
+
+          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
+            {[
+              { icon: Zap, title: "Fast Matching", desc: "Get matched with a driver in just 10 seconds" },
+              { icon: DollarSign, title: "Best Prices", desc: "Save 15-30% compared to traditional moving" },
+              { icon: ShieldCheck, title: "Verified Drivers", desc: "All drivers are background-checked" },
+              { icon: MapPin, title: "Real-time Tracking", desc: "Track your cargo from pickup to delivery" },
+            ].map((feature, i) => (
+              <Card key={i} className="p-6 text-center hover:shadow-lg transition-shadow">
+                <div className="w-14 h-14 mx-auto mb-4 bg-primary/10 rounded-2xl flex items-center justify-center">
+                  <feature.icon className="w-7 h-7 text-primary" />
+                </div>
+                <h3 className="font-bold text-lg mb-2">{feature.title}</h3>
+                <p className="text-sm text-muted-foreground">{feature.desc}</p>
+              </Card>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* CTA Section */}
+      <section className="py-16 bg-primary">
+        <div className="max-w-4xl mx-auto px-4 text-center">
+          <h2 className="text-3xl font-display font-bold text-white mb-4">
+            Ready to move?
+          </h2>
+          <p className="text-primary-foreground/80 mb-8 text-lg">
+            Join thousands of satisfied customers and drivers
+          </p>
+          <div className="flex flex-col sm:flex-row gap-4 justify-center">
+            <Button 
+              size="lg" 
+              variant="secondary"
+              className="h-14 px-8 text-lg rounded-xl"
+              onClick={() => window.location.href = "/api/login"}
+            >
+              Start Shipping
+            </Button>
+            <Button 
+              size="lg" 
+              variant="outline"
+              className="h-14 px-8 text-lg rounded-xl bg-transparent border-white text-white hover:bg-white/10"
+              onClick={() => window.location.href = "/api/login"}
+            >
+              Drive & Earn
+            </Button>
+          </div>
+        </div>
+      </section>
+
+      {/* Footer */}
+      <footer className="py-8 border-t">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center gap-4">
+          <div className="flex items-center gap-2">
+            <Package className="w-5 h-5 text-primary" />
+            <span className="font-display font-bold">Qmove</span>
+          </div>
+          <p className="text-sm text-muted-foreground">
+            2025 Qmove. Fast, reliable cargo delivery.
+          </p>
+        </div>
+      </footer>
     </div>
   );
 }

@@ -4,6 +4,28 @@ import { storage } from "./storage";
 import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
 import { api } from "@shared/routes";
 import { z } from "zod";
+import { db } from "./db";
+import { vehicleTypes } from "@shared/schema";
+
+async function seedVehicleTypes() {
+  const existing = await storage.getVehicleTypes();
+  if (existing.length === 0) {
+    const vehicleData = [
+      { type: 'motorcycle' as const, name: 'Motorcycle', description: 'Small packages, documents', maxWeight: 20, maxVolume: '40x40x40 cm', basePrice: 500, pricePerKm: 50, icon: 'bike' },
+      { type: 'sedan' as const, name: 'Sedan', description: 'Small items, luggage', maxWeight: 100, maxVolume: '1.2m x 0.8m x 0.5m', basePrice: 1000, pricePerKm: 100, icon: 'car' },
+      { type: 'minivan' as const, name: 'Minivan', description: 'Furniture, appliances', maxWeight: 500, maxVolume: '2m x 1.2m x 1m', basePrice: 2000, pricePerKm: 150, icon: 'truck' },
+      { type: 'panelvan' as const, name: 'Panel Van', description: 'Office moves, medium loads', maxWeight: 1000, maxVolume: '3m x 1.5m x 1.5m', basePrice: 3500, pricePerKm: 200, icon: 'truck' },
+      { type: 'light_truck' as const, name: 'Light Truck', description: 'Home moves, large items', maxWeight: 2000, maxVolume: '4m x 2m x 2m', basePrice: 5000, pricePerKm: 300, icon: 'truck' },
+      { type: 'medium_truck' as const, name: 'Medium Truck', description: 'Full home relocations', maxWeight: 5000, maxVolume: '6m x 2.5m x 2.5m', basePrice: 8000, pricePerKm: 400, icon: 'truck' },
+      { type: 'heavy_truck' as const, name: 'Heavy Truck', description: 'Commercial, industrial', maxWeight: 10000, maxVolume: '8m x 2.5m x 3m', basePrice: 15000, pricePerKm: 600, icon: 'truck' },
+    ];
+    
+    for (const vt of vehicleData) {
+      await db.insert(vehicleTypes).values(vt);
+    }
+    console.log('Seeded vehicle types');
+  }
+}
 
 export async function registerRoutes(
   httpServer: Server,
@@ -13,6 +35,15 @@ export async function registerRoutes(
   // Setup Auth
   await setupAuth(app);
   registerAuthRoutes(app);
+
+  // Seed data
+  await seedVehicleTypes();
+
+  // === Vehicle Types ===
+  app.get(api.vehicleTypes.list.path, async (req, res) => {
+    const types = await storage.getVehicleTypes();
+    res.json(types);
+  });
 
   // === Profiles ===
   
@@ -30,7 +61,6 @@ export async function registerRoutes(
     try {
       const input = api.profiles.create.input.parse(req.body);
       
-      // Check if profile exists
       const existing = await storage.getProfile(userId);
       if (existing) {
         return res.status(400).json({ message: "Profile already exists" });
@@ -53,6 +83,12 @@ export async function registerRoutes(
     res.json(updated);
   });
 
+  app.post(api.profiles.toggleAvailability.path, isAuthenticated, async (req: any, res) => {
+    const userId = req.user.claims.sub;
+    const updated = await storage.toggleAvailability(userId);
+    res.json(updated);
+  });
+
   // === Moves ===
 
   app.get(api.moves.list.path, isAuthenticated, async (req: any, res) => {
@@ -61,7 +97,6 @@ export async function registerRoutes(
     
     if (!profile) return res.status(404).json({ message: "Complete your profile first" });
 
-    // Filter by role automatically
     const moves = await storage.getMovesByProfile(profile.id, profile.role as any);
     res.json(moves);
   });
@@ -73,6 +108,32 @@ export async function registerRoutes(
     res.json(move);
   });
 
+  app.post(api.moves.calculatePrice.path, async (req, res) => {
+    try {
+      const input = api.moves.calculatePrice.input.parse(req.body);
+      const vehicleType = await storage.getVehicleType(input.vehicleTypeId);
+      
+      if (!vehicleType) {
+        return res.status(404).json({ message: "Vehicle type not found" });
+      }
+
+      const distanceKm = input.distanceKm || 10; // Default 10km
+      const base = vehicleType.basePrice;
+      const distance = Math.round(distanceKm * vehicleType.pricePerKm);
+      const helper = input.requiresHelper ? 2000 : 0; // $20 for helper
+
+      res.json({
+        price: base + distance + helper,
+        breakdown: { base, distance, helper }
+      });
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      throw err;
+    }
+  });
+
   app.post(api.moves.create.path, isAuthenticated, async (req: any, res) => {
     const userId = req.user.claims.sub;
     const profile = await storage.getProfile(userId);
@@ -81,19 +142,36 @@ export async function registerRoutes(
       return res.status(403).json({ message: "Only customers can book moves" });
     }
 
-    const input = api.moves.create.input.parse(req.body);
-    
-    // Add logic to calculate price if not provided (mock)
-    // For now trust the input or set default
-    const moveData = {
-      ...input,
-      customerId: profile.id,
-      price: input.price || 10000, // Default $100
-      status: 'open' as const
-    };
+    try {
+      const input = api.moves.create.input.parse(req.body);
+      
+      // Calculate price if not provided
+      let price = input.price;
+      if (!price) {
+        const vehicleType = await storage.getVehicleType(input.vehicleTypeId);
+        if (vehicleType) {
+          const distanceKm = input.distanceKm || 10;
+          price = vehicleType.basePrice + Math.round(distanceKm * vehicleType.pricePerKm);
+          if (input.requiresHelper) price += 2000;
+        } else {
+          price = 5000; // Default $50
+        }
+      }
 
-    const move = await storage.createMove(moveData);
-    res.status(201).json(move);
+      const moveData = {
+        ...input,
+        customerId: profile.id,
+        price,
+      };
+
+      const move = await storage.createMove(moveData);
+      res.status(201).json(move);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      throw err;
+    }
   });
 
   app.post(api.moves.accept.path, isAuthenticated, async (req: any, res) => {
@@ -108,11 +186,12 @@ export async function registerRoutes(
     const move = await storage.getMove(id);
 
     if (!move) return res.status(404).json({ message: "Move not found" });
-    if (move.status !== 'open') return res.status(400).json({ message: "Move already taken" });
+    if (move.status !== 'pending') return res.status(400).json({ message: "Move already taken" });
 
     const updated = await storage.updateMove(id, {
       driverId: profile.id,
-      status: 'accepted'
+      status: 'accepted',
+      acceptedAt: new Date()
     });
 
     res.json(updated);
@@ -122,22 +201,43 @@ export async function registerRoutes(
     const userId = req.user.claims.sub;
     const profile = await storage.getProfile(userId);
     const id = parseInt(req.params.id);
-    const input = api.moves.updateStatus.input.parse(req.body);
-
-    const move = await storage.getMove(id);
-    if (!move) return res.status(404).json({ message: "Move not found" });
-
-    // Validate permission
-    // Driver can update to in_progress/completed
-    // Customer can cancel?
-    // Admin can do anything
     
-    if (profile?.role === 'driver' && move.driverId !== profile.id) {
-       return res.status(403).json({ message: "Not your job" });
+    try {
+      const input = api.moves.updateStatus.input.parse(req.body);
+      const move = await storage.getMove(id);
+      
+      if (!move) return res.status(404).json({ message: "Move not found" });
+
+      if (profile?.role === 'driver' && move.driverId !== profile.id) {
+        return res.status(403).json({ message: "Not your job" });
+      }
+
+      const updates: any = { status: input.status };
+      if (input.status === 'completed') {
+        updates.completedAt = new Date();
+      }
+      
+      const updated = await storage.updateMove(id, updates);
+      res.json(updated);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      throw err;
     }
+  });
+
+  // === Stats ===
+  app.get(api.stats.dashboard.path, isAuthenticated, async (req: any, res) => {
+    const userId = req.user.claims.sub;
+    const profile = await storage.getProfile(userId);
     
-    const updated = await storage.updateMove(id, { status: input.status as any });
-    res.json(updated);
+    if (!profile || profile.role !== 'admin') {
+      return res.status(403).json({ message: "Admin only" });
+    }
+
+    const stats = await storage.getDashboardStats();
+    res.json(stats);
   });
 
   return httpServer;

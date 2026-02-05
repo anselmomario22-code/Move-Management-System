@@ -2,103 +2,117 @@ import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
-import { MapPin, Calendar, Package, ArrowRight, DollarSign } from "lucide-react";
-import type { Move, Profile } from "@shared/schema";
+import { MapPin, Calendar, Package, ArrowRight, Truck, Clock, User } from "lucide-react";
+import type { MoveWithDetails } from "@shared/schema";
 
 interface MoveCardProps {
-  move: Move & { customer?: Profile };
+  move: MoveWithDetails;
   isDriverView?: boolean;
   onAction?: (id: number) => void;
   actionLabel?: string;
   actionVariant?: "default" | "secondary" | "destructive" | "outline";
 }
 
-const statusColors = {
-  open: "bg-green-100 text-green-700 border-green-200",
+const statusColors: Record<string, string> = {
+  pending: "bg-amber-100 text-amber-700 border-amber-200",
   accepted: "bg-blue-100 text-blue-700 border-blue-200",
   in_progress: "bg-purple-100 text-purple-700 border-purple-200",
-  completed: "bg-gray-100 text-gray-700 border-gray-200",
+  completed: "bg-green-100 text-green-700 border-green-200",
   cancelled: "bg-red-100 text-red-700 border-red-200",
 };
 
-const statusLabels = {
-  open: "Open for Bids",
-  accepted: "Accepted",
+const statusLabels: Record<string, string> = {
+  pending: "Looking for Driver",
+  accepted: "Driver Assigned",
   in_progress: "In Transit",
   completed: "Delivered",
   cancelled: "Cancelled",
 };
 
 export function MoveCard({ move, isDriverView, onAction, actionLabel, actionVariant = "default" }: MoveCardProps) {
-  const items = move.items as { name: string; quantity: number }[];
-  const itemCount = items?.reduce((acc, item) => acc + item.quantity, 0) || 0;
+  const displayDate = move.scheduledDate || move.createdAt;
+  const customerName = move.customer?.user 
+    ? `${move.customer.user.firstName || ''} ${move.customer.user.lastName || ''}`.trim() || 'Customer'
+    : 'Customer';
 
   return (
-    <Card className="group overflow-hidden border-border/60 shadow-sm hover:shadow-md transition-all duration-300">
-      <CardHeader className="p-4 sm:p-6 bg-muted/20 border-b border-border/50 flex flex-row justify-between items-start space-y-0">
-        <div className="space-y-1">
-          <Badge variant="outline" className={`${statusColors[move.status as keyof typeof statusColors]} capitalize font-semibold`}>
-            {statusLabels[move.status as keyof typeof statusLabels]}
+    <Card className="group overflow-hidden border-border/60 shadow-sm hover:shadow-md transition-all duration-300" data-testid={`move-card-${move.id}`}>
+      <CardHeader className="p-4 sm:p-5 bg-muted/20 border-b border-border/50 flex flex-row justify-between items-start space-y-0 gap-2">
+        <div className="space-y-1.5">
+          <Badge variant="outline" className={`${statusColors[move.status] || statusColors.pending} capitalize font-semibold text-xs`}>
+            {statusLabels[move.status] || move.status}
           </Badge>
-          <div className="flex items-center gap-2 text-sm text-muted-foreground mt-2">
-            <Calendar className="w-4 h-4" />
-            {format(new Date(move.date), "PPP p")}
-          </div>
+          {displayDate && (
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-2">
+              <Clock className="w-3.5 h-3.5" />
+              {move.isImmediate ? 'ASAP' : format(new Date(displayDate), "MMM d, h:mm a")}
+            </div>
+          )}
         </div>
         <div className="text-right">
-          <div className="text-2xl font-display font-bold text-primary">
+          <div className="text-xl font-display font-bold text-primary">
             ${(move.price / 100).toFixed(2)}
           </div>
-          <div className="text-xs text-muted-foreground font-medium">Estimated Price</div>
+          {move.vehicleType && (
+            <div className="text-xs text-muted-foreground font-medium flex items-center justify-end gap-1">
+              <Truck className="w-3 h-3" />
+              {move.vehicleType.name}
+            </div>
+          )}
         </div>
       </CardHeader>
       
-      <CardContent className="p-4 sm:p-6 space-y-4">
-        <div className="grid gap-4 relative">
-          {/* Connecting line */}
-          <div className="absolute left-[11px] top-3 bottom-3 w-0.5 bg-border -z-10" />
+      <CardContent className="p-4 sm:p-5 space-y-3">
+        <div className="grid gap-3 relative">
+          <div className="absolute left-[9px] top-2.5 bottom-2.5 w-0.5 bg-border -z-10" />
           
-          <div className="flex items-start gap-3">
-            <div className="mt-1 w-6 h-6 rounded-full bg-blue-50 border border-blue-100 flex items-center justify-center shrink-0">
-              <div className="w-2 h-2 rounded-full bg-blue-500" />
+          <div className="flex items-start gap-2.5">
+            <div className="mt-0.5 w-5 h-5 rounded-full bg-blue-100 border border-blue-200 flex items-center justify-center shrink-0">
+              <div className="w-1.5 h-1.5 rounded-full bg-blue-500" />
             </div>
-            <div>
-              <div className="text-xs text-muted-foreground font-medium uppercase tracking-wider mb-0.5">Pickup</div>
-              <p className="font-medium text-foreground">{move.pickupAddress}</p>
+            <div className="min-w-0">
+              <div className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider">Pickup</div>
+              <p className="font-medium text-foreground text-sm truncate">{move.pickupAddress}</p>
             </div>
           </div>
 
-          <div className="flex items-start gap-3">
-            <div className="mt-1 w-6 h-6 rounded-full bg-orange-50 border border-orange-100 flex items-center justify-center shrink-0">
-              <div className="w-2 h-2 rounded-full bg-orange-500" />
+          <div className="flex items-start gap-2.5">
+            <div className="mt-0.5 w-5 h-5 rounded-full bg-orange-100 border border-orange-200 flex items-center justify-center shrink-0">
+              <div className="w-1.5 h-1.5 rounded-full bg-orange-500" />
             </div>
-            <div>
-              <div className="text-xs text-muted-foreground font-medium uppercase tracking-wider mb-0.5">Dropoff</div>
-              <p className="font-medium text-foreground">{move.dropoffAddress}</p>
+            <div className="min-w-0">
+              <div className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider">Dropoff</div>
+              <p className="font-medium text-foreground text-sm truncate">{move.dropoffAddress}</p>
             </div>
           </div>
         </div>
 
-        <div className="pt-4 border-t border-border/50 flex items-center gap-4 text-sm text-muted-foreground">
-          <div className="flex items-center gap-1.5">
-            <Package className="w-4 h-4" />
-            {itemCount} Items
+        <div className="pt-3 border-t border-border/50 flex items-center justify-between text-xs text-muted-foreground">
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-1">
+              <Package className="w-3.5 h-3.5" />
+              {move.itemCount || 1} item(s)
+            </div>
+            {move.requiresHelper && (
+              <Badge variant="secondary" className="text-[10px] px-1.5 py-0">+Helper</Badge>
+            )}
           </div>
           {isDriverView && (
-            <div className="flex items-center gap-1.5">
-              <span className="w-1 h-1 rounded-full bg-muted-foreground/50" />
-              Customer Rating: {move.customer?.rating || "N/A"}★
+            <div className="flex items-center gap-1">
+              <User className="w-3.5 h-3.5" />
+              {customerName}
             </div>
           )}
         </div>
       </CardContent>
 
       {onAction && actionLabel && (
-        <CardFooter className="p-4 sm:p-6 bg-muted/10 border-t border-border/50">
+        <CardFooter className="p-4 sm:p-5 bg-muted/10 border-t border-border/50">
           <Button 
             className="w-full font-semibold shadow-sm hover:shadow-md transition-all" 
             variant={actionVariant}
             onClick={() => onAction(move.id)}
+            data-testid={`button-action-${move.id}`}
           >
             {actionLabel}
             <ArrowRight className="w-4 h-4 ml-2" />
