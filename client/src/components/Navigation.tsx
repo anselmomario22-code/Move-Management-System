@@ -3,7 +3,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useProfile } from "@/hooks/use-profiles";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { LayoutDashboard, Truck, LogOut, PlusCircle, User, Box, ArrowLeftRight, UserPlus } from "lucide-react";
+import { LayoutDashboard, Truck, LogOut, PlusCircle, User, Box, ArrowLeftRight, UserPlus, FileText, Wallet, Briefcase } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
@@ -39,114 +39,141 @@ export function Navigation() {
 
   if (!user || !profile) return null;
 
-  // Determine effective role (activeRole or original role)
   const effectiveRole = profile.activeRole || profile.role;
   const isActingAsDriver = effectiveRole === "driver";
   const isActingAsCustomer = effectiveRole === "customer";
   
-  // Can switch to driver if original driver OR approved dual-role
   const canSwitchToDriver = profile.role === 'driver' || 
     (profile.canBeDriver && profile.verificationStatus === 'approved');
   
-  // Can switch between roles
   const canSwitchRoles = profile.role !== 'admin' && (profile.role === 'driver' || canSwitchToDriver);
   
-  // Show "Become a Driver" for customers who aren't approved yet
   const showBecomeDriver = profile.role === 'customer' && !profile.canBeDriver;
 
   return (
-    <nav className="border-b border-border bg-white/80 backdrop-blur-md sticky top-0 z-50">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="flex justify-between h-16 items-center">
-          <div className="flex items-center gap-8">
-            <Link 
-              href="/" 
-              className="flex items-center gap-2 cursor-pointer hover:opacity-80 transition-opacity"
-              data-testid="link-home-logo"
-            >
-              <div className="bg-primary text-primary-foreground p-1.5 rounded-lg">
-                <Box className="w-6 h-6" />
-              </div>
-              <span className="font-display font-bold text-xl tracking-tight text-foreground">
-                MAAV
-              </span>
-            </Link>
-
-            <div className="hidden md:flex items-center space-x-1">
-              {isActingAsCustomer && (
-                <>
-                  <NavLink href="/dashboard" active={location === "/dashboard"} icon={LayoutDashboard}>
-                    Dashboard
-                  </NavLink>
-                  <NavLink href="/book" active={location === "/book"} icon={PlusCircle}>
-                    Book Move
-                  </NavLink>
-                  {showBecomeDriver && (
-                    <NavLink href="/become-driver" active={location === "/become-driver"} icon={UserPlus}>
-                      Become a Driver
-                    </NavLink>
-                  )}
-                </>
-              )}
-              
-              {isActingAsDriver && (
-                <>
-                  <NavLink href="/driver" active={location === "/driver" || location === "/driver-dashboard"} icon={LayoutDashboard}>
-                    My Jobs
-                  </NavLink>
-                  <NavLink href="/available-jobs" active={location === "/available-jobs"} icon={Truck}>
-                    Find Jobs
-                  </NavLink>
-                </>
-              )}
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 sm:gap-4">
-            {canSwitchRoles && (
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => {
-                  const newRole = isActingAsDriver ? 'customer' : 'driver';
-                  switchRole.mutate(newRole);
-                }}
-                disabled={switchRole.isPending}
-                className="hidden sm:flex items-center gap-1.5 text-xs"
-                data-testid="button-switch-role"
+    <>
+      <nav className="border-b border-border bg-white/80 dark:bg-background/80 backdrop-blur-md sticky top-0 z-50">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex justify-between h-16 items-center">
+            <div className="flex items-center gap-8">
+              <Link 
+                href="/" 
+                className="flex items-center gap-2 cursor-pointer hover:opacity-80 transition-opacity"
+                data-testid="link-home-logo"
               >
-                <ArrowLeftRight className="w-3.5 h-3.5" />
-                Switch to {isActingAsDriver ? 'Customer' : 'Driver'}
-              </Button>
-            )}
+                <div className="bg-primary text-primary-foreground p-1.5 rounded-lg">
+                  <Box className="w-6 h-6" />
+                </div>
+                <span className="font-display font-bold text-xl tracking-tight text-foreground">
+                  MAAV
+                </span>
+              </Link>
 
-            <div className="hidden sm:flex flex-col items-end">
-              <span className="text-sm font-medium text-foreground">
-                {user.firstName} {user.lastName}
-              </span>
-              <span className="text-xs text-muted-foreground capitalize">
-                {effectiveRole} {canSwitchRoles && effectiveRole !== profile.role && `(${profile.role})`}
-              </span>
+              <div className="hidden md:flex items-center space-x-1">
+                {isActingAsCustomer && (
+                  <>
+                    <NavLink href="/dashboard" active={location === "/dashboard"} icon={LayoutDashboard}>
+                      Dashboard
+                    </NavLink>
+                    <NavLink href="/book" active={location === "/book"} icon={PlusCircle}>
+                      Book Move
+                    </NavLink>
+                    {showBecomeDriver && (
+                      <NavLink href="/become-driver" active={location === "/become-driver"} icon={UserPlus}>
+                        Become a Driver
+                      </NavLink>
+                    )}
+                  </>
+                )}
+                
+                {isActingAsDriver && (
+                  <>
+                    <NavLink href="/driver" active={location === "/driver" || location === "/driver-dashboard"} icon={Briefcase}>
+                      My Jobs
+                    </NavLink>
+                    <NavLink href="/available-jobs" active={location === "/available-jobs"} icon={Truck}>
+                      Find Jobs
+                    </NavLink>
+                    <NavLink href="/driver/earnings" active={location === "/driver/earnings"} icon={Wallet}>
+                      Earnings
+                    </NavLink>
+                    <NavLink href="/driver/documents" active={location === "/driver/documents"} icon={FileText}>
+                      Documents
+                    </NavLink>
+                  </>
+                )}
+              </div>
             </div>
-            
-            <Avatar className="h-9 w-9 border-2 border-white shadow-sm">
-              <AvatarImage src={user.profileImageUrl || undefined} />
-              <AvatarFallback>{user.firstName?.[0]}{user.lastName?.[0]}</AvatarFallback>
-            </Avatar>
 
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => logout()}
-              className="text-muted-foreground hover:text-destructive transition-colors"
-              data-testid="button-logout"
-            >
-              <LogOut className="w-5 h-5" />
-            </Button>
+            <div className="flex items-center gap-2 sm:gap-4">
+              {canSwitchRoles && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => {
+                    const newRole = isActingAsDriver ? 'customer' : 'driver';
+                    switchRole.mutate(newRole);
+                  }}
+                  disabled={switchRole.isPending}
+                  className="flex items-center gap-1.5 text-xs"
+                  data-testid="button-switch-role"
+                >
+                  <ArrowLeftRight className="w-3.5 h-3.5" />
+                  <span className="hidden sm:inline">Switch to {isActingAsDriver ? 'Customer' : 'Driver'}</span>
+                  <span className="sm:hidden">{isActingAsDriver ? 'Customer' : 'Driver'}</span>
+                </Button>
+              )}
+
+              <div className="hidden sm:flex flex-col items-end">
+                <span className="text-sm font-medium text-foreground">
+                  {user.firstName} {user.lastName}
+                </span>
+                <span className="text-xs text-muted-foreground capitalize">
+                  {effectiveRole} {canSwitchRoles && effectiveRole !== profile.role && `(${profile.role})`}
+                </span>
+              </div>
+              
+              <Avatar className="h-9 w-9 border-2 border-white shadow-sm">
+                <AvatarImage src={user.profileImageUrl || undefined} />
+                <AvatarFallback>{user.firstName?.[0]}{user.lastName?.[0]}</AvatarFallback>
+              </Avatar>
+
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => logout()}
+                className="text-muted-foreground hover:text-destructive transition-colors"
+                data-testid="button-logout"
+              >
+                <LogOut className="w-5 h-5" />
+              </Button>
+            </div>
           </div>
         </div>
+      </nav>
+
+      <div className="md:hidden fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-white/95 dark:bg-background/95 backdrop-blur-md safe-area-bottom">
+        <div className="flex items-center justify-around h-14">
+          {isActingAsCustomer && (
+            <>
+              <MobileNavLink href="/dashboard" active={location === "/dashboard"} icon={LayoutDashboard} label="Dashboard" />
+              <MobileNavLink href="/book" active={location === "/book"} icon={PlusCircle} label="Book" />
+              {showBecomeDriver && (
+                <MobileNavLink href="/become-driver" active={location === "/become-driver"} icon={UserPlus} label="Drive" />
+              )}
+            </>
+          )}
+          {isActingAsDriver && (
+            <>
+              <MobileNavLink href="/driver" active={location === "/driver" || location === "/driver-dashboard"} icon={Briefcase} label="Jobs" />
+              <MobileNavLink href="/available-jobs" active={location === "/available-jobs"} icon={Truck} label="Find" />
+              <MobileNavLink href="/driver/earnings" active={location === "/driver/earnings"} icon={Wallet} label="Earnings" />
+              <MobileNavLink href="/driver/documents" active={location === "/driver/documents"} icon={FileText} label="Docs" />
+            </>
+          )}
+        </div>
       </div>
-    </nav>
+    </>
   );
 }
 
@@ -164,6 +191,21 @@ function NavLink({ href, children, active, icon: Icon }: { href: string; childre
     >
       <Icon className="w-4 h-4" />
       {children}
+    </Link>
+  );
+}
+
+function MobileNavLink({ href, active, icon: Icon, label }: { href: string; active: boolean; icon: any; label: string }) {
+  return (
+    <Link
+      href={href}
+      className={`flex flex-col items-center justify-center gap-0.5 px-3 py-1 rounded-md text-xs font-medium transition-colors ${
+        active ? "text-primary" : "text-muted-foreground"
+      }`}
+      data-testid={`mobile-nav-${label.toLowerCase()}`}
+    >
+      <Icon className={`w-5 h-5 ${active ? "text-primary" : ""}`} />
+      <span>{label}</span>
     </Link>
   );
 }
