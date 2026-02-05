@@ -1,16 +1,40 @@
 import { useMoves, useAcceptMove } from "@/hooks/use-moves";
+import { useProfile } from "@/hooks/use-profiles";
 import { MoveCard } from "@/components/MoveCard";
 import { useToast } from "@/hooks/use-toast";
 import { useLocation } from "wouter";
-import { Briefcase, RefreshCw } from "lucide-react";
+import { Briefcase, RefreshCw, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
 import { useQueryClient } from "@tanstack/react-query";
+import { Link } from "wouter";
 
 export default function AvailableJobs() {
   const { data: moves, isLoading, refetch } = useMoves();
+  const { data: profile, isLoading: profileLoading } = useProfile();
   const acceptMove = useAcceptMove();
   const { toast } = useToast();
   const [, setLocation] = useLocation();
+
+  // Redirect non-drivers
+  if (!profileLoading && profile && profile.role !== 'driver') {
+    return (
+      <div className="max-w-2xl mx-auto px-4 py-16 text-center">
+        <Card>
+          <CardContent className="p-8">
+            <AlertCircle className="w-12 h-12 text-amber-500 mx-auto mb-4" />
+            <h2 className="text-xl font-bold mb-2">Driver Access Only</h2>
+            <p className="text-muted-foreground mb-4">
+              This page is only available for drivers. You are currently logged in as a {profile.role}.
+            </p>
+            <Link href={profile.role === 'customer' ? '/dashboard' : '/'}>
+              <Button data-testid="button-go-back">Go to Dashboard</Button>
+            </Link>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   // Filter only pending jobs that aren't assigned
   const pendingJobs = moves?.filter(m => m.status === 'pending');
@@ -22,12 +46,19 @@ export default function AvailableJobs() {
           title: "Job Accepted!",
           description: "This move has been added to your schedule.",
         });
-        setLocation("/driver-dashboard");
+        setLocation("/driver");
       },
-      onError: () => {
+      onError: (error: Error) => {
+        const message = error.message || "";
+        let description = "Could not accept this job. It may have been taken by another driver.";
+        if (message.includes("Only drivers")) {
+          description = "Only verified drivers can accept jobs. Please switch to a driver account.";
+        } else if (message.includes("already")) {
+          description = "This job has already been taken by another driver.";
+        }
         toast({
-          title: "Failed",
-          description: "Could not accept this job. It may have been taken.",
+          title: "Failed to Accept",
+          description,
           variant: "destructive"
         });
       }

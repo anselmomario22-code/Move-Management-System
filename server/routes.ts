@@ -109,8 +109,14 @@ export async function registerRoutes(
     const userId = req.user.claims.sub;
     const profile = await storage.getProfile(userId);
     
+    // Return empty earnings for non-drivers instead of error
     if (!profile || profile.role !== 'driver') {
-      return res.status(403).json({ message: "Driver only" });
+      return res.json({
+        totalEarnings: 0,
+        pendingEarnings: 0,
+        withdrawnEarnings: 0,
+        recentMoves: [],
+      });
     }
 
     const completedMoves = await storage.getCompletedDriverMoves(profile.id);

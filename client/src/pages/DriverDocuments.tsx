@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { FileText, Upload, CheckCircle, Clock, XCircle, ArrowLeft, Camera, Car, Shield } from "lucide-react";
+import { FileText, Upload, CheckCircle, Clock, XCircle, ArrowLeft, Camera, Car, Shield, AlertCircle } from "lucide-react";
 import { Link } from "wouter";
 import { apiRequest } from "@/lib/queryClient";
 import { api } from "@shared/routes";
@@ -32,15 +32,36 @@ export default function DriverDocuments() {
 
   const updateDocuments = useMutation({
     mutationFn: async (data: Record<string, string>) => {
-      return apiRequest(api.profiles.uploadDocuments.path, {
-        method: api.profiles.uploadDocuments.method,
-        body: JSON.stringify(data),
-      });
+      return apiRequest(
+        api.profiles.uploadDocuments.method, 
+        api.profiles.uploadDocuments.path, 
+        data
+      );
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [api.profiles.me.path] });
     },
   });
+
+  // Redirect non-drivers
+  if (!isLoading && profile && profile.role !== 'driver') {
+    return (
+      <div className="max-w-2xl mx-auto px-4 py-16 text-center">
+        <Card>
+          <CardContent className="p-8">
+            <AlertCircle className="w-12 h-12 text-amber-500 mx-auto mb-4" />
+            <h2 className="text-xl font-bold mb-2">Driver Access Only</h2>
+            <p className="text-muted-foreground mb-4">
+              Document verification is only available for drivers.
+            </p>
+            <Link href={profile.role === 'customer' ? '/dashboard' : '/'}>
+              <Button data-testid="button-go-back">Go to Dashboard</Button>
+            </Link>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   if (isLoading) {
     return (

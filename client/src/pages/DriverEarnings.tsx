@@ -1,8 +1,9 @@
 import { useQuery } from "@tanstack/react-query";
+import { useProfile } from "@/hooks/use-profiles";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { ArrowLeft, DollarSign, Clock, Wallet, TrendingUp, ExternalLink } from "lucide-react";
+import { ArrowLeft, DollarSign, Clock, Wallet, TrendingUp, ExternalLink, AlertCircle } from "lucide-react";
 import { Link } from "wouter";
 import { format } from "date-fns";
 import type { MoveWithDetails } from "@shared/schema";
@@ -15,11 +16,32 @@ interface EarningsData {
 }
 
 export default function DriverEarnings() {
+  const { data: profile, isLoading: profileLoading } = useProfile();
   const { data: earnings, isLoading, isError, error } = useQuery<EarningsData>({
     queryKey: ["/api/profiles/earnings"],
   });
 
-  if (isLoading) {
+  // Redirect non-drivers
+  if (!profileLoading && profile && profile.role !== 'driver') {
+    return (
+      <div className="max-w-2xl mx-auto px-4 py-16 text-center">
+        <Card>
+          <CardContent className="p-8">
+            <AlertCircle className="w-12 h-12 text-amber-500 mx-auto mb-4" />
+            <h2 className="text-xl font-bold mb-2">Driver Access Only</h2>
+            <p className="text-muted-foreground mb-4">
+              The earnings page is only available for drivers.
+            </p>
+            <Link href={profile.role === 'customer' ? '/dashboard' : '/'}>
+              <Button data-testid="button-go-back">Go to Dashboard</Button>
+            </Link>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
+  if (isLoading || profileLoading) {
     return (
       <div className="max-w-4xl mx-auto px-4 py-8">
         <div className="animate-pulse space-y-6">
