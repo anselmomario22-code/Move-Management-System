@@ -2,7 +2,8 @@ import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { format } from "date-fns";
-import { MapPin, Calendar, Package, ArrowRight, Truck, Clock, User } from "lucide-react";
+import { MapPin, Calendar, Package, ArrowRight, Truck, Clock, User, Navigation } from "lucide-react";
+import { useLocation } from "wouter";
 import type { MoveWithDetails } from "@shared/schema";
 
 interface MoveCardProps {
@@ -11,6 +12,7 @@ interface MoveCardProps {
   onAction?: (id: number) => void;
   actionLabel?: string;
   actionVariant?: "default" | "secondary" | "destructive" | "outline";
+  showTrack?: boolean;
 }
 
 const statusColors: Record<string, string> = {
@@ -29,7 +31,8 @@ const statusLabels: Record<string, string> = {
   cancelled: "Cancelled",
 };
 
-export function MoveCard({ move, isDriverView, onAction, actionLabel, actionVariant = "default" }: MoveCardProps) {
+export function MoveCard({ move, isDriverView, onAction, actionLabel, actionVariant = "default", showTrack = false }: MoveCardProps) {
+  const [, setLocation] = useLocation();
   const displayDate = move.scheduledDate || move.createdAt;
   const customerName = move.customer?.user 
     ? `${move.customer.user.firstName || ''} ${move.customer.user.lastName || ''}`.trim() || 'Customer'
@@ -106,19 +109,32 @@ export function MoveCard({ move, isDriverView, onAction, actionLabel, actionVari
         </div>
       </CardContent>
 
-      {onAction && actionLabel && (
-        <CardFooter className="p-4 sm:p-5 bg-muted/10 border-t border-border/50">
-          <Button 
-            className="w-full font-semibold shadow-sm hover:shadow-md transition-all" 
-            variant={actionVariant}
-            onClick={() => onAction(move.id)}
-            data-testid={`button-action-${move.id}`}
-          >
-            {actionLabel}
-            <ArrowRight className="w-4 h-4 ml-2" />
-          </Button>
+      {(onAction && actionLabel) || showTrack ? (
+        <CardFooter className="p-4 sm:p-5 bg-muted/10 border-t border-border/50 gap-2 flex-wrap">
+          {showTrack && (move.status === 'accepted' || move.status === 'in_progress') && (
+            <Button 
+              className="flex-1 font-semibold"
+              variant="outline"
+              onClick={() => setLocation(`/track/${move.id}`)}
+              data-testid={`button-track-${move.id}`}
+            >
+              <Navigation className="w-4 h-4 mr-2" />
+              Track
+            </Button>
+          )}
+          {onAction && actionLabel && (
+            <Button 
+              className="flex-1 font-semibold shadow-sm hover:shadow-md transition-all" 
+              variant={actionVariant}
+              onClick={() => onAction(move.id)}
+              data-testid={`button-action-${move.id}`}
+            >
+              {actionLabel}
+              <ArrowRight className="w-4 h-4 ml-2" />
+            </Button>
+          )}
         </CardFooter>
-      )}
+      ) : null}
     </Card>
   );
 }

@@ -1,15 +1,70 @@
+import { useState, useEffect, useCallback } from "react";
 import { useMoves, useUpdateMoveStatus } from "@/hooks/use-moves";
+import { useMutation } from "@tanstack/react-query";
 import { MoveCard } from "@/components/MoveCard";
+import { ProofOfDelivery } from "@/components/ProofOfDelivery";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { Link } from "wouter";
-import { Button } from "@/components/ui/button";
-import { Briefcase, Clock, CheckCircle } from "lucide-react";
+import { Briefcase, Clock, CheckCircle, Navigation, MapPin, Loader2 } from "lucide-react";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import type { MoveWithDetails } from "@shared/schema";
 
 export default function DriverDashboard() {
   const { data: moves, isLoading } = useMoves();
   const updateStatus = useUpdateMoveStatus();
   const { toast } = useToast();
+  const [showProofModal, setShowProofModal] = useState<number | null>(null);
+  const [isTracking, setIsTracking] = useState(false);
+  const [lastLocation, setLastLocation] = useState<{ lat: number; lng: number } | null>(null);
+
+  const updateLocation = useMutation({
+    mutationFn: async ({ moveId, lat, lng }: { moveId: number; lat: number; lng: number }) => {
+      const response = await apiRequest("PATCH", `/api/moves/${moveId}/driver-location`, { lat, lng });
+      return response.json();
+    },
+  });
+
+  const activeJobs = moves?.filter(m => ['accepted', 'in_progress'].includes(m.status)) || [];
+  const completedJobs = moves?.filter(m => m.status === 'completed') || [];
+  const inProgressJob = activeJobs.find(m => m.status === 'in_progress');
+
+  const sendLocationUpdate = useCallback(() => {
+    if (!inProgressJob || !navigator.geolocation) return;
+
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        const { latitude, longitude } = position.coords;
+        setLastLocation({ lat: latitude, lng: longitude });
+        updateLocation.mutate({ moveId: inProgressJob.id, lat: latitude, lng: longitude });
+      },
+      (error) => {
+        console.error("Location error:", error);
+      },
+      { enableHighAccuracy: true, timeout: 10000 }
+    );
+  }, [inProgressJob, updateLocation]);
+
+  useEffect(() => {
+    if (!inProgressJob || !isTracking) return;
+
+    sendLocationUpdate();
+    const interval = setInterval(sendLocationUpdate, 15000);
+
+    return () => clearInterval(interval);
+  }, [inProgressJob, isTracking, sendLocationUpdate]);
+
+  useEffect(() => {
+    if (inProgressJob && !isTracking) {
+      setIsTracking(true);
+    }
+    if (!inProgressJob && isTracking) {
+      setIsTracking(false);
+    }
+  }, [inProgressJob, isTracking]);
 
   if (isLoading) {
     return (
@@ -24,17 +79,36 @@ export default function DriverDashboard() {
     );
   }
 
-  const activeJobs = moves?.filter(m => ['accepted', 'in_progress'].includes(m.status)) || [];
-  const completedJobs = moves?.filter(m => m.status === 'completed') || [];
-
   const handleStatusUpdate = (id: number, currentStatus: string) => {
-    const nextStatus = currentStatus === 'accepted' ? 'in_progress' : 'completed';
+    if (currentStatus === 'in_progress') {
+      setShowProofModal(id);
+      return;
+    }
+
+    const nextStatus = 'in_progress';
     updateStatus.mutate({ id, status: nextStatus as any }, {
       onSuccess: () => {
         toast({
-          title: "Status Updated",
-          description: nextStatus === 'completed' ? "Great job! Move completed." : "Move started. Drive safely!",
+          title: "Move Started",
+          description: "Your location is now being shared with the customer.",
         });
+        setIsTracking(true);
+      }
+    });
+  };
+
+  const handleDeliveryComplete = () => {
+    if (!showProofModal) return;
+
+    updateStatus.mutate({ id: showProofModal, status: 'completed' }, {
+      onSuccess: () => {
+        toast({
+          title: "Move Completed!",
+          description: "Great job! The move has been marked as complete.",
+        });
+        setShowProofModal(null);
+        setIsTracking(false);
+        queryClient.invalidateQueries({ queryKey: ['/api/moves'] });
       }
     });
   };
@@ -53,6 +127,68 @@ export default function DriverDashboard() {
           </Button>
         </Link>
       </div>
+
+      {inProgressJob && (
+        <Card className="border-primary/50 bg-primary/5">
+          <CardHeader className="pb-2">
+            <div className="flex items-center justify-between">
+              <CardTitle className="text-lg flex items-center gap-2">
+                <Navigation className="w-5 h-5 text-primary animate-pulse" />
+                Live Tracking Active
+              </CardTitle>
+              <Badge className="bg-green-500 text-white">Sharing Location</Badge>
+            </div>
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-center justify-between">
+              <div className="text-sm text-muted-foreground">
+                {lastLocation ? (
+                  <span className="flex items-center gap-1">
+                    <MapPin className="w-3 h-3" />
+                    {lastLocation.lat.toFixed(4)}, {lastLocation.lng.toFixed(4)}
+                  </span>
+                ) : (
+                  <span className="flex items-center gap-1">
+                    <Loader2 className="w-3 h-3 animate-spin" />
+                    Getting location...
+                  </span>
+                )}
+              </div>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={sendLocationUpdate}
+                disabled={updateLocation.isPending}
+                data-testid="button-update-location"
+              >
+                {updateLocation.isPending ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  "Update Now"
+                )}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {showProofModal && (
+        <div className="fixed inset-0 z-50 bg-black/50 flex items-center justify-center p-4">
+          <div className="max-w-md w-full max-h-[90vh] overflow-y-auto">
+            <ProofOfDelivery 
+              moveId={showProofModal} 
+              onComplete={handleDeliveryComplete}
+            />
+            <Button
+              variant="ghost"
+              className="w-full mt-2"
+              onClick={() => setShowProofModal(null)}
+            >
+              Cancel
+            </Button>
+          </div>
+        </div>
+      )}
 
       <Tabs defaultValue="active" className="space-y-4">
         <TabsList className="bg-muted/50 p-1 rounded-xl">
@@ -75,7 +211,7 @@ export default function DriverDashboard() {
                   move={move} 
                   isDriverView
                   onAction={() => handleStatusUpdate(move.id, move.status)}
-                  actionLabel={move.status === 'accepted' ? "Start Move" : "Complete Move"}
+                  actionLabel={move.status === 'accepted' ? "Start Move" : "Complete Delivery"}
                   actionVariant={move.status === 'in_progress' ? "default" : "secondary"}
                 />
               ))}

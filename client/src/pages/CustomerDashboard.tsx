@@ -49,7 +49,7 @@ export default function CustomerDashboard() {
           {activeMoves && activeMoves.length > 0 ? (
             <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
               {activeMoves.map((move) => (
-                <MoveCard key={move.id} move={move} />
+                <MoveCard key={move.id} move={move} showTrack />
               ))}
             </div>
           ) : (

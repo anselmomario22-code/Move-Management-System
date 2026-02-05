@@ -227,6 +227,72 @@ export async function registerRoutes(
     }
   });
 
+  // === Driver Location Updates ===
+  app.patch(api.moves.updateDriverLocation.path, isAuthenticated, async (req: any, res) => {
+    const userId = req.user.claims.sub;
+    const profile = await storage.getProfile(userId);
+    const id = parseInt(req.params.id);
+    
+    if (!profile || profile.role !== 'driver') {
+      return res.status(403).json({ message: "Only drivers can update location" });
+    }
+
+    try {
+      const input = api.moves.updateDriverLocation.input.parse(req.body);
+      const move = await storage.getMove(id);
+      
+      if (!move) return res.status(404).json({ message: "Move not found" });
+      if (move.driverId !== profile.id) {
+        return res.status(403).json({ message: "Not your job" });
+      }
+
+      const updated = await storage.updateMove(id, {
+        driverLat: input.lat,
+        driverLng: input.lng,
+        driverLocationUpdatedAt: new Date()
+      });
+      res.json(updated);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      throw err;
+    }
+  });
+
+  // === Proof of Delivery ===
+  app.patch(api.moves.submitProofOfDelivery.path, isAuthenticated, async (req: any, res) => {
+    const userId = req.user.claims.sub;
+    const profile = await storage.getProfile(userId);
+    const id = parseInt(req.params.id);
+    
+    if (!profile || profile.role !== 'driver') {
+      return res.status(403).json({ message: "Only drivers can submit proof of delivery" });
+    }
+
+    try {
+      const input = api.moves.submitProofOfDelivery.input.parse(req.body);
+      const move = await storage.getMove(id);
+      
+      if (!move) return res.status(404).json({ message: "Move not found" });
+      if (move.driverId !== profile.id) {
+        return res.status(403).json({ message: "Not your job" });
+      }
+
+      const updated = await storage.updateMove(id, {
+        proofPhotoUrl: input.proofPhotoUrl || move.proofPhotoUrl,
+        signatureUrl: input.signatureUrl || move.signatureUrl,
+        deliveryNotes: input.deliveryNotes || move.deliveryNotes,
+      });
+      res.json(updated);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      throw err;
+    }
+  });
+
   // === Stats ===
   app.get(api.stats.dashboard.path, isAuthenticated, async (req: any, res) => {
     const userId = req.user.claims.sub;

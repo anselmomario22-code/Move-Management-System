@@ -128,6 +128,31 @@ export const api = {
         400: errorSchemas.validation,
       },
     },
+    updateDriverLocation: {
+      method: 'PATCH' as const,
+      path: '/api/moves/:id/driver-location',
+      input: z.object({ 
+        lat: z.number(),
+        lng: z.number(),
+      }),
+      responses: {
+        200: z.custom<typeof moves.$inferSelect>(),
+        400: errorSchemas.validation,
+      },
+    },
+    submitProofOfDelivery: {
+      method: 'PATCH' as const,
+      path: '/api/moves/:id/proof-of-delivery',
+      input: z.object({
+        proofPhotoUrl: z.string().optional(),
+        signatureUrl: z.string().optional(),
+        deliveryNotes: z.string().optional(),
+      }),
+      responses: {
+        200: z.custom<typeof moves.$inferSelect>(),
+        400: errorSchemas.validation,
+      },
+    },
   },
 
   // Stats (Admin)

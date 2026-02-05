@@ -12,6 +12,7 @@ import CustomerDashboard from "@/pages/CustomerDashboard";
 import DriverDashboard from "@/pages/DriverDashboard";
 import AvailableJobs from "@/pages/AvailableJobs";
 import BookMove from "@/pages/BookMove";
+import TrackMove from "@/pages/TrackMove";
 import NotFound from "@/pages/not-found";
 import { useAuth } from "@/hooks/use-auth";
 
@@ -48,6 +49,12 @@ function Router() {
         <Route path="/available-jobs">
           <AuthWrapper>
             <AvailableJobs />
+          </AuthWrapper>
+        </Route>
+
+        <Route path="/track/:id">
+          <AuthWrapper>
+            <TrackMove />
           </AuthWrapper>
         </Route>
 
