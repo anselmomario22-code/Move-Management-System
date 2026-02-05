@@ -444,6 +444,15 @@ export async function registerRoutes(
 
     try {
       const input = api.moves.submitProofOfDelivery.input.parse(req.body);
+      
+      // Require photo and signature
+      if (!input.proofPhotoUrl) {
+        return res.status(400).json({ message: "Delivery photo is required" });
+      }
+      if (!input.signatureUrl) {
+        return res.status(400).json({ message: "Customer signature is required" });
+      }
+      
       const move = await storage.getMove(id);
       
       if (!move) return res.status(404).json({ message: "Move not found" });
@@ -452,8 +461,8 @@ export async function registerRoutes(
       }
 
       const updated = await storage.updateMove(id, {
-        proofPhotoUrl: input.proofPhotoUrl || move.proofPhotoUrl,
-        signatureUrl: input.signatureUrl || move.signatureUrl,
+        proofPhotoUrl: input.proofPhotoUrl,
+        signatureUrl: input.signatureUrl,
         deliveryNotes: input.deliveryNotes || move.deliveryNotes,
       });
       res.json(updated);

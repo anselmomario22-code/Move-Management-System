@@ -1,9 +1,9 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useCallback } from "react";
 import { useMutation } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Camera, CheckCircle, Loader2, PenTool } from "lucide-react";
+import { Camera, CheckCircle, Loader2, PenTool, AlertCircle } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 
@@ -12,11 +12,49 @@ interface ProofOfDeliveryProps {
   onComplete?: () => void;
 }
 
+function compressImage(dataUrl: string, maxWidth = 800, quality = 0.6): Promise<string> {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement('canvas');
+      let { width, height } = img;
+
+      if (width > maxWidth) {
+        height = (height * maxWidth) / width;
+        width = maxWidth;
+      }
+
+      canvas.width = width;
+      canvas.height = height;
+
+      const ctx = canvas.getContext('2d');
+      if (ctx) {
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL('image/jpeg', quality));
+      } else {
+        resolve(dataUrl);
+      }
+    };
+    img.src = dataUrl;
+  });
+}
+
+function isCanvasBlank(canvas: HTMLCanvasElement): boolean {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return true;
+  const data = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+  for (let i = 3; i < data.length; i += 4) {
+    if (data[i] !== 0) return false;
+  }
+  return true;
+}
+
 export function ProofOfDelivery({ moveId, onComplete }: ProofOfDeliveryProps) {
   const [photoUrl, setPhotoUrl] = useState<string | null>(null);
   const [signatureUrl, setSignatureUrl] = useState<string | null>(null);
   const [notes, setNotes] = useState("");
   const [isDrawing, setIsDrawing] = useState(false);
+  const [errors, setErrors] = useState<{ photo?: string; signature?: string }>({});
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
@@ -43,16 +81,18 @@ export function ProofOfDelivery({ moveId, onComplete }: ProofOfDeliveryProps) {
     }
   });
 
-  const handlePhotoCapture = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handlePhotoCapture = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
       const reader = new FileReader();
-      reader.onloadend = () => {
-        setPhotoUrl(reader.result as string);
+      reader.onloadend = async () => {
+        const compressed = await compressImage(reader.result as string);
+        setPhotoUrl(compressed);
+        setErrors(prev => ({ ...prev, photo: undefined }));
       };
       reader.readAsDataURL(file);
     }
-  };
+  }, []);
 
   const startDrawing = (e: React.MouseEvent<HTMLCanvasElement> | React.TouchEvent<HTMLCanvasElement>) => {
     setIsDrawing(true);
@@ -110,8 +150,9 @@ export function ProofOfDelivery({ moveId, onComplete }: ProofOfDeliveryProps) {
   const stopDrawing = () => {
     setIsDrawing(false);
     const canvas = canvasRef.current;
-    if (canvas) {
-      setSignatureUrl(canvas.toDataURL());
+    if (canvas && !isCanvasBlank(canvas)) {
+      setSignatureUrl(canvas.toDataURL('image/png', 0.5));
+      setErrors(prev => ({ ...prev, signature: undefined }));
     }
   };
 
@@ -122,15 +163,44 @@ export function ProofOfDelivery({ moveId, onComplete }: ProofOfDeliveryProps) {
     if (!ctx) return;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
     setSignatureUrl(null);
+    setErrors(prev => ({ ...prev, signature: undefined }));
   };
 
   const handleSubmit = () => {
+    const newErrors: { photo?: string; signature?: string } = {};
+
+    if (!photoUrl) {
+      newErrors.photo = "Delivery photo is required";
+    }
+
+    const canvas = canvasRef.current;
+    const canvasIsBlank = canvas ? isCanvasBlank(canvas) : true;
+    
+    if (canvasIsBlank) {
+      newErrors.signature = "Customer signature is required";
+    }
+
+    if (Object.keys(newErrors).length > 0) {
+      setErrors(newErrors);
+      toast({
+        title: "Missing required fields",
+        description: "Please add a delivery photo and customer signature before submitting.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    // Get fresh signature from canvas at submit time
+    const freshSignature = canvas ? canvas.toDataURL('image/png', 0.5) : signatureUrl;
+
     submitProof.mutate({
-      proofPhotoUrl: photoUrl || undefined,
-      signatureUrl: signatureUrl || undefined,
+      proofPhotoUrl: photoUrl!,
+      signatureUrl: freshSignature!,
       deliveryNotes: notes || undefined,
     });
   };
+
+  const isReady = !!photoUrl && !!signatureUrl;
 
   return (
     <Card>
@@ -144,7 +214,7 @@ export function ProofOfDelivery({ moveId, onComplete }: ProofOfDeliveryProps) {
         <div>
           <p className="text-sm font-medium mb-2 flex items-center gap-2">
             <Camera className="w-4 h-4" />
-            Delivery Photo
+            Delivery Photo <span className="text-destructive">*</span>
           </p>
           <input
             ref={photoInputRef}
@@ -153,13 +223,15 @@ export function ProofOfDelivery({ moveId, onComplete }: ProofOfDeliveryProps) {
             capture="environment"
             onChange={handlePhotoCapture}
             className="hidden"
+            data-testid="input-photo-file"
           />
           {photoUrl ? (
             <div className="relative">
               <img 
                 src={photoUrl} 
                 alt="Delivery proof" 
-                className="w-full h-40 object-cover rounded-lg border"
+                className="w-full h-40 object-cover rounded-md border"
+                data-testid="img-delivery-photo"
               />
               <Button
                 variant="outline"
@@ -177,7 +249,7 @@ export function ProofOfDelivery({ moveId, onComplete }: ProofOfDeliveryProps) {
           ) : (
             <Button
               variant="outline"
-              className="w-full h-24 border-dashed"
+              className={`w-full h-24 border-dashed ${errors.photo ? 'border-destructive text-destructive' : ''}`}
               onClick={() => photoInputRef.current?.click()}
               data-testid="button-capture-photo"
             >
@@ -185,14 +257,20 @@ export function ProofOfDelivery({ moveId, onComplete }: ProofOfDeliveryProps) {
               Take Photo
             </Button>
           )}
+          {errors.photo && (
+            <p className="text-xs text-destructive mt-1 flex items-center gap-1" data-testid="text-error-photo">
+              <AlertCircle className="w-3 h-3" />
+              {errors.photo}
+            </p>
+          )}
         </div>
 
         <div>
           <p className="text-sm font-medium mb-2 flex items-center gap-2">
             <PenTool className="w-4 h-4" />
-            Customer Signature
+            Customer Signature <span className="text-destructive">*</span>
           </p>
-          <div className="border rounded-lg bg-white relative">
+          <div className={`border rounded-md bg-white relative ${errors.signature ? 'border-destructive' : ''}`}>
             <canvas
               ref={canvasRef}
               width={300}
@@ -220,6 +298,12 @@ export function ProofOfDelivery({ moveId, onComplete }: ProofOfDeliveryProps) {
             )}
           </div>
           <p className="text-xs text-muted-foreground mt-1">Sign with finger or mouse</p>
+          {errors.signature && (
+            <p className="text-xs text-destructive mt-1 flex items-center gap-1" data-testid="text-error-signature">
+              <AlertCircle className="w-3 h-3" />
+              {errors.signature}
+            </p>
+          )}
         </div>
 
         <div>
@@ -236,7 +320,7 @@ export function ProofOfDelivery({ moveId, onComplete }: ProofOfDeliveryProps) {
         <Button
           className="w-full"
           onClick={handleSubmit}
-          disabled={submitProof.isPending}
+          disabled={submitProof.isPending || !isReady}
           data-testid="button-submit-proof"
         >
           {submitProof.isPending ? (
@@ -251,6 +335,12 @@ export function ProofOfDelivery({ moveId, onComplete }: ProofOfDeliveryProps) {
             </>
           )}
         </Button>
+
+        {!isReady && (
+          <p className="text-xs text-muted-foreground text-center" data-testid="text-requirements-hint">
+            Both delivery photo and customer signature are required
+          </p>
+        )}
       </CardContent>
     </Card>
   );
