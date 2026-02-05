@@ -5,8 +5,8 @@ import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Navigation } from "@/components/Navigation";
 import { AuthWrapper } from "@/pages/AuthWrapper";
+import { AdminGuard } from "@/components/AdminGuard";
 
-// Pages
 import Landing from "@/pages/Landing";
 import CustomerDashboard from "@/pages/CustomerDashboard";
 import DriverDashboard from "@/pages/DriverDashboard";
@@ -16,6 +16,10 @@ import AvailableJobs from "@/pages/AvailableJobs";
 import BookMove from "@/pages/BookMove";
 import TrackMove from "@/pages/TrackMove";
 import BecomeDriver from "@/pages/BecomeDriver";
+import AdminDashboard from "@/pages/AdminDashboard";
+import AdminShipments from "@/pages/AdminShipments";
+import AdminPricing from "@/pages/AdminPricing";
+import AdminCountries from "@/pages/AdminCountries";
 import NotFound from "@/pages/not-found";
 import { useAuth } from "@/hooks/use-auth";
 
@@ -27,10 +31,8 @@ function Router() {
       {user && <Navigation />}
       
       <Switch>
-        {/* Public Route */}
         <Route path="/" component={Landing} />
         
-        {/* Protected Routes */}
         <Route path="/dashboard">
           <AuthWrapper>
             <CustomerDashboard />
@@ -82,6 +84,38 @@ function Router() {
         <Route path="/become-driver">
           <AuthWrapper>
             <BecomeDriver />
+          </AuthWrapper>
+        </Route>
+
+        <Route path="/admin">
+          <AuthWrapper>
+            <AdminGuard>
+              <AdminDashboard />
+            </AdminGuard>
+          </AuthWrapper>
+        </Route>
+
+        <Route path="/admin/shipments">
+          <AuthWrapper>
+            <AdminGuard>
+              <AdminShipments />
+            </AdminGuard>
+          </AuthWrapper>
+        </Route>
+
+        <Route path="/admin/pricing">
+          <AuthWrapper>
+            <AdminGuard>
+              <AdminPricing />
+            </AdminGuard>
+          </AuthWrapper>
+        </Route>
+
+        <Route path="/admin/countries">
+          <AuthWrapper>
+            <AdminGuard>
+              <AdminCountries />
+            </AdminGuard>
           </AuthWrapper>
         </Route>
 

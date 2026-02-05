@@ -1,43 +1,62 @@
 import { db } from "./db";
-import { eq, and, desc, or, sql } from "drizzle-orm";
+import { eq, and, desc, or, sql, like, gte, lte, inArray } from "drizzle-orm";
 import { 
   users, profiles, moves, reviews, vehicleTypes,
+  countries, cities, pricingRules, payments, auditLogs,
   type User, type Profile, type Move, type Review, type VehicleType,
-  type InsertProfile, type InsertMove, type InsertReview, type MoveWithDetails, type ProfileWithUser
+  type InsertProfile, type InsertMove, type InsertReview, type MoveWithDetails, type ProfileWithUser,
+  type Country, type InsertCountry, type City, type InsertCity,
+  type PricingRule, type InsertPricingRule, type PricingRuleWithRelations, type CountryWithCities,
+  type Payment, type InsertPayment, type AuditLog, type InsertAuditLog
 } from "@shared/schema";
 
 export interface IStorage {
-  // Vehicle Types
   getVehicleTypes(): Promise<VehicleType[]>;
   getVehicleType(id: number): Promise<VehicleType | undefined>;
-  
-  // Profiles
   getProfile(userId: string): Promise<ProfileWithUser | undefined>;
   getProfileById(id: number): Promise<Profile | undefined>;
   createProfile(userId: string, profile: Partial<InsertProfile>): Promise<Profile>;
   updateProfile(userId: string, updates: Partial<InsertProfile>): Promise<Profile>;
   toggleAvailability(userId: string): Promise<Profile>;
-
-  // Moves
+  adminExists(): Promise<boolean>;
+  getAllProfiles(): Promise<ProfileWithUser[]>;
   createMove(move: InsertMove): Promise<Move>;
   getMove(id: number): Promise<MoveWithDetails | undefined>;
   getMovesByProfile(profileId: number, role: 'customer' | 'driver' | 'admin'): Promise<MoveWithDetails[]>;
+  getAllMoves(filters?: { status?: string; city?: string; dateFrom?: Date; dateTo?: Date }): Promise<MoveWithDetails[]>;
   getCompletedDriverMoves(driverId: number): Promise<MoveWithDetails[]>;
   updateMove(id: number, updates: Partial<Move>): Promise<Move>;
-  
-  // Stats
+  getCountries(): Promise<CountryWithCities[]>;
+  getCountry(id: number): Promise<CountryWithCities | undefined>;
+  createCountry(country: InsertCountry): Promise<Country>;
+  updateCountry(id: number, updates: Partial<InsertCountry>): Promise<Country>;
+  getCities(countryId?: number): Promise<City[]>;
+  createCity(city: InsertCity): Promise<City>;
+  updateCity(id: number, updates: Partial<InsertCity>): Promise<City>;
+  getPricingRules(filters?: { countryId?: number; cityId?: number; vehicleType?: string }): Promise<PricingRuleWithRelations[]>;
+  getPricingRule(id: number): Promise<PricingRuleWithRelations | undefined>;
+  createPricingRule(rule: InsertPricingRule): Promise<PricingRule>;
+  updatePricingRule(id: number, updates: Partial<InsertPricingRule>): Promise<PricingRule>;
+  deletePricingRule(id: number): Promise<void>;
+  getPaymentsByMove(moveId: number): Promise<Payment[]>;
+  createPayment(payment: InsertPayment): Promise<Payment>;
+  updatePayment(id: number, updates: Partial<Payment>): Promise<Payment>;
+  createAuditLog(log: InsertAuditLog): Promise<AuditLog>;
+  getAuditLogs(limit?: number): Promise<AuditLog[]>;
   getDashboardStats(): Promise<{
     totalMoves: number;
     activeMoves: number;
     completedMoves: number;
+    completedToday: number;
     totalDrivers: number;
+    driversOnline: number;
     totalCustomers: number;
     revenue: number;
+    failedPayments: number;
   }>;
 }
 
 export class DatabaseStorage implements IStorage {
-  // Vehicle Types
   async getVehicleTypes(): Promise<VehicleType[]> {
     return await db.select().from(vehicleTypes);
   }
@@ -47,7 +66,6 @@ export class DatabaseStorage implements IStorage {
     return vt;
   }
 
-  // Profiles
   async getProfile(userId: string): Promise<ProfileWithUser | undefined> {
     const result = await db.query.profiles.findFirst({
       where: eq(profiles.userId, userId),
@@ -92,11 +110,28 @@ export class DatabaseStorage implements IStorage {
     return updated;
   }
 
-  // Moves
+  async adminExists(): Promise<boolean> {
+    const [result] = await db.select({ count: sql<number>`count(*)` })
+      .from(profiles)
+      .where(eq(profiles.role, 'admin'));
+    return Number(result?.count || 0) > 0;
+  }
+
+  async getAllProfiles(): Promise<ProfileWithUser[]> {
+    const result = await db.query.profiles.findMany({
+      with: {
+        user: true,
+        vehicleType: true,
+      },
+      orderBy: [desc(profiles.id)],
+    });
+    return result as ProfileWithUser[];
+  }
+
   async createMove(move: InsertMove): Promise<Move> {
     const [newMove] = await db.insert(moves).values({
       ...move,
-      status: 'pending', // Explicitly set status to pending
+      status: 'pending',
     }).returning();
     return newMove;
   }
@@ -105,12 +140,8 @@ export class DatabaseStorage implements IStorage {
     const result = await db.query.moves.findFirst({
       where: eq(moves.id, id),
       with: {
-        customer: {
-          with: { user: true }
-        },
-        driver: {
-          with: { user: true }
-        },
+        customer: { with: { user: true } },
+        driver: { with: { user: true } },
         vehicleType: true
       }
     });
@@ -162,6 +193,38 @@ export class DatabaseStorage implements IStorage {
     return [];
   }
 
+  async getAllMoves(filters?: { status?: string; city?: string; dateFrom?: Date; dateTo?: Date }): Promise<MoveWithDetails[]> {
+    const conditions = [];
+    if (filters?.status) {
+      conditions.push(eq(moves.status, filters.status as any));
+    }
+    if (filters?.city) {
+      conditions.push(or(
+        like(moves.pickupCity, `%${filters.city}%`),
+        like(moves.cityName, `%${filters.city}%`)
+      ));
+    }
+    if (filters?.dateFrom) {
+      conditions.push(gte(moves.createdAt, filters.dateFrom));
+    }
+    if (filters?.dateTo) {
+      conditions.push(lte(moves.createdAt, filters.dateTo));
+    }
+
+    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+    
+    const result = await db.query.moves.findMany({
+      where: whereClause,
+      orderBy: [desc(moves.createdAt)],
+      with: {
+        customer: { with: { user: true } },
+        driver: { with: { user: true } },
+        vehicleType: true
+      }
+    });
+    return result as MoveWithDetails[];
+  }
+
   async updateMove(id: number, updates: Partial<Move>): Promise<Move> {
     const [updated] = await db.update(moves)
       .set(updates)
@@ -186,24 +249,152 @@ export class DatabaseStorage implements IStorage {
     return result as MoveWithDetails[];
   }
 
-  // Stats
+  async getCountries(): Promise<CountryWithCities[]> {
+    const result = await db.query.countries.findMany({
+      with: { cities: true },
+      orderBy: [desc(countries.id)],
+    });
+    return result as CountryWithCities[];
+  }
+
+  async getCountry(id: number): Promise<CountryWithCities | undefined> {
+    const result = await db.query.countries.findFirst({
+      where: eq(countries.id, id),
+      with: { cities: true },
+    });
+    return result as CountryWithCities | undefined;
+  }
+
+  async createCountry(country: InsertCountry): Promise<Country> {
+    const [c] = await db.insert(countries).values({
+      ...country,
+      paymentProviders: country.paymentProviders as string[] || [],
+    }).returning();
+    return c;
+  }
+
+  async updateCountry(id: number, updates: Partial<InsertCountry>): Promise<Country> {
+    const safeUpdates: any = { ...updates };
+    if (updates.paymentProviders) {
+      safeUpdates.paymentProviders = updates.paymentProviders as string[];
+    }
+    const [c] = await db.update(countries).set(safeUpdates).where(eq(countries.id, id)).returning();
+    return c;
+  }
+
+  async getCities(countryId?: number): Promise<City[]> {
+    if (countryId) {
+      return await db.select().from(cities).where(eq(cities.countryId, countryId));
+    }
+    return await db.select().from(cities);
+  }
+
+  async createCity(city: InsertCity): Promise<City> {
+    const [c] = await db.insert(cities).values(city).returning();
+    return c;
+  }
+
+  async updateCity(id: number, updates: Partial<InsertCity>): Promise<City> {
+    const [c] = await db.update(cities).set(updates).where(eq(cities.id, id)).returning();
+    return c;
+  }
+
+  async getPricingRules(filters?: { countryId?: number; cityId?: number; vehicleType?: string }): Promise<PricingRuleWithRelations[]> {
+    const conditions = [];
+    if (filters?.countryId) conditions.push(eq(pricingRules.countryId, filters.countryId));
+    if (filters?.cityId) conditions.push(eq(pricingRules.cityId, filters.cityId));
+    if (filters?.vehicleType) conditions.push(eq(pricingRules.vehicleType, filters.vehicleType as any));
+    
+    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+    
+    const result = await db.query.pricingRules.findMany({
+      where: whereClause,
+      with: { country: true, city: true },
+      orderBy: [desc(pricingRules.id)],
+    });
+    return result as PricingRuleWithRelations[];
+  }
+
+  async getPricingRule(id: number): Promise<PricingRuleWithRelations | undefined> {
+    const result = await db.query.pricingRules.findFirst({
+      where: eq(pricingRules.id, id),
+      with: { country: true, city: true },
+    });
+    return result as PricingRuleWithRelations | undefined;
+  }
+
+  async createPricingRule(rule: InsertPricingRule): Promise<PricingRule> {
+    const [r] = await db.insert(pricingRules).values(rule).returning();
+    return r;
+  }
+
+  async updatePricingRule(id: number, updates: Partial<InsertPricingRule>): Promise<PricingRule> {
+    const [r] = await db.update(pricingRules).set({ ...updates, updatedAt: new Date() }).where(eq(pricingRules.id, id)).returning();
+    return r;
+  }
+
+  async deletePricingRule(id: number): Promise<void> {
+    await db.delete(pricingRules).where(eq(pricingRules.id, id));
+  }
+
+  async getPaymentsByMove(moveId: number): Promise<Payment[]> {
+    return await db.select().from(payments).where(eq(payments.moveId, moveId));
+  }
+
+  async createPayment(payment: InsertPayment): Promise<Payment> {
+    const [p] = await db.insert(payments).values(payment).returning();
+    return p;
+  }
+
+  async updatePayment(id: number, updates: Partial<Payment>): Promise<Payment> {
+    const [p] = await db.update(payments).set({ ...updates, updatedAt: new Date() }).where(eq(payments.id, id)).returning();
+    return p;
+  }
+
+  async createAuditLog(log: InsertAuditLog): Promise<AuditLog> {
+    const [l] = await db.insert(auditLogs).values(log).returning();
+    return l;
+  }
+
+  async getAuditLogs(limit: number = 100): Promise<AuditLog[]> {
+    return await db.select().from(auditLogs).orderBy(desc(auditLogs.createdAt)).limit(limit);
+  }
+
   async getDashboardStats() {
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
     const [totalMovesResult] = await db.select({ count: sql<number>`count(*)` }).from(moves);
     const [activeMovesResult] = await db.select({ count: sql<number>`count(*)` }).from(moves).where(
       or(eq(moves.status, 'pending'), eq(moves.status, 'accepted'), eq(moves.status, 'in_progress'))
     );
     const [completedMovesResult] = await db.select({ count: sql<number>`count(*)` }).from(moves).where(eq(moves.status, 'completed'));
-    const [driversResult] = await db.select({ count: sql<number>`count(*)` }).from(profiles).where(eq(profiles.role, 'driver'));
+    const [completedTodayResult] = await db.select({ count: sql<number>`count(*)` }).from(moves).where(
+      and(eq(moves.status, 'completed'), gte(moves.completedAt, today))
+    );
+    const [driversResult] = await db.select({ count: sql<number>`count(*)` }).from(profiles).where(
+      or(eq(profiles.role, 'driver'), eq(profiles.canBeDriver, true))
+    );
+    const [driversOnlineResult] = await db.select({ count: sql<number>`count(*)` }).from(profiles).where(
+      and(
+        or(eq(profiles.role, 'driver'), eq(profiles.canBeDriver, true)),
+        eq(profiles.isAvailable, true)
+      )
+    );
     const [customersResult] = await db.select({ count: sql<number>`count(*)` }).from(profiles).where(eq(profiles.role, 'customer'));
     const [revenueResult] = await db.select({ sum: sql<number>`coalesce(sum(price), 0)` }).from(moves).where(eq(moves.status, 'completed'));
+    const [failedPaymentsResult] = await db.select({ count: sql<number>`count(*)` }).from(payments).where(eq(payments.status, 'failed'));
 
     return {
       totalMoves: Number(totalMovesResult?.count || 0),
       activeMoves: Number(activeMovesResult?.count || 0),
       completedMoves: Number(completedMovesResult?.count || 0),
+      completedToday: Number(completedTodayResult?.count || 0),
       totalDrivers: Number(driversResult?.count || 0),
+      driversOnline: Number(driversOnlineResult?.count || 0),
       totalCustomers: Number(customersResult?.count || 0),
       revenue: Number(revenueResult?.sum || 0),
+      failedPayments: Number(failedPaymentsResult?.count || 0),
     };
   }
 }

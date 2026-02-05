@@ -1,34 +1,103 @@
-import { pgTable, text, serial, integer, boolean, timestamp, varchar, jsonb, pgEnum, real } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, boolean, timestamp, varchar, jsonb, pgEnum, real, doublePrecision } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
-import { relations } from "drizzle-orm";
+import { relations, sql } from "drizzle-orm";
 
-// Import Auth models
 export * from "./models/auth";
 import { users } from "./models/auth";
 
-// Enums
 export const roleEnum = pgEnum("role", ["customer", "driver", "admin"]);
 export const moveStatusEnum = pgEnum("move_status", ["pending", "accepted", "in_progress", "completed", "cancelled"]);
 export const vehicleTypeEnum = pgEnum("vehicle_type", ["motorcycle", "sedan", "minivan", "panelvan", "light_truck", "medium_truck", "heavy_truck"]);
-
-// Vehicle Types Reference
-export const vehicleTypes = pgTable("vehicle_types", {
-  id: serial("id").primaryKey(),
-  type: vehicleTypeEnum("type").notNull().unique(),
-  name: text("name").notNull(),
-  description: text("description"),
-  maxWeight: integer("max_weight"), // in kg
-  maxVolume: text("max_volume"), // e.g. "2m x 1.5m x 1.2m"
-  basePrice: integer("base_price").notNull(), // in cents
-  pricePerKm: integer("price_per_km").notNull(), // in cents
-  icon: text("icon"), // icon name
-});
-
-// Driver verification status
 export const verificationStatusEnum = pgEnum("verification_status", ["pending", "approved", "rejected"]);
 
-// Profiles (Extends User)
+export const shipmentStatusEnum = pgEnum("shipment_status", [
+  "created", "assigned", "driver_en_route", "picked_up", "in_transit", "delivered", "cancelled"
+]);
+
+export const paymentStatusEnum = pgEnum("payment_status", ["pending", "processing", "completed", "failed", "refunded"]);
+export const paymentMethodEnum = pgEnum("payment_method", ["pix", "card", "cash"]);
+
+export const countries = pgTable("countries", {
+  id: serial("id").primaryKey(),
+  code: varchar("code", { length: 5 }).notNull().unique(),
+  name: text("name").notNull(),
+  currency: varchar("currency", { length: 10 }).notNull(),
+  timezone: text("timezone").notNull(),
+  defaultLanguage: varchar("default_language", { length: 10 }).notNull().default("en"),
+  isEnabled: boolean("is_enabled").default(true),
+  paymentProviders: jsonb("payment_providers").$type<string[]>().default([]),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const cities = pgTable("cities", {
+  id: serial("id").primaryKey(),
+  countryId: integer("country_id").notNull().references(() => countries.id),
+  name: text("name").notNull(),
+  state: text("state"),
+  isEnabled: boolean("is_enabled").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const pricingRules = pgTable("pricing_rules", {
+  id: serial("id").primaryKey(),
+  countryId: integer("country_id").notNull().references(() => countries.id),
+  cityId: integer("city_id").references(() => cities.id),
+  vehicleType: vehicleTypeEnum("vehicle_type").notNull(),
+  serviceType: text("service_type").notNull().default("moving"),
+  baseFare: integer("base_fare").notNull().default(0),
+  perKm: integer("per_km").notNull().default(0),
+  perMin: integer("per_min").notNull().default(0),
+  minFare: integer("min_fare").notNull().default(0),
+  peakMultiplier: real("peak_multiplier").default(1.0),
+  nightMultiplier: real("night_multiplier").default(1.0),
+  waitingFeePer10min: integer("waiting_fee_per_10min").default(0),
+  helpersFeeEach: integer("helpers_fee_each").default(0),
+  extraStopFee: integer("extra_stop_fee").default(0),
+  stairsFeePerFloor: integer("stairs_fee_per_floor").default(0),
+  gracePeriodMinutes: integer("grace_period_minutes").default(10),
+  currency: varchar("currency", { length: 10 }).notNull().default("BRL"),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const payments = pgTable("payments", {
+  id: serial("id").primaryKey(),
+  moveId: integer("move_id").notNull().references(() => moves.id),
+  provider: text("provider").notNull(),
+  providerReference: text("provider_reference"),
+  status: paymentStatusEnum("status").default("pending").notNull(),
+  method: paymentMethodEnum("method"),
+  amount: integer("amount").notNull(),
+  currency: varchar("currency", { length: 10 }).notNull().default("BRL"),
+  metadata: jsonb("metadata").$type<Record<string, any>>(),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const auditLogs = pgTable("audit_logs", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").references(() => users.id),
+  action: text("action").notNull(),
+  entityType: text("entity_type").notNull(),
+  entityId: text("entity_id"),
+  details: jsonb("details").$type<Record<string, any>>(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const vehicleTypes = pgTable("vehicle_types", {
+  id: serial("id").primaryKey(),
+  type: vehicleTypeEnum("type").notNull(),
+  name: text("name").notNull(),
+  description: text("description"),
+  maxWeight: integer("max_weight"),
+  maxVolume: text("max_volume"),
+  basePrice: integer("base_price").notNull(),
+  pricePerKm: integer("price_per_km").notNull(),
+  icon: text("icon"),
+});
+
 export const profiles = pgTable("profiles", {
   id: serial("id").primaryKey(),
   userId: varchar("user_id").notNull().references(() => users.id),
@@ -40,79 +109,79 @@ export const profiles = pgTable("profiles", {
   rating: real("rating").default(5.0),
   totalMoves: integer("total_moves").default(0),
   isAvailable: boolean("is_available").default(true),
-  
-  // Dual-role support: users can be both customers and drivers
-  canBeDriver: boolean("can_be_driver").default(false), // whether user is also approved as driver
-  activeRole: roleEnum("active_role").default("customer"), // which role they're currently using
-  driverApplicationDate: timestamp("driver_application_date"), // when they applied to become driver
-  
-  // Driver KYC Documents
+  canBeDriver: boolean("can_be_driver").default(false),
+  activeRole: roleEnum("active_role").default("customer"),
+  driverApplicationDate: timestamp("driver_application_date"),
   driverLicenseUrl: text("driver_license_url"),
   vehicleRegistrationUrl: text("vehicle_registration_url"),
   insuranceUrl: text("insurance_url"),
   profilePhotoUrl: text("profile_photo_url"),
   verificationStatus: verificationStatusEnum("verification_status").default("pending"),
   verificationNotes: text("verification_notes"),
-  
-  // Earnings
-  totalEarnings: integer("total_earnings").default(0), // in cents
-  pendingEarnings: integer("pending_earnings").default(0), // in cents
-  withdrawnEarnings: integer("withdrawn_earnings").default(0), // in cents
+  totalEarnings: integer("total_earnings").default(0),
+  pendingEarnings: integer("pending_earnings").default(0),
+  withdrawnEarnings: integer("withdrawn_earnings").default(0),
+  preferredLanguage: varchar("preferred_language", { length: 10 }).default("en"),
+  countryCode: varchar("country_code", { length: 5 }),
 });
 
-// Moves
 export const moves = pgTable("moves", {
   id: serial("id").primaryKey(),
   customerId: integer("customer_id").notNull().references(() => profiles.id),
   driverId: integer("driver_id").references(() => profiles.id),
   vehicleTypeId: integer("vehicle_type_id").notNull().references(() => vehicleTypes.id),
-  
-  // Locations with coordinates
   pickupAddress: text("pickup_address").notNull(),
   pickupDetails: text("pickup_details"),
   pickupLat: real("pickup_lat"),
   pickupLng: real("pickup_lng"),
+  pickupPlaceId: text("pickup_place_id"),
+  pickupPostalCode: text("pickup_postal_code"),
+  pickupCity: text("pickup_city"),
+  pickupCountryCode: varchar("pickup_country_code", { length: 5 }),
   dropoffAddress: text("dropoff_address").notNull(),
   dropoffDetails: text("dropoff_details"),
   dropoffLat: real("dropoff_lat"),
   dropoffLng: real("dropoff_lng"),
-  
-  // Driver live location
+  dropoffPlaceId: text("dropoff_place_id"),
+  dropoffPostalCode: text("dropoff_postal_code"),
+  dropoffCity: text("dropoff_city"),
+  dropoffCountryCode: varchar("dropoff_country_code", { length: 5 }),
   driverLat: real("driver_lat"),
   driverLng: real("driver_lng"),
   driverLocationUpdatedAt: timestamp("driver_location_updated_at"),
-  
-  // Distance & Time
   distanceKm: real("distance_km"),
   estimatedMinutes: integer("estimated_minutes"),
-  
-  // Schedule
   scheduledDate: timestamp("scheduled_date"),
   isImmediate: boolean("is_immediate").default(true),
-  
-  // Details
   description: text("description"),
   itemCount: integer("item_count").default(1),
   requiresHelper: boolean("requires_helper").default(false),
-  
-  // Proof of delivery
+  helpersCount: integer("helpers_count").default(0),
+  floorsCount: integer("floors_count").default(0),
+  extraStopsCount: integer("extra_stops_count").default(0),
+  waitingMinutes: integer("waiting_minutes").default(0),
   proofPhotoUrl: text("proof_photo_url"),
   signatureUrl: text("signature_url"),
   deliveryNotes: text("delivery_notes"),
-  
-  // Status & Price
   status: moveStatusEnum("status").default("pending").notNull(),
-  price: integer("price").notNull(), // In cents
+  price: integer("price").notNull(),
+  priceBreakdown: jsonb("price_breakdown").$type<PriceBreakdown>(),
+  currency: varchar("currency", { length: 10 }).default("BRL"),
   tip: integer("tip").default(0),
-  
-  // Timestamps
+  paymentStatus: paymentStatusEnum("payment_status").default("pending"),
+  paymentMethod: paymentMethodEnum("payment_method_used"),
+  cancellationReason: text("cancellation_reason"),
+  countryCode: varchar("country_code", { length: 5 }),
+  cityName: text("city_name"),
+  routeCache: jsonb("route_cache").$type<Record<string, any>>(),
   createdAt: timestamp("created_at").defaultNow(),
   acceptedAt: timestamp("accepted_at"),
   pickedUpAt: timestamp("picked_up_at"),
+  inTransitAt: timestamp("in_transit_at"),
   completedAt: timestamp("completed_at"),
+  cancelledAt: timestamp("cancelled_at"),
 });
 
-// Reviews
 export const reviews = pgTable("reviews", {
   id: serial("id").primaryKey(),
   moveId: integer("move_id").notNull().references(() => moves.id),
@@ -123,7 +192,6 @@ export const reviews = pgTable("reviews", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
-// Relations
 export const profilesRelations = relations(profiles, ({ one, many }) => ({
   user: one(users, {
     fields: [profiles.userId],
@@ -154,13 +222,46 @@ export const movesRelations = relations(moves, ({ one }) => ({
   }),
 }));
 
-// Schemas
+export const countriesRelations = relations(countries, ({ many }) => ({
+  cities: many(cities),
+  pricingRules: many(pricingRules),
+}));
+
+export const citiesRelations = relations(cities, ({ one }) => ({
+  country: one(countries, {
+    fields: [cities.countryId],
+    references: [countries.id],
+  }),
+}));
+
+export const pricingRulesRelations = relations(pricingRules, ({ one }) => ({
+  country: one(countries, {
+    fields: [pricingRules.countryId],
+    references: [countries.id],
+  }),
+  city: one(cities, {
+    fields: [pricingRules.cityId],
+    references: [cities.id],
+  }),
+}));
+
+export const paymentsRelations = relations(payments, ({ one }) => ({
+  move: one(moves, {
+    fields: [payments.moveId],
+    references: [moves.id],
+  }),
+}));
+
 export const insertVehicleTypeSchema = createInsertSchema(vehicleTypes).omit({ id: true });
 export const insertProfileSchema = createInsertSchema(profiles).omit({ id: true });
 export const insertMoveSchema = createInsertSchema(moves).omit({ id: true, createdAt: true, status: true, driverId: true, acceptedAt: true, completedAt: true });
 export const insertReviewSchema = createInsertSchema(reviews).omit({ id: true, createdAt: true });
+export const insertCountrySchema = createInsertSchema(countries).omit({ id: true, createdAt: true });
+export const insertCitySchema = createInsertSchema(cities).omit({ id: true, createdAt: true });
+export const insertPricingRuleSchema = createInsertSchema(pricingRules).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertPaymentSchema = createInsertSchema(payments).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertAuditLogSchema = createInsertSchema(auditLogs).omit({ id: true, createdAt: true });
 
-// Types
 export type VehicleType = typeof vehicleTypes.$inferSelect;
 export type InsertVehicleType = z.infer<typeof insertVehicleTypeSchema>;
 export type Profile = typeof profiles.$inferSelect;
@@ -169,8 +270,33 @@ export type Move = typeof moves.$inferSelect;
 export type InsertMove = z.infer<typeof insertMoveSchema>;
 export type Review = typeof reviews.$inferSelect;
 export type InsertReview = z.infer<typeof insertReviewSchema>;
+export type Country = typeof countries.$inferSelect;
+export type InsertCountry = z.infer<typeof insertCountrySchema>;
+export type City = typeof cities.$inferSelect;
+export type InsertCity = z.infer<typeof insertCitySchema>;
+export type PricingRule = typeof pricingRules.$inferSelect;
+export type InsertPricingRule = z.infer<typeof insertPricingRuleSchema>;
+export type Payment = typeof payments.$inferSelect;
+export type InsertPayment = z.infer<typeof insertPaymentSchema>;
+export type AuditLog = typeof auditLogs.$inferSelect;
+export type InsertAuditLog = z.infer<typeof insertAuditLogSchema>;
 
-// Extended types for API responses
+export interface PriceBreakdown {
+  baseFare: number;
+  distanceCost: number;
+  timeCost: number;
+  helpersCost: number;
+  stairsCost: number;
+  extraStopsCost: number;
+  waitingCost: number;
+  subtotal: number;
+  peakMultiplier: number;
+  nightMultiplier: number;
+  total: number;
+  currency: string;
+  minFareApplied: boolean;
+}
+
 export type MoveWithDetails = Move & {
   customer?: Profile & { user?: { firstName: string | null; lastName: string | null; profileImageUrl: string | null } };
   driver?: Profile & { user?: { firstName: string | null; lastName: string | null; profileImageUrl: string | null } };
@@ -180,4 +306,13 @@ export type MoveWithDetails = Move & {
 export type ProfileWithUser = Profile & {
   user?: { firstName: string | null; lastName: string | null; profileImageUrl: string | null; email: string | null };
   vehicleType?: VehicleType;
+};
+
+export type CountryWithCities = Country & {
+  cities?: City[];
+};
+
+export type PricingRuleWithRelations = PricingRule & {
+  country?: Country;
+  city?: City | null;
 };

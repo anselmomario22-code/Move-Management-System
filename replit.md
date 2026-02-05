@@ -1,8 +1,8 @@
-# Qmove - Moving Services Platform
+# MAAV - Moving Services Platform
 
 ## Overview
 
-Qmove is a full-stack moving services marketplace that connects customers who need to move items with drivers who have vehicles. The platform supports multiple vehicle types (from motorcycles to heavy trucks), real-time job posting and acceptance, and role-based dashboards for customers and drivers.
+MAAV is a full-stack moving/logistics marketplace that connects customers who need to move items with drivers who have vehicles. The platform supports 7 vehicle types (motorcycle, sedan, minivan, panel van, light/medium/heavy trucks), real-time job posting and acceptance, role-based dashboards for customers, drivers, and admins, an advanced pricing engine, multi-language support (EN + PT-BR), and an admin dashboard with KPIs.
 
 The application follows a monorepo structure with a React frontend, Express backend, and PostgreSQL database using Drizzle ORM. Authentication is handled through Replit's OpenID Connect integration.
 
@@ -18,16 +18,19 @@ Preferred communication style: Simple, everyday language.
 - **State Management**: TanStack Query for server state, React Hook Form for form state
 - **Styling**: Tailwind CSS with shadcn/ui component library (New York style)
 - **Build Tool**: Vite with HMR support
+- **i18n**: Custom hook-based system (`client/src/lib/i18n.ts`) with EN and PT-BR translations
 
-The frontend uses a page-based structure with protected routes wrapped by `AuthWrapper` that handles authentication state, profile creation (onboarding), and role-based redirects.
+The frontend uses a page-based structure with protected routes wrapped by `AuthWrapper` (auth check) and `AdminGuard` (admin role check for /admin/* routes).
 
 ### Backend Architecture
 - **Framework**: Express.js with TypeScript
 - **Database**: PostgreSQL with Drizzle ORM
 - **Session Management**: express-session with connect-pg-simple for PostgreSQL session storage
 - **API Design**: RESTful endpoints defined in `shared/routes.ts` with Zod schemas for validation
+- **Pricing Engine**: `server/pricing.ts` with formula: Total = max(minFare, baseFare + distance*perKm + duration*perMin + add-ons) * multipliers
+- **Admin Middleware**: `server/admin.ts` with isAdmin middleware for protected admin endpoints
 
-The backend follows a storage pattern where `server/storage.ts` contains all database operations, providing a clean abstraction layer over Drizzle queries.
+The backend follows a storage pattern where `server/storage.ts` contains all database operations.
 
 ### Shared Code
 - **Location**: `shared/` directory
@@ -39,10 +42,15 @@ The backend follows a storage pattern where `server/storage.ts` contains all dat
 Key tables:
 - `users` - Replit Auth user records
 - `sessions` - Express session storage
-- `profiles` - Extended user data with role (customer/driver/admin)
-- `vehicle_types` - Reference data for available vehicles
-- `moves` - Job postings with pickup/dropoff locations, pricing, status
+- `profiles` - Extended user data with role (customer/driver/admin), dual-role fields
+- `vehicle_types` - Reference data for 7 vehicle types
+- `moves` - Job postings with pickup/dropoff, pricing, status, priceBreakdown JSON
 - `reviews` - User ratings and feedback
+- `pricing_rules` - Configurable pricing per country/city/vehicle type
+- `countries` - Country settings (currency, timezone, language, payment providers)
+- `cities` - Cities per country
+- `payments` - Payment records with status tracking
+- `audit_logs` - Admin action audit trail
 
 ### Authentication Flow
 1. Users authenticate via Replit OpenID Connect (`/api/login`)
@@ -65,11 +73,52 @@ Users can be both customers AND drivers with the same account:
 - Approved dual-role users see role switcher in navigation
 
 **API Endpoints:**
-- `POST /api/profiles/switch-role` - Switch between customer/driver mode (validates approval)
+- `POST /api/profiles/switch-role` - Switch between customer/driver mode
 - `POST /api/profiles/apply-driver` - Apply for driver capability
 
-**Server-Side Authorization:**
-All driver-only endpoints enforce isActingAsDriver check to prevent unauthorized access by unapproved customers.
+### Admin System
+- **Bootstrap**: First admin created via POST `/api/admin/bootstrap` with ADMIN_BOOTSTRAP_SECRET env var
+- **Route Guard**: Frontend `AdminGuard` component redirects non-admins
+- **Server Auth**: `isAdmin` middleware on all `/api/admin/*` endpoints
+- **Audit Logging**: All admin mutations logged to `audit_logs` table
+
+**Admin Pages:**
+- `/admin` - Dashboard with KPI cards (total/active/completed shipments, revenue, drivers online, failed payments)
+- `/admin/shipments` - Shipment management with filters, detail dialog, assign/cancel/complete actions
+- `/admin/pricing` - Pricing rules CRUD + price simulator
+- `/admin/countries` - Country/city management with collapsible sections
+
+### Pricing Engine
+Formula: `Total = max(minFare, baseFare + distance*perKm + duration*perMin + helpersCost + stairsCost + extraStopsCost + waitingCost) * peakMultiplier * nightMultiplier`
+
+All prices stored in cents (integer). Brazil uses BRL currency.
+
+### i18n System
+- Translation hook: `useTranslation()` from `client/src/lib/i18n.ts`
+- Languages: English (en), Portuguese Brazil (pt-BR)
+- Auto-detects browser language, stores preference in localStorage
+- Covers: nav, booking, status, driver, customer, payment, address, admin terms
+
+## Frontend Pages
+- Landing (`/`) - Public landing page
+- CustomerDashboard (`/dashboard`) - Customer's move list
+- BookMove (`/book`) - Move booking form with map/address inputs
+- DriverDashboard (`/driver`) - Driver's job management
+- AvailableJobs (`/available-jobs`) - Browse available jobs
+- DriverEarnings (`/driver/earnings`) - Earnings overview
+- DriverDocuments (`/driver/documents`) - KYC document management
+- TrackMove (`/track/:id`) - Live move tracking
+- BecomeDriver (`/become-driver`) - Driver application
+- AdminDashboard (`/admin`) - Admin KPI overview
+- AdminShipments (`/admin/shipments`) - Shipment management
+- AdminPricing (`/admin/pricing`) - Pricing rules & simulator
+- AdminCountries (`/admin/countries`) - Country/city settings
+
+## Key Components
+- `Navigation` - Role-aware nav with admin/customer/driver links, role switcher
+- `AdminGuard` - Client-side admin role guard (redirects non-admins)
+- `LocationInput` - Address autocomplete with Nominatim, GPS detection, map picker
+- `StatusBadge` - Semantic status badges using shadcn Badge variants
 
 ## External Dependencies
 
@@ -88,6 +137,10 @@ All driver-only endpoints enforce isActingAsDriver check to prevent unauthorized
 - **Radix UI**: Headless UI primitives for dialogs, dropdowns, forms, etc.
 - **Lucide React**: Icon library
 - **Tailwind CSS**: Utility-first CSS framework
+
+### Maps
+- **Leaflet + react-leaflet**: Interactive maps for location picking
+- **Nominatim/OpenStreetMap**: Address geocoding and reverse geocoding
 
 ### Form Handling
 - **react-hook-form**: Form state management

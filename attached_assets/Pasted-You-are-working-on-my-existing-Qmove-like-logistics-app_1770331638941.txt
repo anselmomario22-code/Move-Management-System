@@ -1,0 +1,123 @@
+You are working on my existing Qmove-like logistics app (land cargo + movers + delivery). 
+Goal: add a full Admin Dashboard + pricing engine + Brazil payments + i18n + precise address inputs.
+Please implement this incrementally and keep the app working after each step.
+
+TECH / PRINCIPLES
+- Use Replit Auth for authentication and role-based access control (admin vs customer vs driver). Protect admin routes. 
+- Use a relational DB (Postgres) with migrations (e.g., Prisma) OR keep the current DB if already present, but create the tables/models below.
+- Keep code clean and documented. Add environment variables and a README section for setup.
+- Add basic audit logging for admin actions.
+
+1) ROLES + AUTH (REQUIRED)
+- Implement Replit Auth login.
+- Add user roles: ADMIN, CUSTOMER, DRIVER.
+- Add middleware/guards so only ADMIN can access /admin and its API routes.
+- Add an “Admin bootstrap” mechanism:
+  - If no admin exists, allow creating the first admin via a one-time secret env var ADMIN_BOOTSTRAP_SECRET.
+  - After first admin exists, disable bootstrap.
+
+2) ADMIN DASHBOARD (REQUIRED)
+Create /admin with:
+A) Overview page
+- KPIs: total shipments, active shipments, completed today, revenue (gross), drivers online, failed payments.
+B) Shipments management
+- List + filters by status, date, city, driver, customer.
+- Shipment detail view with timeline (created/assigned/picked-up/delivered/cancelled), addresses, customer, driver, price breakdown, payment status.
+- Admin can: assign/reassign driver, cancel shipment (with reason), mark delivered (with POD), issue refund (if supported by provider).
+C) Pricing Rules
+- Admin CRUD for pricing rules per country + city + service type + vehicle type:
+  - base_fare
+  - per_km
+  - per_min
+  - min_fare
+  - peak_multiplier (optional)
+  - night_multiplier (optional)
+  - waiting_fee_per_10min (optional)
+  - helpers_fee_each (optional)
+  - extra_stop_fee (optional)
+  - stairs_fee_per_floor (optional)
+- Must include a “Pricing Simulator” inside admin:
+  - input: country, city, service, vehicle, pickup+dropoff, scheduled time, add-ons
+  - output: full price breakdown and total
+D) Localization & Country settings
+- Admin can manage Countries and Cities (BR now; UAE later):
+  - country code (BR, AE), currency (BRL/AED), timezone, default language
+  - enable/disable a country and its payment provider(s)
+
+3) FIXED PRICING ENGINE (REQUIRED)
+Implement a pricing module used by both customer checkout and admin simulator.
+
+Formula:
+Total =
+max(min_fare,
+    base_fare
+  + (distance_km * per_km)
+  + (duration_min * per_min)
+  + add_ons_total
+) * (peak_multiplier if applicable) * (night_multiplier if applicable)
+
+Add-ons:
+- helpers_fee_each * helpers_count
+- stairs_fee_per_floor * floors_count
+- extra_stop_fee * extra_stops_count
+- waiting_fee_per_10min * ceil(waiting_minutes / 10) AFTER a configurable grace period (e.g., 10 min)
+Store the full price breakdown JSON on each shipment.
+
+Distance/time:
+- For now, compute distance and duration using the chosen Maps/Routes provider (see Address section) at quote time.
+- Cache the route result on the shipment to avoid recomputation.
+
+4) PAYMENTS (BRAZIL NOW, UAE LATER) (REQUIRED)
+Implement payments with a provider abstraction:
+- Interface: createPaymentIntent( shipmentId, amount, currency, country ), confirmPayment, refundPayment
+- Country BR uses a Brazil-friendly provider and supports Pix + cards (installments optional later).
+Preferred path:
+- Implement Stripe payments for Brazil if available in our setup, supporting Pix + cards.
+- If Pix cannot be enabled in our current Stripe configuration, implement Mercado Pago as the BR payment provider.
+- Expose payment methods in checkout based on country settings:
+  - Brazil: Pix + card
+  - UAE: placeholder “Coming soon” (or cash) until we add the UAE gateway
+
+Save payment records:
+- provider, provider_reference, status, method (pix/card/cash), amount, currency.
+Implement webhook endpoint(s) for payment status updates.
+
+5) PRECISE ADDRESS INPUTS (BRAZIL + UAE) (REQUIRED)
+For pickup and dropoff:
+- Implement address autocomplete + geocoding + lat/lng capture + place_id (if available).
+- Provide a provider abstraction:
+  - For BR and AE use Google Places Autocomplete (new Places API) if API key is available.
+  - If Google key is missing, fallback to Geoapify (OpenStreetMap-based) autocomplete.
+- For Brazil specifically, also support CEP lookup:
+  - If user enters CEP, auto-fill street/neighborhood/city/state using ViaCEP.
+Store:
+- formatted_address, lat, lng, country_code, city, postal_code, place_id, plus optional “address2 / apartment / building / notes”.
+
+6) MULTI-LANGUAGE (EN + PT-BR) + COUNTRY DETECTION (REQUIRED)
+- Add i18n with English + Portuguese (Brazil).
+- Detect country by user selection (and store it on profile), and default language accordingly:
+  - Brazil default: pt-BR
+  - UAE default: en (Arabic can be later)
+- Admin can override country/language for a user.
+- All customer-facing checkout and address screens must be translated at least for EN/PT-BR.
+
+7) SHIPMENT TRACKING (REQUIRED)
+- Implement shipment statuses and a timeline:
+  CREATED -> ASSIGNED -> DRIVER_EN_ROUTE -> PICKED_UP -> IN_TRANSIT -> DELIVERED
+  plus CANCELLED
+- Driver location updates:
+  - If driver app exists, add endpoint to post location.
+  - Show last known driver location on admin shipment detail map.
+- Proof of Delivery:
+  - Allow driver/admin to upload a photo and optional signature name.
+  - Store POD URL and timestamp.
+
+8) DELIVERABLES
+- Update UI for admin dashboard (simple, clean).
+- Add seed script/examples for:
+  - Brazil country + São Paulo city + default pricing rules for 2 vehicles
+- Add README: environment variables needed (Replit Auth, DB, Stripe or MercadoPago keys, Google/Geoapify keys).
+- Add basic tests for pricing engine (unit tests).
+
+Before coding: inspect the current repository structure and tell me your plan (file changes and steps).
+Then implement step-by-step, keeping the app working.

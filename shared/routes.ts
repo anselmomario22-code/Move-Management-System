@@ -18,7 +18,6 @@ export const errorSchemas = {
 };
 
 export const api = {
-  // Vehicle Types
   vehicleTypes: {
     list: {
       method: 'GET' as const,
@@ -29,7 +28,6 @@ export const api = {
     },
   },
 
-  // Profiles
   profiles: {
     me: {
       method: 'GET' as const,
@@ -118,7 +116,6 @@ export const api = {
     },
   },
 
-  // Moves
   moves: {
     list: {
       method: 'GET' as const,
@@ -220,7 +217,6 @@ export const api = {
     },
   },
 
-  // Stats (Admin)
   stats: {
     dashboard: {
       method: 'GET' as const,
@@ -230,10 +226,195 @@ export const api = {
           totalMoves: z.number(),
           activeMoves: z.number(),
           completedMoves: z.number(),
+          completedToday: z.number(),
           totalDrivers: z.number(),
+          driversOnline: z.number(),
           totalCustomers: z.number(),
           revenue: z.number(),
+          failedPayments: z.number(),
         }),
+      },
+    },
+  },
+
+  admin: {
+    bootstrap: {
+      method: 'POST' as const,
+      path: '/api/admin/bootstrap',
+      input: z.object({ secret: z.string() }),
+      responses: {
+        200: z.object({ message: z.string() }),
+        400: errorSchemas.validation,
+        403: errorSchemas.forbidden,
+      },
+    },
+    shipments: {
+      list: {
+        method: 'GET' as const,
+        path: '/api/admin/shipments',
+        responses: { 200: z.array(z.any()) },
+      },
+      get: {
+        method: 'GET' as const,
+        path: '/api/admin/shipments/:id',
+        responses: { 200: z.any() },
+      },
+      update: {
+        method: 'PATCH' as const,
+        path: '/api/admin/shipments/:id',
+        input: z.object({
+          status: z.string().optional(),
+          driverId: z.number().optional(),
+          cancellationReason: z.string().optional(),
+        }),
+        responses: { 200: z.any() },
+      },
+    },
+    profiles: {
+      list: {
+        method: 'GET' as const,
+        path: '/api/admin/profiles',
+        responses: { 200: z.array(z.any()) },
+      },
+      update: {
+        method: 'PATCH' as const,
+        path: '/api/admin/profiles/:userId',
+        input: z.object({
+          role: z.enum(['customer', 'driver', 'admin']).optional(),
+          canBeDriver: z.boolean().optional(),
+          verificationStatus: z.enum(['pending', 'approved', 'rejected']).optional(),
+          verificationNotes: z.string().optional(),
+        }),
+        responses: { 200: z.any() },
+      },
+    },
+    countries: {
+      list: {
+        method: 'GET' as const,
+        path: '/api/admin/countries',
+        responses: { 200: z.array(z.any()) },
+      },
+      create: {
+        method: 'POST' as const,
+        path: '/api/admin/countries',
+        input: z.object({
+          code: z.string(),
+          name: z.string(),
+          currency: z.string(),
+          timezone: z.string(),
+          defaultLanguage: z.string().optional(),
+          isEnabled: z.boolean().optional(),
+          paymentProviders: z.array(z.string()).optional(),
+        }),
+        responses: { 201: z.any() },
+      },
+      update: {
+        method: 'PATCH' as const,
+        path: '/api/admin/countries/:id',
+        input: z.object({
+          name: z.string().optional(),
+          currency: z.string().optional(),
+          timezone: z.string().optional(),
+          defaultLanguage: z.string().optional(),
+          isEnabled: z.boolean().optional(),
+          paymentProviders: z.array(z.string()).optional(),
+        }),
+        responses: { 200: z.any() },
+      },
+    },
+    cities: {
+      list: {
+        method: 'GET' as const,
+        path: '/api/admin/cities',
+        responses: { 200: z.array(z.any()) },
+      },
+      create: {
+        method: 'POST' as const,
+        path: '/api/admin/cities',
+        input: z.object({
+          countryId: z.number(),
+          name: z.string(),
+          state: z.string().optional(),
+          isEnabled: z.boolean().optional(),
+        }),
+        responses: { 201: z.any() },
+      },
+      update: {
+        method: 'PATCH' as const,
+        path: '/api/admin/cities/:id',
+        input: z.object({
+          name: z.string().optional(),
+          state: z.string().optional(),
+          isEnabled: z.boolean().optional(),
+        }),
+        responses: { 200: z.any() },
+      },
+    },
+    pricingRules: {
+      list: {
+        method: 'GET' as const,
+        path: '/api/admin/pricing-rules',
+        responses: { 200: z.array(z.any()) },
+      },
+      get: {
+        method: 'GET' as const,
+        path: '/api/admin/pricing-rules/:id',
+        responses: { 200: z.any() },
+      },
+      create: {
+        method: 'POST' as const,
+        path: '/api/admin/pricing-rules',
+        input: z.object({
+          countryId: z.number(),
+          cityId: z.number().optional().nullable(),
+          vehicleType: z.string(),
+          serviceType: z.string().optional(),
+          baseFare: z.number(),
+          perKm: z.number(),
+          perMin: z.number(),
+          minFare: z.number(),
+          peakMultiplier: z.number().optional(),
+          nightMultiplier: z.number().optional(),
+          waitingFeePer10min: z.number().optional(),
+          helpersFeeEach: z.number().optional(),
+          extraStopFee: z.number().optional(),
+          stairsFeePerFloor: z.number().optional(),
+          gracePeriodMinutes: z.number().optional(),
+          currency: z.string().optional(),
+        }),
+        responses: { 201: z.any() },
+      },
+      update: {
+        method: 'PATCH' as const,
+        path: '/api/admin/pricing-rules/:id',
+        responses: { 200: z.any() },
+      },
+      delete: {
+        method: 'DELETE' as const,
+        path: '/api/admin/pricing-rules/:id',
+        responses: { 200: z.object({ message: z.string() }) },
+      },
+      simulate: {
+        method: 'POST' as const,
+        path: '/api/admin/pricing-rules/simulate',
+        input: z.object({
+          pricingRuleId: z.number(),
+          distanceKm: z.number(),
+          durationMin: z.number(),
+          helpersCount: z.number().optional(),
+          floorsCount: z.number().optional(),
+          extraStopsCount: z.number().optional(),
+          waitingMinutes: z.number().optional(),
+          scheduledTime: z.string().optional(),
+        }),
+        responses: { 200: z.any() },
+      },
+    },
+    auditLogs: {
+      list: {
+        method: 'GET' as const,
+        path: '/api/admin/audit-logs',
+        responses: { 200: z.array(z.any()) },
       },
     },
   },

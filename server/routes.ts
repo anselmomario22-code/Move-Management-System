@@ -2,6 +2,8 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
+import { isAdmin } from "./admin";
+import { calculatePrice } from "./pricing";
 import { api } from "@shared/routes";
 import { z } from "zod";
 import { db } from "./db";
@@ -62,23 +64,97 @@ async function seedVehicleTypes() {
   }
 }
 
+async function seedCountriesAndPricing() {
+  const existingCountries = await storage.getCountries();
+  if (existingCountries.length === 0) {
+    const brazil = await storage.createCountry({
+      code: 'BR',
+      name: 'Brazil',
+      currency: 'BRL',
+      timezone: 'America/Sao_Paulo',
+      defaultLanguage: 'pt-BR',
+      isEnabled: true,
+      paymentProviders: ['stripe'],
+    });
+    
+    const sp = await storage.createCity({
+      countryId: brazil.id,
+      name: 'São Paulo',
+      state: 'SP',
+      isEnabled: true,
+    });
+
+    await storage.createCity({
+      countryId: brazil.id,
+      name: 'Rio de Janeiro',
+      state: 'RJ',
+      isEnabled: true,
+    });
+
+    const vehicleTypesData = await storage.getVehicleTypes();
+    const sedanType = vehicleTypesData.find(v => v.type === 'sedan');
+    const lightTruckType = vehicleTypesData.find(v => v.type === 'light_truck');
+
+    if (sedanType) {
+      await storage.createPricingRule({
+        countryId: brazil.id,
+        cityId: sp.id,
+        vehicleType: 'sedan',
+        serviceType: 'moving',
+        baseFare: 1500,
+        perKm: 200,
+        perMin: 30,
+        minFare: 2500,
+        peakMultiplier: 1.3,
+        nightMultiplier: 1.2,
+        waitingFeePer10min: 500,
+        helpersFeeEach: 5000,
+        extraStopFee: 800,
+        stairsFeePerFloor: 300,
+        gracePeriodMinutes: 10,
+        currency: 'BRL',
+      });
+    }
+
+    if (lightTruckType) {
+      await storage.createPricingRule({
+        countryId: brazil.id,
+        cityId: sp.id,
+        vehicleType: 'light_truck',
+        serviceType: 'moving',
+        baseFare: 5000,
+        perKm: 400,
+        perMin: 50,
+        minFare: 8000,
+        peakMultiplier: 1.3,
+        nightMultiplier: 1.2,
+        waitingFeePer10min: 800,
+        helpersFeeEach: 6000,
+        extraStopFee: 1200,
+        stairsFeePerFloor: 500,
+        gracePeriodMinutes: 10,
+        currency: 'BRL',
+      });
+    }
+
+    console.log('Seeded Brazil + São Paulo + pricing rules');
+  }
+}
+
 export async function registerRoutes(
   httpServer: Server,
   app: Express
 ): Promise<Server> {
   
-  // Setup Auth
   await setupAuth(app);
   registerAuthRoutes(app);
 
-  // Serve uploaded files
   const express = await import('express');
   app.use('/uploads', express.default.static('uploads'));
 
-  // Seed data
   await seedVehicleTypes();
+  await seedCountriesAndPricing();
 
-  // === File Upload ===
   app.post('/api/upload', isAuthenticated, upload.single('file'), (req: any, res) => {
     if (!req.file) {
       return res.status(400).json({ message: "No file uploaded" });
@@ -94,7 +170,6 @@ export async function registerRoutes(
   });
 
   // === Profiles ===
-  
   app.get(api.profiles.me.path, isAuthenticated, async (req: any, res) => {
     const userId = req.user.claims.sub;
     const profile = await storage.getProfile(userId);
@@ -135,7 +210,6 @@ export async function registerRoutes(
     const userId = req.user.claims.sub;
     const profile = await storage.getProfile(userId);
     
-    // Check if acting as driver
     const isActingAsDriver = profile?.role === 'driver' || 
       (profile?.activeRole === 'driver' && profile?.canBeDriver && profile?.verificationStatus === 'approved');
     
@@ -147,12 +221,10 @@ export async function registerRoutes(
     res.json(updated);
   });
 
-  // === Driver Documents ===
   app.patch(api.profiles.uploadDocuments.path, isAuthenticated, async (req: any, res) => {
     const userId = req.user.claims.sub;
     const profile = await storage.getProfile(userId);
     
-    // Only drivers or users with pending driver application can upload documents
     const isDriverOrApplying = profile?.role === 'driver' || 
       profile?.activeRole === 'driver' || 
       profile?.driverApplicationDate;
@@ -173,16 +245,13 @@ export async function registerRoutes(
     }
   });
 
-  // === Driver Earnings ===
   app.get(api.profiles.earnings.path, isAuthenticated, async (req: any, res) => {
     const userId = req.user.claims.sub;
     const profile = await storage.getProfile(userId);
     
-    // Check if acting as driver (full validation)
     const isActingAsDriver = profile?.role === 'driver' || 
       (profile?.activeRole === 'driver' && profile?.canBeDriver && profile?.verificationStatus === 'approved');
     
-    // Return empty earnings for non-drivers instead of error
     if (!profile || !isActingAsDriver) {
       return res.json({
         totalEarnings: 0,
@@ -202,7 +271,6 @@ export async function registerRoutes(
     });
   });
 
-  // === Role Switching ===
   app.post(api.profiles.switchRole.path, isAuthenticated, async (req: any, res) => {
     const userId = req.user.claims.sub;
     const profile = await storage.getProfile(userId);
@@ -213,9 +281,7 @@ export async function registerRoutes(
 
     const { activeRole } = req.body;
     
-    // Validate they can switch to driver role
     if (activeRole === 'driver') {
-      // Can switch to driver if: original role is driver, OR approved as driver
       const canSwitchToDriver = profile.role === 'driver' || 
         (profile.canBeDriver && profile.verificationStatus === 'approved');
       
@@ -230,7 +296,6 @@ export async function registerRoutes(
     res.json(updated);
   });
 
-  // === Apply as Driver ===
   app.post(api.profiles.applyAsDriver.path, isAuthenticated, async (req: any, res) => {
     const userId = req.user.claims.sub;
     const profile = await storage.getProfile(userId);
@@ -239,7 +304,6 @@ export async function registerRoutes(
       return res.status(404).json({ message: "Profile not found" });
     }
 
-    // Already a driver or has pending application
     if (profile.role === 'driver') {
       return res.status(400).json({ message: "You are already registered as a driver" });
     }
@@ -250,7 +314,6 @@ export async function registerRoutes(
       return res.status(400).json({ message: "Vehicle type and license plate are required" });
     }
 
-    // Update profile with driver application
     const updated = await storage.updateProfile(userId, {
       vehicleTypeId,
       licensePlate,
@@ -260,21 +323,19 @@ export async function registerRoutes(
       profilePhotoUrl,
       driverApplicationDate: new Date(),
       verificationStatus: 'pending',
-      canBeDriver: false, // Will be set to true when approved
+      canBeDriver: false,
     });
 
     res.json(updated);
   });
 
   // === Moves ===
-
   app.get(api.moves.list.path, isAuthenticated, async (req: any, res) => {
     const userId = req.user.claims.sub;
     const profile = await storage.getProfile(userId);
     
     if (!profile) return res.status(404).json({ message: "Complete your profile first" });
 
-    // Determine effective role for fetching moves
     const isActingAsDriver = profile.role === 'driver' || 
       (profile.activeRole === 'driver' && profile.canBeDriver && profile.verificationStatus === 'approved');
     const effectiveRole = isActingAsDriver ? 'driver' : 'customer';
@@ -299,10 +360,10 @@ export async function registerRoutes(
         return res.status(404).json({ message: "Vehicle type not found" });
       }
 
-      const distanceKm = input.distanceKm || 10; // Default 10km
+      const distanceKm = input.distanceKm || 10;
       const base = vehicleType.basePrice;
       const distance = Math.round(distanceKm * vehicleType.pricePerKm);
-      const helper = input.requiresHelper ? 2000 : 0; // $20 for helper
+      const helper = input.requiresHelper ? 2000 : 0;
 
       res.json({
         price: base + distance + helper,
@@ -320,7 +381,6 @@ export async function registerRoutes(
     const userId = req.user.claims.sub;
     const profile = await storage.getProfile(userId);
     
-    // Check if acting as customer (not driver)
     const isActingAsDriver = profile?.role === 'driver' || 
       (profile?.activeRole === 'driver' && profile?.canBeDriver && profile?.verificationStatus === 'approved');
     
@@ -331,7 +391,6 @@ export async function registerRoutes(
     try {
       const input = api.moves.create.input.parse(req.body);
       
-      // Calculate price if not provided
       let price = input.price;
       if (!price) {
         const vehicleType = await storage.getVehicleType(input.vehicleTypeId);
@@ -340,7 +399,7 @@ export async function registerRoutes(
           price = vehicleType.basePrice + Math.round(distanceKm * vehicleType.pricePerKm);
           if (input.requiresHelper) price += 2000;
         } else {
-          price = 5000; // Default $50
+          price = 5000;
         }
       }
 
@@ -364,7 +423,6 @@ export async function registerRoutes(
     const userId = req.user.claims.sub;
     const profile = await storage.getProfile(userId);
     
-    // Check if acting as driver (either original role or approved dual-role)
     const isActingAsDriver = profile?.role === 'driver' || 
       (profile?.activeRole === 'driver' && profile?.canBeDriver && profile?.verificationStatus === 'approved');
     
@@ -396,7 +454,6 @@ export async function registerRoutes(
       return res.status(403).json({ message: "Profile not found" });
     }
     
-    // Check if acting as driver
     const isActingAsDriver = profile.role === 'driver' || 
       (profile.activeRole === 'driver' && profile.canBeDriver && profile.verificationStatus === 'approved');
     
@@ -406,19 +463,14 @@ export async function registerRoutes(
       
       if (!move) return res.status(404).json({ message: "Move not found" });
 
-      // Authorization check
-      // Driver can only update their own jobs
-      // Customer can only update their own moves (for cancellation)
       if (isActingAsDriver) {
         if (move.driverId !== profile.id) {
           return res.status(403).json({ message: "Not your job" });
         }
       } else {
-        // Acting as customer
         if (move.customerId !== profile.id) {
           return res.status(403).json({ message: "Not your move" });
         }
-        // Customers can only cancel their moves
         if (input.status !== 'cancelled') {
           return res.status(403).json({ message: "Customers can only cancel moves" });
         }
@@ -427,6 +479,12 @@ export async function registerRoutes(
       const updates: any = { status: input.status };
       if (input.status === 'completed') {
         updates.completedAt = new Date();
+      }
+      if (input.status === 'in_progress') {
+        updates.inTransitAt = new Date();
+      }
+      if (input.status === 'cancelled') {
+        updates.cancelledAt = new Date();
       }
       
       const updated = await storage.updateMove(id, updates);
@@ -439,13 +497,11 @@ export async function registerRoutes(
     }
   });
 
-  // === Driver Location Updates ===
   app.patch(api.moves.updateDriverLocation.path, isAuthenticated, async (req: any, res) => {
     const userId = req.user.claims.sub;
     const profile = await storage.getProfile(userId);
     const id = parseInt(req.params.id);
     
-    // Check if acting as driver
     const isActingAsDriver = profile?.role === 'driver' || 
       (profile?.activeRole === 'driver' && profile?.canBeDriver && profile?.verificationStatus === 'approved');
     
@@ -476,13 +532,11 @@ export async function registerRoutes(
     }
   });
 
-  // === Proof of Delivery ===
   app.patch(api.moves.submitProofOfDelivery.path, isAuthenticated, async (req: any, res) => {
     const userId = req.user.claims.sub;
     const profile = await storage.getProfile(userId);
     const id = parseInt(req.params.id);
     
-    // Check if acting as driver
     const isActingAsDriver = profile?.role === 'driver' || 
       (profile?.activeRole === 'driver' && profile?.canBeDriver && profile?.verificationStatus === 'approved');
     
@@ -493,7 +547,6 @@ export async function registerRoutes(
     try {
       const input = api.moves.submitProofOfDelivery.input.parse(req.body);
       
-      // Require photo and signature
       if (!input.proofPhotoUrl) {
         return res.status(400).json({ message: "Delivery photo is required" });
       }
@@ -522,7 +575,6 @@ export async function registerRoutes(
     }
   });
 
-  // === Cancel Move (within 5 minutes) ===
   app.post(api.moves.cancel.path, isAuthenticated, async (req: any, res) => {
     const userId = req.user.claims.sub;
     const profile = await storage.getProfile(userId);
@@ -554,7 +606,7 @@ export async function registerRoutes(
       }
     }
 
-    const updated = await storage.updateMove(id, { status: 'cancelled' });
+    const updated = await storage.updateMove(id, { status: 'cancelled', cancelledAt: new Date() });
     res.json(stripBase64FromMove(updated));
   });
 
@@ -569,6 +621,332 @@ export async function registerRoutes(
 
     const stats = await storage.getDashboardStats();
     res.json(stats);
+  });
+
+  // ============================================
+  // ADMIN ROUTES
+  // ============================================
+
+  // Admin Bootstrap
+  app.post(api.admin.bootstrap.path, isAuthenticated, async (req: any, res) => {
+    const userId = req.user.claims.sub;
+    const { secret } = req.body;
+    
+    const bootstrapSecret = process.env.ADMIN_BOOTSTRAP_SECRET;
+    if (!bootstrapSecret) {
+      return res.status(400).json({ message: "Admin bootstrap not configured" });
+    }
+    
+    if (secret !== bootstrapSecret) {
+      return res.status(403).json({ message: "Invalid bootstrap secret" });
+    }
+
+    const adminExists = await storage.adminExists();
+    if (adminExists) {
+      return res.status(400).json({ message: "Admin already exists. Bootstrap disabled." });
+    }
+
+    const profile = await storage.getProfile(userId);
+    if (!profile) {
+      await storage.createProfile(userId, { role: 'admin', activeRole: 'admin' as any });
+    } else {
+      await storage.updateProfile(userId, { role: 'admin', activeRole: 'admin' as any });
+    }
+
+    await storage.createAuditLog({
+      userId,
+      action: 'admin_bootstrap',
+      entityType: 'profile',
+      entityId: userId,
+      details: { message: 'First admin created via bootstrap' } as any,
+    });
+
+    res.json({ message: "You are now an admin" });
+  });
+
+  // Admin Shipments
+  app.get(api.admin.shipments.list.path, isAuthenticated, isAdmin, async (req: any, res) => {
+    const { status, city, dateFrom, dateTo } = req.query;
+    const filters: any = {};
+    if (status) filters.status = status;
+    if (city) filters.city = city;
+    if (dateFrom) filters.dateFrom = new Date(dateFrom as string);
+    if (dateTo) filters.dateTo = new Date(dateTo as string);
+    
+    const allMoves = await storage.getAllMoves(filters);
+    res.json(allMoves.map(stripBase64FromMove));
+  });
+
+  app.get(api.admin.shipments.get.path, isAuthenticated, isAdmin, async (req: any, res) => {
+    const id = parseInt(req.params.id);
+    const move = await storage.getMove(id);
+    if (!move) return res.status(404).json({ message: "Shipment not found" });
+    
+    const paymentsData = await storage.getPaymentsByMove(id);
+    res.json({ ...move, payments: paymentsData });
+  });
+
+  app.patch(api.admin.shipments.update.path, isAuthenticated, isAdmin, async (req: any, res) => {
+    const userId = req.user.claims.sub;
+    const id = parseInt(req.params.id);
+    const { status, driverId, cancellationReason } = req.body;
+    
+    const updates: any = {};
+    if (status) {
+      updates.status = status;
+      if (status === 'completed') updates.completedAt = new Date();
+      if (status === 'cancelled') {
+        updates.cancelledAt = new Date();
+        updates.cancellationReason = cancellationReason || 'Cancelled by admin';
+      }
+    }
+    if (driverId !== undefined) {
+      updates.driverId = driverId;
+      if (!updates.status) updates.status = 'accepted';
+      updates.acceptedAt = new Date();
+    }
+    
+    const updated = await storage.updateMove(id, updates);
+    
+    await storage.createAuditLog({
+      userId,
+      action: 'shipment_update',
+      entityType: 'move',
+      entityId: String(id),
+      details: { updates: req.body } as any,
+    });
+    
+    res.json(stripBase64FromMove(updated));
+  });
+
+  // Admin Profiles
+  app.get(api.admin.profiles.list.path, isAuthenticated, isAdmin, async (req: any, res) => {
+    const allProfiles = await storage.getAllProfiles();
+    res.json(allProfiles);
+  });
+
+  app.patch(api.admin.profiles.update.path, isAuthenticated, isAdmin, async (req: any, res) => {
+    const adminUserId = req.user.claims.sub;
+    const targetUserId = req.params.userId;
+    const updates = req.body;
+    
+    const updated = await storage.updateProfile(targetUserId, updates);
+    
+    await storage.createAuditLog({
+      userId: adminUserId,
+      action: 'profile_update',
+      entityType: 'profile',
+      entityId: targetUserId,
+      details: { updates } as any,
+    });
+    
+    res.json(updated);
+  });
+
+  // Admin Countries
+  app.get(api.admin.countries.list.path, isAuthenticated, isAdmin, async (req: any, res) => {
+    const allCountries = await storage.getCountries();
+    res.json(allCountries);
+  });
+
+  app.post(api.admin.countries.create.path, isAuthenticated, isAdmin, async (req: any, res) => {
+    const userId = req.user.claims.sub;
+    try {
+      const input = api.admin.countries.create.input.parse(req.body);
+      const country = await storage.createCountry(input as any);
+      
+      await storage.createAuditLog({
+        userId,
+        action: 'country_create',
+        entityType: 'country',
+        entityId: String(country.id),
+        details: input as any,
+      });
+      
+      res.status(201).json(country);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      throw err;
+    }
+  });
+
+  app.patch(api.admin.countries.update.path, isAuthenticated, isAdmin, async (req: any, res) => {
+    const userId = req.user.claims.sub;
+    const id = parseInt(req.params.id);
+    const input = req.body;
+    
+    const country = await storage.updateCountry(id, input);
+    
+    await storage.createAuditLog({
+      userId,
+      action: 'country_update',
+      entityType: 'country',
+      entityId: String(id),
+      details: input as any,
+    });
+    
+    res.json(country);
+  });
+
+  // Admin Cities
+  app.get(api.admin.cities.list.path, isAuthenticated, isAdmin, async (req: any, res) => {
+    const countryId = req.query.countryId ? parseInt(req.query.countryId as string) : undefined;
+    const allCities = await storage.getCities(countryId);
+    res.json(allCities);
+  });
+
+  app.post(api.admin.cities.create.path, isAuthenticated, isAdmin, async (req: any, res) => {
+    const userId = req.user.claims.sub;
+    try {
+      const input = api.admin.cities.create.input.parse(req.body);
+      const city = await storage.createCity(input as any);
+      
+      await storage.createAuditLog({
+        userId,
+        action: 'city_create',
+        entityType: 'city',
+        entityId: String(city.id),
+        details: input as any,
+      });
+      
+      res.status(201).json(city);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      throw err;
+    }
+  });
+
+  app.patch(api.admin.cities.update.path, isAuthenticated, isAdmin, async (req: any, res) => {
+    const userId = req.user.claims.sub;
+    const id = parseInt(req.params.id);
+    const input = req.body;
+    
+    const city = await storage.updateCity(id, input);
+    
+    await storage.createAuditLog({
+      userId,
+      action: 'city_update',
+      entityType: 'city',
+      entityId: String(id),
+      details: input as any,
+    });
+    
+    res.json(city);
+  });
+
+  // Admin Pricing Rules
+  app.get(api.admin.pricingRules.list.path, isAuthenticated, isAdmin, async (req: any, res) => {
+    const { countryId, cityId, vehicleType } = req.query;
+    const filters: any = {};
+    if (countryId) filters.countryId = parseInt(countryId as string);
+    if (cityId) filters.cityId = parseInt(cityId as string);
+    if (vehicleType) filters.vehicleType = vehicleType;
+    
+    const rules = await storage.getPricingRules(filters);
+    res.json(rules);
+  });
+
+  app.get(api.admin.pricingRules.get.path, isAuthenticated, isAdmin, async (req: any, res) => {
+    const id = parseInt(req.params.id);
+    const rule = await storage.getPricingRule(id);
+    if (!rule) return res.status(404).json({ message: "Pricing rule not found" });
+    res.json(rule);
+  });
+
+  app.post(api.admin.pricingRules.create.path, isAuthenticated, isAdmin, async (req: any, res) => {
+    const userId = req.user.claims.sub;
+    try {
+      const input = api.admin.pricingRules.create.input.parse(req.body);
+      const rule = await storage.createPricingRule(input as any);
+      
+      await storage.createAuditLog({
+        userId,
+        action: 'pricing_rule_create',
+        entityType: 'pricing_rule',
+        entityId: String(rule.id),
+        details: input as any,
+      });
+      
+      res.status(201).json(rule);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      throw err;
+    }
+  });
+
+  app.patch(api.admin.pricingRules.update.path, isAuthenticated, isAdmin, async (req: any, res) => {
+    const userId = req.user.claims.sub;
+    const id = parseInt(req.params.id);
+    
+    const rule = await storage.updatePricingRule(id, req.body);
+    
+    await storage.createAuditLog({
+      userId,
+      action: 'pricing_rule_update',
+      entityType: 'pricing_rule',
+      entityId: String(id),
+      details: req.body,
+    });
+    
+    res.json(rule);
+  });
+
+  app.delete(api.admin.pricingRules.delete.path, isAuthenticated, isAdmin, async (req: any, res) => {
+    const userId = req.user.claims.sub;
+    const id = parseInt(req.params.id);
+    
+    await storage.deletePricingRule(id);
+    
+    await storage.createAuditLog({
+      userId,
+      action: 'pricing_rule_delete',
+      entityType: 'pricing_rule',
+      entityId: String(id),
+    });
+    
+    res.json({ message: "Pricing rule deleted" });
+  });
+
+  // Pricing Simulator
+  app.post(api.admin.pricingRules.simulate.path, isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const input = api.admin.pricingRules.simulate.input.parse(req.body);
+      const rule = await storage.getPricingRule(input.pricingRuleId);
+      
+      if (!rule) {
+        return res.status(404).json({ message: "Pricing rule not found" });
+      }
+
+      const breakdown = calculatePrice(rule, {
+        distanceKm: input.distanceKm,
+        durationMin: input.durationMin,
+        helpersCount: input.helpersCount,
+        floorsCount: input.floorsCount,
+        extraStopsCount: input.extraStopsCount,
+        waitingMinutes: input.waitingMinutes,
+        scheduledTime: input.scheduledTime ? new Date(input.scheduledTime) : undefined,
+      });
+
+      res.json(breakdown);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      throw err;
+    }
+  });
+
+  // Admin Audit Logs
+  app.get(api.admin.auditLogs.list.path, isAuthenticated, isAdmin, async (req: any, res) => {
+    const limit = req.query.limit ? parseInt(req.query.limit as string) : 100;
+    const logs = await storage.getAuditLogs(limit);
+    res.json(logs);
   });
 
   return httpServer;

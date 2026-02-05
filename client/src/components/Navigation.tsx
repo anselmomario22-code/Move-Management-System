@@ -3,7 +3,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useProfile } from "@/hooks/use-profiles";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { LayoutDashboard, Truck, LogOut, PlusCircle, User, Box, ArrowLeftRight, UserPlus, FileText, Wallet, Briefcase } from "lucide-react";
+import { LayoutDashboard, Truck, LogOut, PlusCircle, Box, ArrowLeftRight, UserPlus, FileText, Wallet, Briefcase, Shield, DollarSign, Globe, Package } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
@@ -40,15 +40,16 @@ export function Navigation() {
   if (!user || !profile) return null;
 
   const effectiveRole = profile.activeRole || profile.role;
+  const isAdmin = profile.role === 'admin';
   const isActingAsDriver = effectiveRole === "driver";
-  const isActingAsCustomer = effectiveRole === "customer";
+  const isActingAsCustomer = effectiveRole === "customer" && !isAdmin;
   
   const canSwitchToDriver = profile.role === 'driver' || 
     (profile.canBeDriver && profile.verificationStatus === 'approved');
   
-  const canSwitchRoles = profile.role !== 'admin' && (profile.role === 'driver' || canSwitchToDriver);
+  const canSwitchRoles = !isAdmin && (profile.role === 'driver' || canSwitchToDriver);
   
-  const showBecomeDriver = profile.role === 'customer' && !profile.canBeDriver;
+  const showBecomeDriver = profile.role === 'customer' && !profile.canBeDriver && !isAdmin;
 
   return (
     <>
@@ -70,6 +71,23 @@ export function Navigation() {
               </Link>
 
               <div className="hidden md:flex items-center space-x-1">
+                {isAdmin && (
+                  <>
+                    <NavLink href="/admin" active={location === "/admin"} icon={Shield}>
+                      Dashboard
+                    </NavLink>
+                    <NavLink href="/admin/shipments" active={location === "/admin/shipments"} icon={Package}>
+                      Shipments
+                    </NavLink>
+                    <NavLink href="/admin/pricing" active={location === "/admin/pricing"} icon={DollarSign}>
+                      Pricing
+                    </NavLink>
+                    <NavLink href="/admin/countries" active={location === "/admin/countries"} icon={Globe}>
+                      Countries
+                    </NavLink>
+                  </>
+                )}
+
                 {isActingAsCustomer && (
                   <>
                     <NavLink href="/dashboard" active={location === "/dashboard"} icon={LayoutDashboard}>
@@ -129,7 +147,7 @@ export function Navigation() {
                   {user.firstName} {user.lastName}
                 </span>
                 <span className="text-xs text-muted-foreground capitalize">
-                  {effectiveRole} {canSwitchRoles && effectiveRole !== profile.role && `(${profile.role})`}
+                  {isAdmin ? 'Admin' : effectiveRole}
                 </span>
               </div>
               
@@ -154,6 +172,14 @@ export function Navigation() {
 
       <div className="md:hidden fixed bottom-0 left-0 right-0 z-50 border-t border-border bg-white/95 dark:bg-background/95 backdrop-blur-md safe-area-bottom">
         <div className="flex items-center justify-around h-14">
+          {isAdmin && (
+            <>
+              <MobileNavLink href="/admin" active={location === "/admin"} icon={Shield} label="Admin" />
+              <MobileNavLink href="/admin/shipments" active={location === "/admin/shipments"} icon={Package} label="Shipments" />
+              <MobileNavLink href="/admin/pricing" active={location === "/admin/pricing"} icon={DollarSign} label="Pricing" />
+              <MobileNavLink href="/admin/countries" active={location === "/admin/countries"} icon={Globe} label="Countries" />
+            </>
+          )}
           {isActingAsCustomer && (
             <>
               <MobileNavLink href="/dashboard" active={location === "/dashboard"} icon={LayoutDashboard} label="Dashboard" />
