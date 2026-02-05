@@ -46,11 +46,20 @@ export const moves = pgTable("moves", {
   driverId: integer("driver_id").references(() => profiles.id),
   vehicleTypeId: integer("vehicle_type_id").notNull().references(() => vehicleTypes.id),
   
-  // Locations
+  // Locations with coordinates
   pickupAddress: text("pickup_address").notNull(),
   pickupDetails: text("pickup_details"),
+  pickupLat: real("pickup_lat"),
+  pickupLng: real("pickup_lng"),
   dropoffAddress: text("dropoff_address").notNull(),
   dropoffDetails: text("dropoff_details"),
+  dropoffLat: real("dropoff_lat"),
+  dropoffLng: real("dropoff_lng"),
+  
+  // Driver live location
+  driverLat: real("driver_lat"),
+  driverLng: real("driver_lng"),
+  driverLocationUpdatedAt: timestamp("driver_location_updated_at"),
   
   // Distance & Time
   distanceKm: real("distance_km"),
@@ -65,6 +74,11 @@ export const moves = pgTable("moves", {
   itemCount: integer("item_count").default(1),
   requiresHelper: boolean("requires_helper").default(false),
   
+  // Proof of delivery
+  proofPhotoUrl: text("proof_photo_url"),
+  signatureUrl: text("signature_url"),
+  deliveryNotes: text("delivery_notes"),
+  
   // Status & Price
   status: moveStatusEnum("status").default("pending").notNull(),
   price: integer("price").notNull(), // In cents
@@ -73,6 +87,7 @@ export const moves = pgTable("moves", {
   // Timestamps
   createdAt: timestamp("created_at").defaultNow(),
   acceptedAt: timestamp("accepted_at"),
+  pickedUpAt: timestamp("picked_up_at"),
   completedAt: timestamp("completed_at"),
 });
 
