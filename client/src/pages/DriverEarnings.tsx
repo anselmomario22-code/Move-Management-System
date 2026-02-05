@@ -21,8 +21,13 @@ export default function DriverEarnings() {
     queryKey: ["/api/profiles/earnings"],
   });
 
+  // Check if acting as driver
+  const isActingAsDriver = profile?.role === 'driver' || 
+    (profile?.activeRole === 'driver' && profile?.canBeDriver && profile?.verificationStatus === 'approved');
+
   // Redirect non-drivers
-  if (!profileLoading && profile && profile.role !== 'driver') {
+  if (!profileLoading && profile && !isActingAsDriver) {
+    const effectiveRole = profile.activeRole || profile.role;
     return (
       <div className="max-w-2xl mx-auto px-4 py-16 text-center">
         <Card>
@@ -32,7 +37,7 @@ export default function DriverEarnings() {
             <p className="text-muted-foreground mb-4">
               The earnings page is only available for drivers.
             </p>
-            <Link href={profile.role === 'customer' ? '/dashboard' : '/'}>
+            <Link href={effectiveRole === 'customer' ? '/dashboard' : '/'}>
               <Button data-testid="button-go-back">Go to Dashboard</Button>
             </Link>
           </CardContent>

@@ -16,8 +16,13 @@ export default function AvailableJobs() {
   const { toast } = useToast();
   const [, setLocation] = useLocation();
 
+  // Check if acting as driver
+  const isActingAsDriver = profile?.role === 'driver' || 
+    (profile?.activeRole === 'driver' && profile?.canBeDriver && profile?.verificationStatus === 'approved');
+
   // Redirect non-drivers
-  if (!profileLoading && profile && profile.role !== 'driver') {
+  if (!profileLoading && profile && !isActingAsDriver) {
+    const effectiveRole = profile.activeRole || profile.role;
     return (
       <div className="max-w-2xl mx-auto px-4 py-16 text-center">
         <Card>
@@ -25,9 +30,9 @@ export default function AvailableJobs() {
             <AlertCircle className="w-12 h-12 text-amber-500 mx-auto mb-4" />
             <h2 className="text-xl font-bold mb-2">Driver Access Only</h2>
             <p className="text-muted-foreground mb-4">
-              This page is only available for drivers. You are currently logged in as a {profile.role}.
+              This page is only available for drivers. You are currently in {effectiveRole} mode.
             </p>
-            <Link href={profile.role === 'customer' ? '/dashboard' : '/'}>
+            <Link href={effectiveRole === 'customer' ? '/dashboard' : '/'}>
               <Button data-testid="button-go-back">Go to Dashboard</Button>
             </Link>
           </CardContent>

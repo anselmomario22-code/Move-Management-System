@@ -43,8 +43,14 @@ export default function DriverDocuments() {
     },
   });
 
-  // Redirect non-drivers
-  if (!isLoading && profile && profile.role !== 'driver') {
+  // Check if acting as driver or has driver application
+  const isDriverOrApplying = profile?.role === 'driver' || 
+    profile?.activeRole === 'driver' || 
+    profile?.driverApplicationDate;
+
+  // Redirect if not a driver and has no driver application
+  if (!isLoading && profile && !isDriverOrApplying) {
+    const effectiveRole = profile.activeRole || profile.role;
     return (
       <div className="max-w-2xl mx-auto px-4 py-16 text-center">
         <Card>
@@ -54,7 +60,7 @@ export default function DriverDocuments() {
             <p className="text-muted-foreground mb-4">
               Document verification is only available for drivers.
             </p>
-            <Link href={profile.role === 'customer' ? '/dashboard' : '/'}>
+            <Link href={effectiveRole === 'customer' ? '/dashboard' : '/'}>
               <Button data-testid="button-go-back">Go to Dashboard</Button>
             </Link>
           </CardContent>

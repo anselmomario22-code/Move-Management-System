@@ -12,6 +12,9 @@ export const errorSchemas = {
   unauthorized: z.object({
     message: z.string(),
   }),
+  forbidden: z.object({
+    message: z.string(),
+  }),
 };
 
 export const api = {
@@ -84,6 +87,33 @@ export const api = {
           withdrawnEarnings: z.number(),
           recentMoves: z.array(z.custom<typeof moves.$inferSelect>()),
         }),
+      },
+    },
+    switchRole: {
+      method: 'POST' as const,
+      path: '/api/profiles/switch-role',
+      input: z.object({
+        activeRole: z.enum(['customer', 'driver']),
+      }),
+      responses: {
+        200: z.custom<typeof profiles.$inferSelect>(),
+        403: errorSchemas.forbidden,
+      },
+    },
+    applyAsDriver: {
+      method: 'POST' as const,
+      path: '/api/profiles/apply-driver',
+      input: z.object({
+        vehicleTypeId: z.number(),
+        licensePlate: z.string(),
+        driverLicenseUrl: z.string().optional(),
+        vehicleRegistrationUrl: z.string().optional(),
+        insuranceUrl: z.string().optional(),
+        profilePhotoUrl: z.string().optional(),
+      }),
+      responses: {
+        200: z.custom<typeof profiles.$inferSelect>(),
+        400: errorSchemas.validation,
       },
     },
   },

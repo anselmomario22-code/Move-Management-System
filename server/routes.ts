@@ -109,8 +109,11 @@ export async function registerRoutes(
     const userId = req.user.claims.sub;
     const profile = await storage.getProfile(userId);
     
+    // Check if currently acting as driver
+    const isActingAsDriver = profile?.activeRole === 'driver' || profile?.role === 'driver';
+    
     // Return empty earnings for non-drivers instead of error
-    if (!profile || profile.role !== 'driver') {
+    if (!profile || !isActingAsDriver) {
       return res.json({
         totalEarnings: 0,
         pendingEarnings: 0,
@@ -127,6 +130,70 @@ export async function registerRoutes(
       withdrawnEarnings: profile.withdrawnEarnings || 0,
       recentMoves: completedMoves.slice(0, 20),
     });
+  });
+
+  // === Role Switching ===
+  app.post(api.profiles.switchRole.path, isAuthenticated, async (req: any, res) => {
+    const userId = req.user.claims.sub;
+    const profile = await storage.getProfile(userId);
+    
+    if (!profile) {
+      return res.status(404).json({ message: "Profile not found" });
+    }
+
+    const { activeRole } = req.body;
+    
+    // Validate they can switch to driver role
+    if (activeRole === 'driver') {
+      // Can switch to driver if: original role is driver, OR approved as driver
+      const canSwitchToDriver = profile.role === 'driver' || 
+        (profile.canBeDriver && profile.verificationStatus === 'approved');
+      
+      if (!canSwitchToDriver) {
+        return res.status(403).json({ 
+          message: "You must be an approved driver to switch to driver mode" 
+        });
+      }
+    }
+
+    const updated = await storage.updateProfile(userId, { activeRole });
+    res.json(updated);
+  });
+
+  // === Apply as Driver ===
+  app.post(api.profiles.applyAsDriver.path, isAuthenticated, async (req: any, res) => {
+    const userId = req.user.claims.sub;
+    const profile = await storage.getProfile(userId);
+    
+    if (!profile) {
+      return res.status(404).json({ message: "Profile not found" });
+    }
+
+    // Already a driver or has pending application
+    if (profile.role === 'driver') {
+      return res.status(400).json({ message: "You are already registered as a driver" });
+    }
+
+    const { vehicleTypeId, licensePlate, driverLicenseUrl, vehicleRegistrationUrl, insuranceUrl, profilePhotoUrl } = req.body;
+
+    if (!vehicleTypeId || !licensePlate) {
+      return res.status(400).json({ message: "Vehicle type and license plate are required" });
+    }
+
+    // Update profile with driver application
+    const updated = await storage.updateProfile(userId, {
+      vehicleTypeId,
+      licensePlate,
+      driverLicenseUrl,
+      vehicleRegistrationUrl,
+      insuranceUrl,
+      profilePhotoUrl,
+      driverApplicationDate: new Date(),
+      verificationStatus: 'pending',
+      canBeDriver: false, // Will be set to true when approved
+    });
+
+    res.json(updated);
   });
 
   // === Moves ===
@@ -218,7 +285,11 @@ export async function registerRoutes(
     const userId = req.user.claims.sub;
     const profile = await storage.getProfile(userId);
     
-    if (!profile || profile.role !== 'driver') {
+    // Check if acting as driver (either original role or approved dual-role)
+    const isActingAsDriver = profile?.role === 'driver' || 
+      (profile?.activeRole === 'driver' && profile?.canBeDriver && profile?.verificationStatus === 'approved');
+    
+    if (!profile || !isActingAsDriver) {
       return res.status(403).json({ message: "Only drivers can accept moves" });
     }
 

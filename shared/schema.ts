@@ -41,6 +41,11 @@ export const profiles = pgTable("profiles", {
   totalMoves: integer("total_moves").default(0),
   isAvailable: boolean("is_available").default(true),
   
+  // Dual-role support: users can be both customers and drivers
+  canBeDriver: boolean("can_be_driver").default(false), // whether user is also approved as driver
+  activeRole: roleEnum("active_role").default("customer"), // which role they're currently using
+  driverApplicationDate: timestamp("driver_application_date"), // when they applied to become driver
+  
   // Driver KYC Documents
   driverLicenseUrl: text("driver_license_url"),
   vehicleRegistrationUrl: text("vehicle_registration_url"),

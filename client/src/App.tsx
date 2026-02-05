@@ -15,6 +15,7 @@ import DriverEarnings from "@/pages/DriverEarnings";
 import AvailableJobs from "@/pages/AvailableJobs";
 import BookMove from "@/pages/BookMove";
 import TrackMove from "@/pages/TrackMove";
+import BecomeDriver from "@/pages/BecomeDriver";
 import NotFound from "@/pages/not-found";
 import { useAuth } from "@/hooks/use-auth";
 
@@ -75,6 +76,12 @@ function Router() {
         <Route path="/track/:id">
           <AuthWrapper>
             <TrackMove />
+          </AuthWrapper>
+        </Route>
+
+        <Route path="/become-driver">
+          <AuthWrapper>
+            <BecomeDriver />
           </AuthWrapper>
         </Route>
 
