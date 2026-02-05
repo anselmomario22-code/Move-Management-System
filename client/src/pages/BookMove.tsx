@@ -10,6 +10,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
+import { LocationInput } from "@/components/LocationInput";
 import { ArrowLeft, MapPin, Calendar as CalendarIcon, Package, DollarSign, Bike, Car, Truck, Check } from "lucide-react";
 import { z } from "zod";
 
@@ -17,8 +18,12 @@ const formSchema = z.object({
   vehicleTypeId: z.number().min(1, "Select a vehicle type"),
   pickupAddress: z.string().min(5, "Enter pickup address"),
   pickupDetails: z.string().optional(),
+  pickupLat: z.number().optional(),
+  pickupLng: z.number().optional(),
   dropoffAddress: z.string().min(5, "Enter dropoff address"),
   dropoffDetails: z.string().optional(),
+  dropoffLat: z.number().optional(),
+  dropoffLng: z.number().optional(),
   scheduledDate: z.string().optional(),
   isImmediate: z.boolean().default(true),
   description: z.string().optional(),
@@ -60,8 +65,12 @@ export default function BookMove() {
       vehicleTypeId: 0,
       pickupAddress: "",
       pickupDetails: "",
+      pickupLat: undefined,
+      pickupLng: undefined,
       dropoffAddress: "",
       dropoffDetails: "",
+      dropoffLat: undefined,
+      dropoffLng: undefined,
       scheduledDate: "",
       isImmediate: true,
       description: "",
@@ -96,8 +105,12 @@ export default function BookMove() {
       vehicleTypeId: data.vehicleTypeId,
       pickupAddress: data.pickupAddress,
       pickupDetails: data.pickupDetails || null,
+      pickupLat: data.pickupLat || null,
+      pickupLng: data.pickupLng || null,
       dropoffAddress: data.dropoffAddress,
       dropoffDetails: data.dropoffDetails || null,
+      dropoffLat: data.dropoffLat || null,
+      dropoffLng: data.dropoffLng || null,
       scheduledDate: data.scheduledDate ? new Date(data.scheduledDate) : null,
       isImmediate: finalIsImmediate,
       description: data.description || null,
@@ -213,7 +226,18 @@ export default function BookMove() {
                         <FormItem>
                           <FormLabel>Pickup Address</FormLabel>
                           <FormControl>
-                            <Input data-testid="input-pickup" placeholder="Enter pickup location" className="h-12" {...field} />
+                            <LocationInput
+                              data-testid="input-pickup"
+                              value={field.value}
+                              onChange={(address, lat, lng) => {
+                                field.onChange(address);
+                                if (lat !== undefined && lng !== undefined) {
+                                  form.setValue("pickupLat", lat);
+                                  form.setValue("pickupLng", lng);
+                                }
+                              }}
+                              placeholder="Enter pickup location or detect"
+                            />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -240,7 +264,18 @@ export default function BookMove() {
                         <FormItem>
                           <FormLabel>Dropoff Address</FormLabel>
                           <FormControl>
-                            <Input data-testid="input-dropoff" placeholder="Enter destination" className="h-12" {...field} />
+                            <LocationInput
+                              data-testid="input-dropoff"
+                              value={field.value}
+                              onChange={(address, lat, lng) => {
+                                field.onChange(address);
+                                if (lat !== undefined && lng !== undefined) {
+                                  form.setValue("dropoffLat", lat);
+                                  form.setValue("dropoffLng", lng);
+                                }
+                              }}
+                              placeholder="Enter destination or detect"
+                            />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
