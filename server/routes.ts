@@ -85,6 +85,16 @@ export async function registerRoutes(
 
   app.post(api.profiles.toggleAvailability.path, isAuthenticated, async (req: any, res) => {
     const userId = req.user.claims.sub;
+    const profile = await storage.getProfile(userId);
+    
+    // Check if acting as driver
+    const isActingAsDriver = profile?.role === 'driver' || 
+      (profile?.activeRole === 'driver' && profile?.canBeDriver && profile?.verificationStatus === 'approved');
+    
+    if (!profile || !isActingAsDriver) {
+      return res.status(403).json({ message: "Only drivers can toggle availability" });
+    }
+    
     const updated = await storage.toggleAvailability(userId);
     res.json(updated);
   });
@@ -92,6 +102,17 @@ export async function registerRoutes(
   // === Driver Documents ===
   app.patch(api.profiles.uploadDocuments.path, isAuthenticated, async (req: any, res) => {
     const userId = req.user.claims.sub;
+    const profile = await storage.getProfile(userId);
+    
+    // Only drivers or users with pending driver application can upload documents
+    const isDriverOrApplying = profile?.role === 'driver' || 
+      profile?.activeRole === 'driver' || 
+      profile?.driverApplicationDate;
+    
+    if (!profile || !isDriverOrApplying) {
+      return res.status(403).json({ message: "Only drivers or driver applicants can upload documents" });
+    }
+    
     try {
       const input = api.profiles.uploadDocuments.input.parse(req.body);
       const updated = await storage.updateProfile(userId, input);
@@ -109,8 +130,9 @@ export async function registerRoutes(
     const userId = req.user.claims.sub;
     const profile = await storage.getProfile(userId);
     
-    // Check if currently acting as driver
-    const isActingAsDriver = profile?.activeRole === 'driver' || profile?.role === 'driver';
+    // Check if acting as driver (full validation)
+    const isActingAsDriver = profile?.role === 'driver' || 
+      (profile?.activeRole === 'driver' && profile?.canBeDriver && profile?.verificationStatus === 'approved');
     
     // Return empty earnings for non-drivers instead of error
     if (!profile || !isActingAsDriver) {
@@ -204,7 +226,12 @@ export async function registerRoutes(
     
     if (!profile) return res.status(404).json({ message: "Complete your profile first" });
 
-    const moves = await storage.getMovesByProfile(profile.id, profile.role as any);
+    // Determine effective role for fetching moves
+    const isActingAsDriver = profile.role === 'driver' || 
+      (profile.activeRole === 'driver' && profile.canBeDriver && profile.verificationStatus === 'approved');
+    const effectiveRole = isActingAsDriver ? 'driver' : 'customer';
+    
+    const moves = await storage.getMovesByProfile(profile.id, effectiveRole as any);
     res.json(moves);
   });
 
@@ -245,8 +272,12 @@ export async function registerRoutes(
     const userId = req.user.claims.sub;
     const profile = await storage.getProfile(userId);
     
-    if (!profile || profile.role !== 'customer') {
-      return res.status(403).json({ message: "Only customers can book moves" });
+    // Check if acting as customer (not driver)
+    const isActingAsDriver = profile?.role === 'driver' || 
+      (profile?.activeRole === 'driver' && profile?.canBeDriver && profile?.verificationStatus === 'approved');
+    
+    if (!profile || isActingAsDriver) {
+      return res.status(403).json({ message: "Only customers can book moves. Switch to customer mode first." });
     }
 
     try {
@@ -313,14 +344,36 @@ export async function registerRoutes(
     const profile = await storage.getProfile(userId);
     const id = parseInt(req.params.id);
     
+    if (!profile) {
+      return res.status(403).json({ message: "Profile not found" });
+    }
+    
+    // Check if acting as driver
+    const isActingAsDriver = profile.role === 'driver' || 
+      (profile.activeRole === 'driver' && profile.canBeDriver && profile.verificationStatus === 'approved');
+    
     try {
       const input = api.moves.updateStatus.input.parse(req.body);
       const move = await storage.getMove(id);
       
       if (!move) return res.status(404).json({ message: "Move not found" });
 
-      if (profile?.role === 'driver' && move.driverId !== profile.id) {
-        return res.status(403).json({ message: "Not your job" });
+      // Authorization check
+      // Driver can only update their own jobs
+      // Customer can only update their own moves (for cancellation)
+      if (isActingAsDriver) {
+        if (move.driverId !== profile.id) {
+          return res.status(403).json({ message: "Not your job" });
+        }
+      } else {
+        // Acting as customer
+        if (move.customerId !== profile.id) {
+          return res.status(403).json({ message: "Not your move" });
+        }
+        // Customers can only cancel their moves
+        if (input.status !== 'cancelled') {
+          return res.status(403).json({ message: "Customers can only cancel moves" });
+        }
       }
 
       const updates: any = { status: input.status };
@@ -344,7 +397,11 @@ export async function registerRoutes(
     const profile = await storage.getProfile(userId);
     const id = parseInt(req.params.id);
     
-    if (!profile || profile.role !== 'driver') {
+    // Check if acting as driver
+    const isActingAsDriver = profile?.role === 'driver' || 
+      (profile?.activeRole === 'driver' && profile?.canBeDriver && profile?.verificationStatus === 'approved');
+    
+    if (!profile || !isActingAsDriver) {
       return res.status(403).json({ message: "Only drivers can update location" });
     }
 
@@ -377,7 +434,11 @@ export async function registerRoutes(
     const profile = await storage.getProfile(userId);
     const id = parseInt(req.params.id);
     
-    if (!profile || profile.role !== 'driver') {
+    // Check if acting as driver
+    const isActingAsDriver = profile?.role === 'driver' || 
+      (profile?.activeRole === 'driver' && profile?.canBeDriver && profile?.verificationStatus === 'approved');
+    
+    if (!profile || !isActingAsDriver) {
       return res.status(403).json({ message: "Only drivers can submit proof of delivery" });
     }
 
