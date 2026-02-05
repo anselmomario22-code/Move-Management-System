@@ -89,6 +89,40 @@ export async function registerRoutes(
     res.json(updated);
   });
 
+  // === Driver Documents ===
+  app.patch(api.profiles.uploadDocuments.path, isAuthenticated, async (req: any, res) => {
+    const userId = req.user.claims.sub;
+    try {
+      const input = api.profiles.uploadDocuments.input.parse(req.body);
+      const updated = await storage.updateProfile(userId, input);
+      res.json(updated);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      throw err;
+    }
+  });
+
+  // === Driver Earnings ===
+  app.get(api.profiles.earnings.path, isAuthenticated, async (req: any, res) => {
+    const userId = req.user.claims.sub;
+    const profile = await storage.getProfile(userId);
+    
+    if (!profile || profile.role !== 'driver') {
+      return res.status(403).json({ message: "Driver only" });
+    }
+
+    const completedMoves = await storage.getCompletedDriverMoves(profile.id);
+    
+    res.json({
+      totalEarnings: profile.totalEarnings || 0,
+      pendingEarnings: profile.pendingEarnings || 0,
+      withdrawnEarnings: profile.withdrawnEarnings || 0,
+      recentMoves: completedMoves.slice(0, 20),
+    });
+  });
+
   // === Moves ===
 
   app.get(api.moves.list.path, isAuthenticated, async (req: any, res) => {

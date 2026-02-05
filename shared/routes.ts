@@ -60,6 +60,32 @@ export const api = {
         200: z.custom<typeof profiles.$inferSelect>(),
       },
     },
+    uploadDocuments: {
+      method: 'PATCH' as const,
+      path: '/api/profiles/documents',
+      input: z.object({
+        driverLicenseUrl: z.string().optional(),
+        vehicleRegistrationUrl: z.string().optional(),
+        insuranceUrl: z.string().optional(),
+        profilePhotoUrl: z.string().optional(),
+      }),
+      responses: {
+        200: z.custom<typeof profiles.$inferSelect>(),
+        400: errorSchemas.validation,
+      },
+    },
+    earnings: {
+      method: 'GET' as const,
+      path: '/api/profiles/earnings',
+      responses: {
+        200: z.object({
+          totalEarnings: z.number(),
+          pendingEarnings: z.number(),
+          withdrawnEarnings: z.number(),
+          recentMoves: z.array(z.custom<typeof moves.$inferSelect>()),
+        }),
+      },
+    },
   },
 
   // Moves

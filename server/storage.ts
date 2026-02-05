@@ -22,6 +22,7 @@ export interface IStorage {
   createMove(move: InsertMove): Promise<Move>;
   getMove(id: number): Promise<MoveWithDetails | undefined>;
   getMovesByProfile(profileId: number, role: 'customer' | 'driver' | 'admin'): Promise<MoveWithDetails[]>;
+  getCompletedDriverMoves(driverId: number): Promise<MoveWithDetails[]>;
   updateMove(id: number, updates: Partial<Move>): Promise<Move>;
   
   // Stats
@@ -167,6 +168,22 @@ export class DatabaseStorage implements IStorage {
       .where(eq(moves.id, id))
       .returning();
     return updated;
+  }
+
+  async getCompletedDriverMoves(driverId: number): Promise<MoveWithDetails[]> {
+    const result = await db.query.moves.findMany({
+      where: and(
+        eq(moves.driverId, driverId),
+        eq(moves.status, 'completed')
+      ),
+      orderBy: [desc(moves.completedAt)],
+      with: {
+        customer: { with: { user: true } },
+        driver: { with: { user: true } },
+        vehicleType: true
+      }
+    });
+    return result as MoveWithDetails[];
   }
 
   // Stats

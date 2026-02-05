@@ -54,3 +54,20 @@ export function useUpdateProfile() {
     },
   });
 }
+
+export function useToggleAvailability() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const res = await fetch(api.profiles.toggleAvailability.path, {
+        method: api.profiles.toggleAvailability.method,
+        credentials: "include",
+      });
+      if (!res.ok) throw new Error("Failed to toggle availability");
+      return api.profiles.toggleAvailability.responses[200].parse(await res.json());
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [api.profiles.me.path] });
+    },
+  });
+}

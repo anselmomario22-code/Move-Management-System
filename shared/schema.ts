@@ -25,6 +25,9 @@ export const vehicleTypes = pgTable("vehicle_types", {
   icon: text("icon"), // icon name
 });
 
+// Driver verification status
+export const verificationStatusEnum = pgEnum("verification_status", ["pending", "approved", "rejected"]);
+
 // Profiles (Extends User)
 export const profiles = pgTable("profiles", {
   id: serial("id").primaryKey(),
@@ -37,6 +40,19 @@ export const profiles = pgTable("profiles", {
   rating: real("rating").default(5.0),
   totalMoves: integer("total_moves").default(0),
   isAvailable: boolean("is_available").default(true),
+  
+  // Driver KYC Documents
+  driverLicenseUrl: text("driver_license_url"),
+  vehicleRegistrationUrl: text("vehicle_registration_url"),
+  insuranceUrl: text("insurance_url"),
+  profilePhotoUrl: text("profile_photo_url"),
+  verificationStatus: verificationStatusEnum("verification_status").default("pending"),
+  verificationNotes: text("verification_notes"),
+  
+  // Earnings
+  totalEarnings: integer("total_earnings").default(0), // in cents
+  pendingEarnings: integer("pending_earnings").default(0), // in cents
+  withdrawnEarnings: integer("withdrawn_earnings").default(0), // in cents
 });
 
 // Moves

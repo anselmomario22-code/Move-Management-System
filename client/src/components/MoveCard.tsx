@@ -2,7 +2,7 @@ import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { format, differenceInMinutes } from "date-fns";
-import { MapPin, Calendar, Package, ArrowRight, Truck, Clock, User, Navigation, X } from "lucide-react";
+import { MapPin, Calendar, Package, ArrowRight, Truck, Clock, User, Navigation, X, ExternalLink } from "lucide-react";
 import { useLocation } from "wouter";
 import type { MoveWithDetails } from "@shared/schema";
 import { useMutation } from "@tanstack/react-query";
@@ -95,20 +95,52 @@ export function MoveCard({ move, isDriverView, onAction, actionLabel, actionVari
             <div className="mt-0.5 w-5 h-5 rounded-full bg-blue-100 border border-blue-200 flex items-center justify-center shrink-0">
               <div className="w-1.5 h-1.5 rounded-full bg-blue-500" />
             </div>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <div className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider">Pickup</div>
               <p className="font-medium text-foreground text-sm truncate">{move.pickupAddress}</p>
             </div>
+            {isDriverView && (move.status === 'accepted' || move.status === 'in_progress') && (
+              <Button
+                size="icon"
+                variant="ghost"
+                className="shrink-0"
+                onClick={() => {
+                  const coords = move.pickupLat && move.pickupLng 
+                    ? `${move.pickupLat},${move.pickupLng}`
+                    : encodeURIComponent(move.pickupAddress);
+                  window.open(`https://www.google.com/maps/dir/?api=1&destination=${coords}`, '_blank');
+                }}
+                data-testid={`button-navigate-pickup-${move.id}`}
+              >
+                <ExternalLink className="w-4 h-4 text-blue-600" />
+              </Button>
+            )}
           </div>
 
           <div className="flex items-start gap-2.5">
             <div className="mt-0.5 w-5 h-5 rounded-full bg-orange-100 border border-orange-200 flex items-center justify-center shrink-0">
               <div className="w-1.5 h-1.5 rounded-full bg-orange-500" />
             </div>
-            <div className="min-w-0">
+            <div className="min-w-0 flex-1">
               <div className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider">Dropoff</div>
               <p className="font-medium text-foreground text-sm truncate">{move.dropoffAddress}</p>
             </div>
+            {isDriverView && move.status === 'in_progress' && (
+              <Button
+                size="icon"
+                variant="ghost"
+                className="shrink-0"
+                onClick={() => {
+                  const coords = move.dropoffLat && move.dropoffLng 
+                    ? `${move.dropoffLat},${move.dropoffLng}`
+                    : encodeURIComponent(move.dropoffAddress);
+                  window.open(`https://www.google.com/maps/dir/?api=1&destination=${coords}`, '_blank');
+                }}
+                data-testid={`button-navigate-dropoff-${move.id}`}
+              >
+                <ExternalLink className="w-4 h-4 text-orange-600" />
+              </Button>
+            )}
           </div>
         </div>
 

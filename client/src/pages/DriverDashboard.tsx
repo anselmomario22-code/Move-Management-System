@@ -1,5 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { useMoves, useUpdateMoveStatus } from "@/hooks/use-moves";
+import { useProfile, useToggleAvailability } from "@/hooks/use-profiles";
 import { useMutation } from "@tanstack/react-query";
 import { MoveCard } from "@/components/MoveCard";
 import { ProofOfDelivery } from "@/components/ProofOfDelivery";
@@ -7,14 +8,17 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import { Link } from "wouter";
-import { Briefcase, Clock, CheckCircle, Navigation, MapPin, Loader2 } from "lucide-react";
+import { Briefcase, Clock, CheckCircle, Navigation, MapPin, Loader2, FileText, Wallet, Power } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { MoveWithDetails } from "@shared/schema";
 
 export default function DriverDashboard() {
   const { data: moves, isLoading } = useMoves();
+  const { data: profile } = useProfile();
+  const toggleAvailability = useToggleAvailability();
   const updateStatus = useUpdateMoveStatus();
   const { toast } = useToast();
   const [showProofModal, setShowProofModal] = useState<number | null>(null);
@@ -117,15 +121,83 @@ export default function DriverDashboard() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground">My Jobs</h1>
-          <p className="text-muted-foreground mt-1 text-sm">Manage your active and completed moves</p>
+          <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground">Driver Dashboard</h1>
+          <p className="text-muted-foreground mt-1 text-sm">Manage your jobs and earnings</p>
         </div>
-        <Link href="/available-jobs">
-          <Button data-testid="button-find-jobs">
-            <Briefcase className="w-4 h-4 mr-2" />
-            Find Jobs
-          </Button>
+        <div className="flex items-center gap-3 flex-wrap">
+          <div className="flex items-center gap-2 bg-muted/50 px-4 py-2 rounded-xl">
+            <Power className={`w-4 h-4 ${profile?.isAvailable ? 'text-green-500' : 'text-muted-foreground'}`} />
+            <span className="text-sm font-medium">{profile?.isAvailable ? 'Online' : 'Offline'}</span>
+            <Switch
+              checked={profile?.isAvailable ?? false}
+              onCheckedChange={() => {
+                toggleAvailability.mutate(undefined, {
+                  onSuccess: (data) => {
+                    toast({
+                      title: data.isAvailable ? "You're Online!" : "You're Offline",
+                      description: data.isAvailable ? "You can now receive job requests." : "You won't receive new job requests.",
+                    });
+                  }
+                });
+              }}
+              disabled={toggleAvailability.isPending}
+              data-testid="switch-availability"
+            />
+          </div>
+          <Link href="/available-jobs">
+            <Button data-testid="button-find-jobs">
+              <Briefcase className="w-4 h-4 mr-2" />
+              Find Jobs
+            </Button>
+          </Link>
+        </div>
+      </div>
+
+      <div className="grid sm:grid-cols-3 gap-4">
+        <Link href="/driver/documents">
+          <Card className="hover:shadow-md transition-shadow cursor-pointer">
+            <CardContent className="p-4 flex items-center gap-3">
+              <div className="bg-primary/10 p-2.5 rounded-xl">
+                <FileText className="w-5 h-5 text-primary" />
+              </div>
+              <div>
+                <p className="font-semibold text-sm">Documents</p>
+                <p className="text-xs text-muted-foreground">KYC & Verification</p>
+              </div>
+              {profile?.verificationStatus === 'approved' && (
+                <Badge className="ml-auto bg-green-100 text-green-700">Verified</Badge>
+              )}
+            </CardContent>
+          </Card>
         </Link>
+        <Link href="/driver/earnings">
+          <Card className="hover:shadow-md transition-shadow cursor-pointer">
+            <CardContent className="p-4 flex items-center gap-3">
+              <div className="bg-green-100 p-2.5 rounded-xl">
+                <Wallet className="w-5 h-5 text-green-600" />
+              </div>
+              <div>
+                <p className="font-semibold text-sm">Earnings</p>
+                <p className="text-xs text-muted-foreground">
+                  ${((profile?.totalEarnings || 0) / 100).toFixed(2)} total
+                </p>
+              </div>
+            </CardContent>
+          </Card>
+        </Link>
+        <Card className="bg-muted/30">
+          <CardContent className="p-4 flex items-center gap-3">
+            <div className="bg-amber-100 p-2.5 rounded-xl">
+              <CheckCircle className="w-5 h-5 text-amber-600" />
+            </div>
+            <div>
+              <p className="font-semibold text-sm">Completed Jobs</p>
+              <p className="text-xs text-muted-foreground">
+                {completedJobs.length} moves
+              </p>
+            </div>
+          </CardContent>
+        </Card>
       </div>
 
       {inProgressJob && (

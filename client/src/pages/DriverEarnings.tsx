@@ -1,0 +1,151 @@
+import { useQuery } from "@tanstack/react-query";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { ArrowLeft, DollarSign, Clock, Wallet, TrendingUp, ExternalLink } from "lucide-react";
+import { Link } from "wouter";
+import { format } from "date-fns";
+import type { MoveWithDetails } from "@shared/schema";
+
+interface EarningsData {
+  totalEarnings: number;
+  pendingEarnings: number;
+  withdrawnEarnings: number;
+  recentMoves: MoveWithDetails[];
+}
+
+export default function DriverEarnings() {
+  const { data: earnings, isLoading } = useQuery<EarningsData>({
+    queryKey: ["/api/profiles/earnings"],
+  });
+
+  if (isLoading) {
+    return (
+      <div className="max-w-4xl mx-auto px-4 py-8">
+        <div className="animate-pulse space-y-6">
+          <div className="h-8 w-48 bg-muted rounded" />
+          <div className="grid md:grid-cols-3 gap-4">
+            {[1, 2, 3].map(i => <div key={i} className="h-32 bg-muted rounded-2xl" />)}
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const stats = [
+    {
+      title: "Total Earnings",
+      value: ((earnings?.totalEarnings || 0) / 100).toFixed(2),
+      icon: DollarSign,
+      color: "text-green-600",
+      bgColor: "bg-green-50",
+    },
+    {
+      title: "Pending",
+      value: ((earnings?.pendingEarnings || 0) / 100).toFixed(2),
+      icon: Clock,
+      color: "text-amber-600",
+      bgColor: "bg-amber-50",
+    },
+    {
+      title: "Withdrawn",
+      value: ((earnings?.withdrawnEarnings || 0) / 100).toFixed(2),
+      icon: Wallet,
+      color: "text-blue-600",
+      bgColor: "bg-blue-50",
+    },
+  ];
+
+  return (
+    <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      <div className="flex items-center gap-4">
+        <Link href="/driver">
+          <Button variant="ghost" size="icon">
+            <ArrowLeft className="w-5 h-5" />
+          </Button>
+        </Link>
+        <div>
+          <h1 className="text-2xl sm:text-3xl font-display font-bold">Earnings</h1>
+          <p className="text-muted-foreground text-sm">Track your income from completed moves</p>
+        </div>
+      </div>
+
+      <div className="grid sm:grid-cols-3 gap-4">
+        {stats.map((stat) => {
+          const Icon = stat.icon;
+          return (
+            <Card key={stat.title} className="overflow-hidden">
+              <CardContent className="p-6">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <p className="text-sm text-muted-foreground">{stat.title}</p>
+                    <p className={`text-2xl font-bold ${stat.color}`}>
+                      ${stat.value}
+                    </p>
+                  </div>
+                  <div className={`p-3 rounded-full ${stat.bgColor}`}>
+                    <Icon className={`w-6 h-6 ${stat.color}`} />
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          );
+        })}
+      </div>
+
+      <Card>
+        <CardHeader>
+          <div className="flex items-center justify-between">
+            <div>
+              <CardTitle className="text-lg flex items-center gap-2">
+                <TrendingUp className="w-5 h-5 text-primary" />
+                Recent Earnings
+              </CardTitle>
+              <CardDescription>Your completed moves and earnings history</CardDescription>
+            </div>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {earnings?.recentMoves && earnings.recentMoves.length > 0 ? (
+            <div className="space-y-3">
+              {earnings.recentMoves.map((move) => (
+                <div 
+                  key={move.id} 
+                  className="flex items-center justify-between p-4 bg-muted/30 rounded-xl border border-border/50"
+                  data-testid={`earning-item-${move.id}`}
+                >
+                  <div className="space-y-1">
+                    <div className="font-medium text-sm">
+                      {move.pickupAddress?.split(',')[0]} → {move.dropoffAddress?.split(',')[0]}
+                    </div>
+                    <div className="text-xs text-muted-foreground flex items-center gap-2">
+                      <span>{move.vehicleType?.name}</span>
+                      <span>•</span>
+                      <span>{move.completedAt ? format(new Date(move.completedAt), "MMM d, h:mm a") : "—"}</span>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <div className="font-bold text-green-600">
+                      +${(move.price / 100).toFixed(2)}
+                    </div>
+                    {move.tip && move.tip > 0 && (
+                      <div className="text-xs text-muted-foreground">
+                        +${(move.tip / 100).toFixed(2)} tip
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div className="text-center py-12 text-muted-foreground">
+              <Wallet className="w-12 h-12 mx-auto mb-4 opacity-30" />
+              <p>No completed moves yet</p>
+              <p className="text-sm">Start accepting jobs to earn money!</p>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

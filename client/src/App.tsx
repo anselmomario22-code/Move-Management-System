@@ -10,6 +10,8 @@ import { AuthWrapper } from "@/pages/AuthWrapper";
 import Landing from "@/pages/Landing";
 import CustomerDashboard from "@/pages/CustomerDashboard";
 import DriverDashboard from "@/pages/DriverDashboard";
+import DriverDocuments from "@/pages/DriverDocuments";
+import DriverEarnings from "@/pages/DriverEarnings";
 import AvailableJobs from "@/pages/AvailableJobs";
 import BookMove from "@/pages/BookMove";
 import TrackMove from "@/pages/TrackMove";
@@ -43,6 +45,24 @@ function Router() {
         <Route path="/driver-dashboard">
           <AuthWrapper>
             <DriverDashboard />
+          </AuthWrapper>
+        </Route>
+
+        <Route path="/driver">
+          <AuthWrapper>
+            <DriverDashboard />
+          </AuthWrapper>
+        </Route>
+
+        <Route path="/driver/documents">
+          <AuthWrapper>
+            <DriverDocuments />
+          </AuthWrapper>
+        </Route>
+
+        <Route path="/driver/earnings">
+          <AuthWrapper>
+            <DriverEarnings />
           </AuthWrapper>
         </Route>
 
