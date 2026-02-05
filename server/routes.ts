@@ -6,6 +6,41 @@ import { api } from "@shared/routes";
 import { z } from "zod";
 import { db } from "./db";
 import { vehicleTypes } from "@shared/schema";
+import multer from "multer";
+import path from "path";
+import { randomUUID } from "crypto";
+
+const uploadStorage = multer.diskStorage({
+  destination: 'uploads/',
+  filename: (_req, file, cb) => {
+    const ext = path.extname(file.originalname) || '.jpg';
+    cb(null, `${randomUUID()}${ext}`);
+  }
+});
+
+const upload = multer({ 
+  storage: uploadStorage, 
+  limits: { fileSize: 5 * 1024 * 1024 },
+  fileFilter: (_req, file, cb) => {
+    if (file.mimetype.startsWith('image/')) {
+      cb(null, true);
+    } else {
+      cb(new Error('Only image files are allowed'));
+    }
+  }
+});
+
+function stripBase64FromMove(move: any) {
+  if (!move) return move;
+  const result = { ...move };
+  if (result.proofPhotoUrl && result.proofPhotoUrl.startsWith('data:')) {
+    result.proofPhotoUrl = '[base64-data]';
+  }
+  if (result.signatureUrl && result.signatureUrl.startsWith('data:')) {
+    result.signatureUrl = '[base64-data]';
+  }
+  return result;
+}
 
 async function seedVehicleTypes() {
   const existing = await storage.getVehicleTypes();
@@ -36,8 +71,21 @@ export async function registerRoutes(
   await setupAuth(app);
   registerAuthRoutes(app);
 
+  // Serve uploaded files
+  const express = await import('express');
+  app.use('/uploads', express.default.static('uploads'));
+
   // Seed data
   await seedVehicleTypes();
+
+  // === File Upload ===
+  app.post('/api/upload', isAuthenticated, upload.single('file'), (req: any, res) => {
+    if (!req.file) {
+      return res.status(400).json({ message: "No file uploaded" });
+    }
+    const url = `/uploads/${req.file.filename}`;
+    res.json({ url });
+  });
 
   // === Vehicle Types ===
   app.get(api.vehicleTypes.list.path, async (req, res) => {
@@ -232,14 +280,14 @@ export async function registerRoutes(
     const effectiveRole = isActingAsDriver ? 'driver' : 'customer';
     
     const moves = await storage.getMovesByProfile(profile.id, effectiveRole as any);
-    res.json(moves);
+    res.json(moves.map(stripBase64FromMove));
   });
 
   app.get(api.moves.get.path, isAuthenticated, async (req: any, res) => {
     const id = parseInt(req.params.id);
     const move = await storage.getMove(id);
     if (!move) return res.status(404).json({ message: "Move not found" });
-    res.json(move);
+    res.json(stripBase64FromMove(move));
   });
 
   app.post(api.moves.calculatePrice.path, async (req, res) => {
@@ -303,7 +351,7 @@ export async function registerRoutes(
       };
 
       const move = await storage.createMove(moveData);
-      res.status(201).json(move);
+      res.status(201).json(stripBase64FromMove(move));
     } catch (err) {
       if (err instanceof z.ZodError) {
         return res.status(400).json({ message: err.errors[0].message });
@@ -336,7 +384,7 @@ export async function registerRoutes(
       acceptedAt: new Date()
     });
 
-    res.json(updated);
+    res.json(stripBase64FromMove(updated));
   });
 
   app.patch(api.moves.updateStatus.path, isAuthenticated, async (req: any, res) => {
@@ -382,7 +430,7 @@ export async function registerRoutes(
       }
       
       const updated = await storage.updateMove(id, updates);
-      res.json(updated);
+      res.json(stripBase64FromMove(updated));
     } catch (err) {
       if (err instanceof z.ZodError) {
         return res.status(400).json({ message: err.errors[0].message });
@@ -419,7 +467,7 @@ export async function registerRoutes(
         driverLng: input.lng,
         driverLocationUpdatedAt: new Date()
       });
-      res.json(updated);
+      res.json({ ok: true, driverLat: updated.driverLat, driverLng: updated.driverLng });
     } catch (err) {
       if (err instanceof z.ZodError) {
         return res.status(400).json({ message: err.errors[0].message });
@@ -465,7 +513,7 @@ export async function registerRoutes(
         signatureUrl: input.signatureUrl,
         deliveryNotes: input.deliveryNotes || move.deliveryNotes,
       });
-      res.json(updated);
+      res.json(stripBase64FromMove(updated));
     } catch (err) {
       if (err instanceof z.ZodError) {
         return res.status(400).json({ message: err.errors[0].message });
@@ -507,7 +555,7 @@ export async function registerRoutes(
     }
 
     const updated = await storage.updateMove(id, { status: 'cancelled' });
-    res.json(updated);
+    res.json(stripBase64FromMove(updated));
   });
 
   // === Stats ===

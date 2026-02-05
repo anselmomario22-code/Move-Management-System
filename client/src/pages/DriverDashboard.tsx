@@ -1,7 +1,6 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { useMoves, useUpdateMoveStatus } from "@/hooks/use-moves";
 import { useProfile, useToggleAvailability } from "@/hooks/use-profiles";
-import { useMutation } from "@tanstack/react-query";
 import { MoveCard } from "@/components/MoveCard";
 import { ProofOfDelivery } from "@/components/ProofOfDelivery";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -24,33 +23,35 @@ export default function DriverDashboard() {
   const [showProofModal, setShowProofModal] = useState<number | null>(null);
   const [isTracking, setIsTracking] = useState(false);
   const [lastLocation, setLastLocation] = useState<{ lat: number; lng: number } | null>(null);
-
-  const updateLocation = useMutation({
-    mutationFn: async ({ moveId, lat, lng }: { moveId: number; lat: number; lng: number }) => {
-      const response = await apiRequest("PATCH", `/api/moves/${moveId}/driver-location`, { lat, lng });
-      return response.json();
-    },
-  });
+  const locationUpdateInFlight = useRef(false);
 
   const activeJobs = moves?.filter(m => ['accepted', 'in_progress'].includes(m.status)) || [];
   const completedJobs = moves?.filter(m => m.status === 'completed') || [];
   const inProgressJob = activeJobs.find(m => m.status === 'in_progress');
+  const inProgressJobIdRef = useRef<number | null>(null);
+  inProgressJobIdRef.current = inProgressJob?.id ?? null;
 
   const sendLocationUpdate = useCallback(() => {
-    if (!inProgressJob || !navigator.geolocation) return;
+    const jobId = inProgressJobIdRef.current;
+    if (!jobId || !navigator.geolocation || locationUpdateInFlight.current) return;
 
+    locationUpdateInFlight.current = true;
     navigator.geolocation.getCurrentPosition(
       (position) => {
         const { latitude, longitude } = position.coords;
         setLastLocation({ lat: latitude, lng: longitude });
-        updateLocation.mutate({ moveId: inProgressJob.id, lat: latitude, lng: longitude });
+        apiRequest("PATCH", `/api/moves/${jobId}/driver-location`, { lat: latitude, lng: longitude })
+          .then(r => r.json())
+          .catch(() => {})
+          .finally(() => { locationUpdateInFlight.current = false; });
       },
       (error) => {
         console.error("Location error:", error);
+        locationUpdateInFlight.current = false;
       },
       { enableHighAccuracy: true, timeout: 10000 }
     );
-  }, [inProgressJob, updateLocation]);
+  }, []);
 
   useEffect(() => {
     if (!inProgressJob || !isTracking) return;
@@ -59,7 +60,7 @@ export default function DriverDashboard() {
     const interval = setInterval(sendLocationUpdate, 15000);
 
     return () => clearInterval(interval);
-  }, [inProgressJob, isTracking, sendLocationUpdate]);
+  }, [inProgressJob?.id, isTracking, sendLocationUpdate]);
 
   useEffect(() => {
     if (inProgressJob && !isTracking) {
@@ -68,7 +69,7 @@ export default function DriverDashboard() {
     if (!inProgressJob && isTracking) {
       setIsTracking(false);
     }
-  }, [inProgressJob, isTracking]);
+  }, [inProgressJob?.id]);
 
   if (isLoading) {
     return (
@@ -237,14 +238,10 @@ export default function DriverDashboard() {
                 variant="outline"
                 size="sm"
                 onClick={sendLocationUpdate}
-                disabled={updateLocation.isPending}
+                disabled={locationUpdateInFlight.current}
                 data-testid="button-update-location"
               >
-                {updateLocation.isPending ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  "Update Now"
-                )}
+                Update Now
               </Button>
             </div>
           </CardContent>

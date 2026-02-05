@@ -12,30 +12,27 @@ interface ProofOfDeliveryProps {
   onComplete?: () => void;
 }
 
-function compressImage(dataUrl: string, maxWidth = 600, quality = 0.4): Promise<string> {
-  return new Promise((resolve) => {
-    const img = new Image();
-    img.onload = () => {
-      const canvas = document.createElement('canvas');
-      let { width, height } = img;
+async function uploadFile(file: File | Blob, filename: string): Promise<string> {
+  const formData = new FormData();
+  formData.append('file', file, filename);
+  
+  const res = await fetch('/api/upload', {
+    method: 'POST',
+    body: formData,
+    credentials: 'include',
+  });
+  
+  if (!res.ok) throw new Error('Upload failed');
+  const data = await res.json();
+  return data.url;
+}
 
-      if (width > maxWidth) {
-        height = (height * maxWidth) / width;
-        width = maxWidth;
-      }
-
-      canvas.width = width;
-      canvas.height = height;
-
-      const ctx = canvas.getContext('2d');
-      if (ctx) {
-        ctx.drawImage(img, 0, 0, width, height);
-        resolve(canvas.toDataURL('image/jpeg', quality));
-      } else {
-        resolve(dataUrl);
-      }
-    };
-    img.src = dataUrl;
+function canvasToBlobAsync(canvas: HTMLCanvasElement, type = 'image/png', quality = 0.8): Promise<Blob> {
+  return new Promise((resolve, reject) => {
+    canvas.toBlob((blob) => {
+      if (blob) resolve(blob);
+      else reject(new Error('Canvas to blob failed'));
+    }, type, quality);
   });
 }
 
@@ -50,8 +47,9 @@ function isCanvasBlank(canvas: HTMLCanvasElement): boolean {
 }
 
 export function ProofOfDelivery({ moveId, onComplete }: ProofOfDeliveryProps) {
-  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
-  const [signatureUrl, setSignatureUrl] = useState<string | null>(null);
+  const [photoFile, setPhotoFile] = useState<File | null>(null);
+  const [photoPreview, setPhotoPreview] = useState<string | null>(null);
+  const [signatureReady, setSignatureReady] = useState(false);
   const [notes, setNotes] = useState("");
   const [isDrawing, setIsDrawing] = useState(false);
   const [errors, setErrors] = useState<{ photo?: string; signature?: string }>({});
@@ -60,8 +58,25 @@ export function ProofOfDelivery({ moveId, onComplete }: ProofOfDeliveryProps) {
   const { toast } = useToast();
 
   const submitProof = useMutation({
-    mutationFn: async (data: { proofPhotoUrl?: string; signatureUrl?: string; deliveryNotes?: string }) => {
-      const response = await apiRequest("PATCH", `/api/moves/${moveId}/proof-of-delivery`, data);
+    mutationFn: async () => {
+      let proofPhotoUrl = '';
+      let signatureUrl = '';
+
+      if (photoFile) {
+        proofPhotoUrl = await uploadFile(photoFile, `proof-${moveId}.jpg`);
+      }
+
+      const canvas = canvasRef.current;
+      if (canvas && !isCanvasBlank(canvas)) {
+        const blob = await canvasToBlobAsync(canvas, 'image/png', 0.8);
+        signatureUrl = await uploadFile(blob, `signature-${moveId}.png`);
+      }
+
+      const response = await apiRequest("PATCH", `/api/moves/${moveId}/proof-of-delivery`, {
+        proofPhotoUrl,
+        signatureUrl,
+        deliveryNotes: notes || undefined,
+      });
       return response.json();
     },
     onSuccess: () => {
@@ -75,22 +90,19 @@ export function ProofOfDelivery({ moveId, onComplete }: ProofOfDeliveryProps) {
     onError: () => {
       toast({
         title: "Error",
-        description: "Failed to submit proof",
+        description: "Failed to submit proof. Please try again.",
         variant: "destructive",
       });
     }
   });
 
-  const handlePhotoCapture = useCallback(async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handlePhotoCapture = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
-      const reader = new FileReader();
-      reader.onloadend = async () => {
-        const compressed = await compressImage(reader.result as string);
-        setPhotoUrl(compressed);
-        setErrors(prev => ({ ...prev, photo: undefined }));
-      };
-      reader.readAsDataURL(file);
+      setPhotoFile(file);
+      const url = URL.createObjectURL(file);
+      setPhotoPreview(url);
+      setErrors(prev => ({ ...prev, photo: undefined }));
     }
   }, []);
 
@@ -151,7 +163,7 @@ export function ProofOfDelivery({ moveId, onComplete }: ProofOfDeliveryProps) {
     setIsDrawing(false);
     const canvas = canvasRef.current;
     if (canvas && !isCanvasBlank(canvas)) {
-      setSignatureUrl(canvas.toDataURL('image/png', 0.5));
+      setSignatureReady(true);
       setErrors(prev => ({ ...prev, signature: undefined }));
     }
   };
@@ -162,21 +174,19 @@ export function ProofOfDelivery({ moveId, onComplete }: ProofOfDeliveryProps) {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     ctx.clearRect(0, 0, canvas.width, canvas.height);
-    setSignatureUrl(null);
+    setSignatureReady(false);
     setErrors(prev => ({ ...prev, signature: undefined }));
   };
 
   const handleSubmit = () => {
     const newErrors: { photo?: string; signature?: string } = {};
 
-    if (!photoUrl) {
+    if (!photoFile) {
       newErrors.photo = "Delivery photo is required";
     }
 
     const canvas = canvasRef.current;
-    const canvasIsBlank = canvas ? isCanvasBlank(canvas) : true;
-    
-    if (canvasIsBlank) {
+    if (!canvas || isCanvasBlank(canvas)) {
       newErrors.signature = "Customer signature is required";
     }
 
@@ -190,17 +200,10 @@ export function ProofOfDelivery({ moveId, onComplete }: ProofOfDeliveryProps) {
       return;
     }
 
-    // Get fresh signature from canvas at submit time
-    const freshSignature = canvas ? canvas.toDataURL('image/png', 0.5) : signatureUrl;
-
-    submitProof.mutate({
-      proofPhotoUrl: photoUrl!,
-      signatureUrl: freshSignature!,
-      deliveryNotes: notes || undefined,
-    });
+    submitProof.mutate();
   };
 
-  const isReady = !!photoUrl && !!signatureUrl;
+  const isReady = !!photoFile && signatureReady;
 
   return (
     <Card>
@@ -225,10 +228,10 @@ export function ProofOfDelivery({ moveId, onComplete }: ProofOfDeliveryProps) {
             className="hidden"
             data-testid="input-photo-file"
           />
-          {photoUrl ? (
+          {photoPreview ? (
             <div className="relative">
               <img 
-                src={photoUrl} 
+                src={photoPreview} 
                 alt="Delivery proof" 
                 className="w-full h-40 object-cover rounded-md border"
                 data-testid="img-delivery-photo"
@@ -238,7 +241,9 @@ export function ProofOfDelivery({ moveId, onComplete }: ProofOfDeliveryProps) {
                 size="sm"
                 className="absolute top-2 right-2"
                 onClick={() => {
-                  setPhotoUrl(null);
+                  setPhotoFile(null);
+                  if (photoPreview) URL.revokeObjectURL(photoPreview);
+                  setPhotoPreview(null);
                   if (photoInputRef.current) photoInputRef.current.value = '';
                 }}
                 data-testid="button-retake-photo"
@@ -285,7 +290,7 @@ export function ProofOfDelivery({ moveId, onComplete }: ProofOfDeliveryProps) {
               onTouchEnd={stopDrawing}
               data-testid="canvas-signature"
             />
-            {signatureUrl && (
+            {signatureReady && (
               <Button
                 variant="ghost"
                 size="sm"
