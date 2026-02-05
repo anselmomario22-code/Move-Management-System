@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Truck, ShieldCheck, Clock, DollarSign, ArrowRight, Bike, Car, Package, Zap, Users, MapPin, Loader2 } from "lucide-react";
 import { useLocation } from "wouter";
-import { useEffect } from "react";
 import Onboarding from "./Onboarding";
 
 const vehicleIcons: Record<string, any> = {
@@ -24,16 +23,7 @@ export default function Landing() {
   const { data: vehicleTypes } = useVehicleTypes();
   const [, setLocation] = useLocation();
 
-  useEffect(() => {
-    if (!isLoading && !profileLoading && user && profile) {
-      if (profile.role === "customer") {
-        setLocation("/dashboard");
-      } else if (profile.role === "driver") {
-        setLocation("/driver-dashboard");
-      }
-    }
-  }, [user, profile, isLoading, profileLoading, setLocation]);
-
+  
   if (isLoading || profileLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
