@@ -12,7 +12,7 @@ interface ProofOfDeliveryProps {
   onComplete?: () => void;
 }
 
-function compressImage(dataUrl: string, maxWidth = 800, quality = 0.6): Promise<string> {
+function compressImage(dataUrl: string, maxWidth = 600, quality = 0.4): Promise<string> {
   return new Promise((resolve) => {
     const img = new Image();
     img.onload = () => {
