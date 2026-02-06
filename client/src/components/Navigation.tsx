@@ -3,7 +3,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useProfile } from "@/hooks/use-profiles";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { LayoutDashboard, Truck, LogOut, PlusCircle, ArrowLeftRight, UserPlus, FileText, Wallet, Briefcase, Shield, DollarSign, Globe, Package, Languages } from "lucide-react";
+import { LayoutDashboard, Truck, LogOut, PlusCircle, ArrowLeftRight, UserPlus, FileText, Wallet, Briefcase, Shield, DollarSign, Globe, Package, ChevronDown } from "lucide-react";
 import maavLogo from "@assets/05-maav-logo-site-01_1770369362820.png";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -149,12 +149,14 @@ export function Navigation() {
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button
-                    variant="ghost"
-                    size="icon"
+                    variant="outline"
+                    size="sm"
                     data-testid="button-language-selector"
-                    title="Change language"
+                    className="gap-1.5 font-medium"
                   >
-                    <Languages className="w-5 h-5" />
+                    <Globe className="w-4 h-4" />
+                    <span className="hidden sm:inline">{localeNames[locale]}</span>
+                    <ChevronDown className="w-3 h-3 opacity-60" />
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">

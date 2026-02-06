@@ -3,7 +3,7 @@ import { useProfile } from "@/hooks/use-profiles";
 import { useVehicleTypes } from "@/hooks/use-vehicle-types";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Truck, ShieldCheck, Clock, DollarSign, ArrowRight, Bike, Car, Package, Zap, Users, MapPin, Loader2, Languages } from "lucide-react";
+import { Truck, ShieldCheck, Clock, DollarSign, ArrowRight, Bike, Car, Package, Zap, Users, MapPin, Loader2, Globe, ChevronDown } from "lucide-react";
 import { useLocation } from "wouter";
 import Onboarding from "./Onboarding";
 import maavLogo from "@assets/05-maav-logo-site-01_1770369362820.png";
@@ -56,12 +56,14 @@ export default function Landing() {
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <Button
-                  variant="ghost"
-                  size="icon"
+                  variant="outline"
+                  size="sm"
                   data-testid="button-landing-language"
-                  title="Change language"
+                  className="gap-1.5 font-medium"
                 >
-                  <Languages className="w-5 h-5" />
+                  <Globe className="w-4 h-4" />
+                  <span>{localeNames[locale]}</span>
+                  <ChevronDown className="w-3 h-3 opacity-60" />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
@@ -69,7 +71,7 @@ export default function Landing() {
                   <DropdownMenuItem
                     key={loc}
                     onClick={() => setLocale(loc)}
-                    className={locale === loc ? "bg-primary/10 text-primary" : ""}
+                    className={locale === loc ? "bg-primary/10 text-primary font-semibold" : ""}
                     data-testid={`button-landing-locale-${loc}`}
                   >
                     {localeNames[loc]}
