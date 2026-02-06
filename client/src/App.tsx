@@ -20,6 +20,7 @@ import AdminDashboard from "@/pages/AdminDashboard";
 import AdminShipments from "@/pages/AdminShipments";
 import AdminPricing from "@/pages/AdminPricing";
 import AdminCountries from "@/pages/AdminCountries";
+import AdminSetup from "@/pages/AdminSetup";
 import NotFound from "@/pages/not-found";
 import { useAuth } from "@/hooks/use-auth";
 
@@ -86,6 +87,8 @@ function Router() {
             <BecomeDriver />
           </AuthWrapper>
         </Route>
+
+        <Route path="/admin/setup" component={AdminSetup} />
 
         <Route path="/admin">
           <AuthWrapper>

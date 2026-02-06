@@ -4,7 +4,7 @@ import { useVehicleTypes } from "@/hooks/use-vehicle-types";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Truck, ShieldCheck, Clock, DollarSign, ArrowRight, Bike, Car, Package, Zap, MapPin, Loader2, Globe, ChevronDown, BoxIcon, Home, ClipboardList, CheckCircle2, Send } from "lucide-react";
-import { useLocation } from "wouter";
+import { useLocation, Link } from "wouter";
 import Onboarding from "./Onboarding";
 import maavLogo from "@assets/05-maav-logo-site-01_1770369362820.png";
 import { useTranslation, localeNames, tVehicleName, tVehicleDesc } from "@/lib/i18n";
@@ -369,9 +369,16 @@ export default function Landing() {
             alt="MAAV Logistics" 
             className="h-8 w-auto object-contain opacity-70"
           />
-          <p className="text-sm text-muted-foreground">
-            2025 {t("landing.footer")}
-          </p>
+          <div className="flex items-center gap-4">
+            <p className="text-sm text-muted-foreground">
+              2025 {t("landing.footer")}
+            </p>
+            <Link href="/admin/setup">
+              <span className="text-xs text-muted-foreground/50 hover:text-muted-foreground transition-colors cursor-pointer" data-testid="link-admin-setup">
+                Admin
+              </span>
+            </Link>
+          </div>
         </div>
       </footer>
     </div>

@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
-import { FileText, Upload, CheckCircle, Clock, XCircle, ArrowLeft, Camera, Car, Shield, AlertCircle, Loader2, Sparkles, Image as ImageIcon, X } from "lucide-react";
+import { FileText, Upload, CheckCircle, Clock, XCircle, ArrowLeft, Camera, Car, Shield, AlertCircle, Loader2, Sparkles, Image as ImageIcon, X, Pencil } from "lucide-react";
 import { Link } from "wouter";
 import { apiRequest } from "@/lib/queryClient";
 import { api } from "@shared/routes";
@@ -58,6 +58,7 @@ function DocumentUploadCard({
   onFileSelect,
   onRemove,
   onRunOcr,
+  onValidationError,
   showOcr,
   testIdPrefix,
 }: {
@@ -525,19 +526,22 @@ export default function DriverDocuments() {
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="border-primary/30">
         <CardHeader>
-          <CardTitle className="text-lg">Extracted Information</CardTitle>
+          <CardTitle className="text-lg flex items-center gap-2">
+            <Pencil className="w-4 h-4 text-primary" />
+            Document Information
+          </CardTitle>
           <CardDescription>
-            Auto-filled from your documents via OCR, or enter manually.
+            Type your document details below. You can also use the "Auto-Extract" button above to fill these from a photo.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="licenseNumber">License Number</Label>
+            <Label htmlFor="licenseNumber">License Number (CNH)</Label>
             <Input
               id="licenseNumber"
-              placeholder="Enter your license number (CNH)"
+              placeholder="Type your license number here..."
               value={extractedFields.licenseNumber}
               onChange={(e) => setExtractedFields(prev => ({ ...prev, licenseNumber: e.target.value }))}
               data-testid="input-license-number"

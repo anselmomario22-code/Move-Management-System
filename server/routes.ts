@@ -148,7 +148,8 @@ export async function registerRoutes(
       return res.status(400).json({ message: "No file uploaded" });
     }
     try {
-      const Tesseract = await import('tesseract.js');
+      const TesseractModule = await import('tesseract.js');
+      const Tesseract = TesseractModule.default || TesseractModule;
       const { data: { text } } = await Tesseract.recognize(req.file.path, 'eng+por');
       
       const extracted: Record<string, string> = {};
@@ -691,12 +692,11 @@ export async function registerRoutes(
       return res.status(403).json({ message: "Invalid bootstrap secret" });
     }
 
-    const adminExists = await storage.adminExists();
-    if (adminExists) {
-      return res.status(400).json({ message: "Admin already exists. Bootstrap disabled." });
+    const profile = await storage.getProfile(userId);
+    if (profile?.role === 'admin') {
+      return res.status(400).json({ message: "You are already an admin." });
     }
 
-    const profile = await storage.getProfile(userId);
     if (!profile) {
       await storage.createProfile(userId, { role: 'admin', activeRole: 'admin' as any });
     } else {
