@@ -692,6 +692,7 @@ export async function registerRoutes(
   // Admin Bootstrap
   app.post(api.admin.bootstrap.path, isAuthenticated, async (req: any, res) => {
     const userId = req.user.claims.sub;
+    const userEmail = req.user.claims.email;
     const { secret } = req.body;
     
     const bootstrapSecret = process.env.ADMIN_BOOTSTRAP_SECRET;
@@ -709,9 +710,20 @@ export async function registerRoutes(
     }
 
     if (!profile) {
+      // Create admin profile directly (bypasses invitation requirement)
       await storage.createProfile(userId, { role: 'admin', activeRole: 'admin' as any });
     } else {
+      // Upgrade existing customer/driver to admin, keep canBeDriver status
       await storage.updateProfile(userId, { role: 'admin', activeRole: 'admin' as any });
+    }
+
+    // Auto-create an accepted invitation for this admin so they don't get blocked
+    if (userEmail) {
+      const existingInv = await storage.getInvitationByEmail(userEmail);
+      if (!existingInv) {
+        const inv = await storage.createInvitation({ email: userEmail, role: 'admin', invitedByUserId: userId });
+        await storage.updateInvitationStatus(inv.id, 'accepted');
+      }
     }
 
     await storage.createAuditLog({
@@ -719,7 +731,7 @@ export async function registerRoutes(
       action: 'admin_bootstrap',
       entityType: 'profile',
       entityId: userId,
-      details: { message: 'First admin created via bootstrap' } as any,
+      details: { message: 'Admin created via bootstrap', previousRole: profile?.role || 'none' } as any,
     });
 
     res.json({ message: "You are now an admin" });

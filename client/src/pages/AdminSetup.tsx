@@ -46,8 +46,8 @@ export default function AdminSetup() {
       });
 
       setTimeout(() => {
-        window.location.href = "/admin";
-      }, 1500);
+        window.location.replace("/admin");
+      }, 1000);
     } catch (err) {
       toast({
         title: "Access denied",

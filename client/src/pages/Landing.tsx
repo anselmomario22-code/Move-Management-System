@@ -5,7 +5,6 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Truck, ShieldCheck, Clock, DollarSign, ArrowRight, Bike, Car, Package, Zap, MapPin, Loader2, Globe, ChevronDown, BoxIcon, Home, ClipboardList, CheckCircle2, Send, Shield } from "lucide-react";
 import { useLocation, Link } from "wouter";
-import Onboarding from "./Onboarding";
 import maavLogo from "@assets/05-maav-logo-site-01_1770369362820.png";
 import { useTranslation, localeNames, tVehicleName, tVehicleDesc } from "@/lib/i18n";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -51,9 +50,8 @@ export default function Landing() {
     );
   }
 
-  if (user && !profile) {
-    return <Onboarding />;
-  }
+  // Don't auto-redirect to onboarding from landing - let users see the page
+  // and access admin setup. AuthWrapper handles onboarding for protected routes.
 
   return (
     <div className="min-h-screen bg-background font-body selection:bg-primary/20">
@@ -128,6 +126,10 @@ export default function Landing() {
                   {t("landing.goToDashboard")}
                 </Button>
               </>
+            ) : user && !profile ? (
+              <span className="text-xs text-muted-foreground">
+                Logged in as {user.email}
+              </span>
             ) : (
               <>
                 <Button 

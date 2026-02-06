@@ -45,15 +45,17 @@ export function Navigation() {
 
   const effectiveRole = profile.activeRole || profile.role;
   const isAdmin = profile.role === 'admin';
-  const isActingAsDriver = effectiveRole === "driver";
-  const isActingAsCustomer = effectiveRole === "customer" && !isAdmin;
+  const isActingAsDriver = !isAdmin && effectiveRole === "driver";
+  const isActingAsCustomer = !isAdmin && effectiveRole !== "driver";
   
   const canSwitchToDriver = profile.role === 'driver' || 
     (profile.canBeDriver && profile.verificationStatus === 'approved');
   
   const canSwitchRoles = !isAdmin && (profile.role === 'driver' || canSwitchToDriver);
   
-  const showBecomeDriver = profile.role === 'customer' && !profile.canBeDriver && !isAdmin;
+  const showBecomeDriver = !isAdmin && !profile.canBeDriver && profile.role !== 'driver';
+  
+  const adminIsApprovedDriver = isAdmin && profile.canBeDriver && profile.verificationStatus === 'approved';
 
   return (
     <>
@@ -78,7 +80,7 @@ export function Navigation() {
                 {isAdmin && (
                   <>
                     <NavLink href="/admin" active={location === "/admin"} icon={Shield}>
-                      {t("nav.dashboard")}
+                      Admin
                     </NavLink>
                     <NavLink href="/admin/shipments" active={location === "/admin/shipments"} icon={Package}>
                       {t("nav.shipments")}
@@ -92,6 +94,22 @@ export function Navigation() {
                     <NavLink href="/admin/invitations" active={location === "/admin/invitations"} icon={Mail}>
                       Invitations
                     </NavLink>
+                    <NavLink href="/dashboard" active={location === "/dashboard"} icon={LayoutDashboard}>
+                      {t("nav.dashboard")}
+                    </NavLink>
+                    <NavLink href="/book" active={location === "/book"} icon={PlusCircle}>
+                      {t("nav.bookMove")}
+                    </NavLink>
+                    {adminIsApprovedDriver && (
+                      <>
+                        <NavLink href="/driver" active={location === "/driver" || location === "/driver-dashboard"} icon={Briefcase}>
+                          {t("nav.myJobs")}
+                        </NavLink>
+                        <NavLink href="/available-jobs" active={location === "/available-jobs"} icon={Truck}>
+                          {t("nav.findJobs")}
+                        </NavLink>
+                      </>
+                    )}
                   </>
                 )}
 
@@ -148,6 +166,7 @@ export function Navigation() {
                   <span className="sm:hidden">{isActingAsDriver ? t("nav.customer") : t("nav.driver")}</span>
                 </Button>
               )}
+
 
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
@@ -208,11 +227,10 @@ export function Navigation() {
         <div className="flex items-center justify-around h-14">
           {isAdmin && (
             <>
-              <MobileNavLink href="/admin" active={location === "/admin"} icon={Shield} label={t("nav.admin")} />
-              <MobileNavLink href="/admin/shipments" active={location === "/admin/shipments"} icon={Package} label={t("nav.shipments")} />
-              <MobileNavLink href="/admin/pricing" active={location === "/admin/pricing"} icon={DollarSign} label={t("nav.pricing")} />
-              <MobileNavLink href="/admin/countries" active={location === "/admin/countries"} icon={Globe} label={t("nav.countries")} />
-              <MobileNavLink href="/admin/invitations" active={location === "/admin/invitations"} icon={Mail} label="Invitations" />
+              <MobileNavLink href="/admin" active={location === "/admin"} icon={Shield} label="Admin" />
+              <MobileNavLink href="/admin/invitations" active={location === "/admin/invitations"} icon={Mail} label="Invite" />
+              <MobileNavLink href="/dashboard" active={location === "/dashboard"} icon={LayoutDashboard} label={t("nav.dashboard")} />
+              <MobileNavLink href="/book" active={location === "/book"} icon={PlusCircle} label={t("nav.bookMove")} />
             </>
           )}
           {isActingAsCustomer && (
