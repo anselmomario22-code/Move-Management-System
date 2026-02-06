@@ -7,6 +7,7 @@ import { ArrowLeft, DollarSign, Clock, Wallet, TrendingUp, ExternalLink, AlertCi
 import { Link } from "wouter";
 import { format } from "date-fns";
 import type { MoveWithDetails } from "@shared/schema";
+import { formatCurrency } from "@/lib/currency";
 
 interface EarningsData {
   totalEarnings: number;
@@ -87,21 +88,21 @@ export default function DriverEarnings() {
   const stats = [
     {
       title: "Total Earnings",
-      value: ((earnings?.totalEarnings || 0) / 100).toFixed(2),
+      value: formatCurrency(earnings?.totalEarnings || 0),
       icon: DollarSign,
       color: "text-green-600",
       bgColor: "bg-green-50",
     },
     {
       title: "Pending",
-      value: ((earnings?.pendingEarnings || 0) / 100).toFixed(2),
+      value: formatCurrency(earnings?.pendingEarnings || 0),
       icon: Clock,
       color: "text-amber-600",
       bgColor: "bg-amber-50",
     },
     {
       title: "Withdrawn",
-      value: ((earnings?.withdrawnEarnings || 0) / 100).toFixed(2),
+      value: formatCurrency(earnings?.withdrawnEarnings || 0),
       icon: Wallet,
       color: "text-blue-600",
       bgColor: "bg-blue-50",
@@ -132,7 +133,7 @@ export default function DriverEarnings() {
                   <div>
                     <p className="text-sm text-muted-foreground">{stat.title}</p>
                     <p className={`text-2xl font-bold ${stat.color}`}>
-                      ${stat.value}
+                      {stat.value}
                     </p>
                   </div>
                   <div className={`p-3 rounded-full ${stat.bgColor}`}>
@@ -178,11 +179,11 @@ export default function DriverEarnings() {
                   </div>
                   <div className="text-right">
                     <div className="font-bold text-green-600">
-                      +${(move.price / 100).toFixed(2)}
+                      +{formatCurrency(move.price, move.currency || "BRL")}
                     </div>
                     {move.tip && move.tip > 0 && (
                       <div className="text-xs text-muted-foreground">
-                        +${(move.tip / 100).toFixed(2)} tip
+                        +{formatCurrency(move.tip, move.currency || "BRL")} tip
                       </div>
                     )}
                   </div>

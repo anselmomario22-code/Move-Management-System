@@ -92,47 +92,24 @@ async function seedCountriesAndPricing() {
       isEnabled: true,
     });
 
-    const vehicleTypesData = await storage.getVehicleTypes();
-    const sedanType = vehicleTypesData.find(v => v.type === 'sedan');
-    const lightTruckType = vehicleTypesData.find(v => v.type === 'light_truck');
+    const allPricingRules = [
+      { vehicleType: 'motorcycle' as const, baseFare: 800, perKm: 120, perMin: 15, minFare: 1500, helpersFeeEach: 0, extraStopFee: 500, stairsFeePerFloor: 0, waitingFeePer10min: 300 },
+      { vehicleType: 'sedan' as const, baseFare: 1500, perKm: 200, perMin: 30, minFare: 2500, helpersFeeEach: 5000, extraStopFee: 800, stairsFeePerFloor: 300, waitingFeePer10min: 500 },
+      { vehicleType: 'minivan' as const, baseFare: 2500, perKm: 280, perMin: 40, minFare: 4000, helpersFeeEach: 5000, extraStopFee: 1000, stairsFeePerFloor: 400, waitingFeePer10min: 600 },
+      { vehicleType: 'panelvan' as const, baseFare: 3500, perKm: 350, perMin: 45, minFare: 6000, helpersFeeEach: 5500, extraStopFee: 1000, stairsFeePerFloor: 400, waitingFeePer10min: 700 },
+      { vehicleType: 'light_truck' as const, baseFare: 5000, perKm: 400, perMin: 50, minFare: 8000, helpersFeeEach: 6000, extraStopFee: 1200, stairsFeePerFloor: 500, waitingFeePer10min: 800 },
+      { vehicleType: 'medium_truck' as const, baseFare: 8000, perKm: 550, perMin: 60, minFare: 12000, helpersFeeEach: 7000, extraStopFee: 1500, stairsFeePerFloor: 600, waitingFeePer10min: 1000 },
+      { vehicleType: 'heavy_truck' as const, baseFare: 15000, perKm: 800, perMin: 80, minFare: 20000, helpersFeeEach: 8000, extraStopFee: 2000, stairsFeePerFloor: 800, waitingFeePer10min: 1500 },
+    ];
 
-    if (sedanType) {
+    for (const rule of allPricingRules) {
       await storage.createPricingRule({
         countryId: brazil.id,
         cityId: sp.id,
-        vehicleType: 'sedan',
+        ...rule,
         serviceType: 'moving',
-        baseFare: 1500,
-        perKm: 200,
-        perMin: 30,
-        minFare: 2500,
         peakMultiplier: 1.3,
         nightMultiplier: 1.2,
-        waitingFeePer10min: 500,
-        helpersFeeEach: 5000,
-        extraStopFee: 800,
-        stairsFeePerFloor: 300,
-        gracePeriodMinutes: 10,
-        currency: 'BRL',
-      });
-    }
-
-    if (lightTruckType) {
-      await storage.createPricingRule({
-        countryId: brazil.id,
-        cityId: sp.id,
-        vehicleType: 'light_truck',
-        serviceType: 'moving',
-        baseFare: 5000,
-        perKm: 400,
-        perMin: 50,
-        minFare: 8000,
-        peakMultiplier: 1.3,
-        nightMultiplier: 1.2,
-        waitingFeePer10min: 800,
-        helpersFeeEach: 6000,
-        extraStopFee: 1200,
-        stairsFeePerFloor: 500,
         gracePeriodMinutes: 10,
         currency: 'BRL',
       });
@@ -361,15 +338,35 @@ export async function registerRoutes(
         return res.status(404).json({ message: "Vehicle type not found" });
       }
 
-      const distanceKm = input.distanceKm || 10;
-      const base = vehicleType.basePrice;
-      const distance = Math.round(distanceKm * vehicleType.pricePerKm);
-      const helper = input.requiresHelper ? 2000 : 0;
+      const rules = await storage.getPricingRules({ vehicleType: vehicleType.type });
+      const rule = rules.find(r => r.isActive);
 
-      res.json({
-        price: base + distance + helper,
-        breakdown: { base, distance, helper }
-      });
+      if (rule) {
+        const breakdown = calculatePrice(rule, {
+          distanceKm: input.distanceKm || 10,
+          durationMin: input.durationMin || 30,
+          helpersCount: input.requiresHelper ? 1 : 0,
+          floorsCount: input.floorsCount || 0,
+          extraStopsCount: input.extraStopsCount || 0,
+          waitingMinutes: input.waitingMinutes || 0,
+          scheduledTime: input.scheduledDate ? new Date(input.scheduledDate) : undefined,
+        });
+        res.json({
+          price: breakdown.total,
+          breakdown,
+          currency: rule.currency,
+        });
+      } else {
+        const distanceKm = input.distanceKm || 10;
+        const base = vehicleType.basePrice;
+        const distance = Math.round(distanceKm * vehicleType.pricePerKm);
+        const helper = input.requiresHelper ? 2000 : 0;
+        res.json({
+          price: base + distance + helper,
+          breakdown: { baseFare: base, distanceCost: distance, helpersCost: helper, total: base + distance + helper },
+          currency: 'BRL',
+        });
+      }
     } catch (err) {
       if (err instanceof z.ZodError) {
         return res.status(400).json({ message: err.errors[0].message });

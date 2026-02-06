@@ -10,6 +10,7 @@ import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { PaymentDialog } from "./PaymentDialog";
+import { formatCurrency } from "@/lib/currency";
 
 interface MoveCardProps {
   move: MoveWithDetails;
@@ -92,8 +93,8 @@ export function MoveCard({ move, isDriverView, onAction, actionLabel, actionVari
           )}
         </div>
         <div className="text-right">
-          <div className="text-xl font-display font-bold text-primary">
-            ${(move.price / 100).toFixed(2)}
+          <div className="text-xl font-display font-bold text-primary" data-testid={`text-price-${move.id}`}>
+            {formatCurrency(move.price, move.currency || "BRL")}
           </div>
           {move.vehicleType && (
             <div className="text-xs text-muted-foreground font-medium flex items-center justify-end gap-1">

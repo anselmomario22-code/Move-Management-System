@@ -11,8 +11,11 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { LocationInput } from "@/components/LocationInput";
-import { ArrowLeft, MapPin, Calendar as CalendarIcon, Package, DollarSign, Bike, Car, Truck, Check } from "lucide-react";
+import { ArrowLeft, MapPin, Calendar as CalendarIcon, Package, Bike, Car, Truck, Check, Loader2 } from "lucide-react";
 import { z } from "zod";
+import { useMutation } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
+import { formatCurrency } from "@/lib/currency";
 
 const formSchema = z.object({
   vehicleTypeId: z.number().min(1, "Select a vehicle type"),
@@ -84,19 +87,37 @@ export default function BookMove() {
   const requiresHelper = form.watch("requiresHelper");
   const itemCount = form.watch("itemCount");
   const isImmediate = form.watch("isImmediate");
+  const [priceCurrency, setPriceCurrency] = useState("BRL");
+  const [isCalculating, setIsCalculating] = useState(false);
+
+  const calculatePriceMutation = useMutation({
+    mutationFn: async (params: { vehicleTypeId: number; distanceKm: number; requiresHelper: boolean; scheduledDate?: string }) => {
+      const res = await apiRequest("POST", "/api/moves/calculate-price", params);
+      return res.json();
+    },
+    onSuccess: (data) => {
+      setEstimatedPrice(data.price);
+      setPriceCurrency(data.currency || "BRL");
+      setIsCalculating(false);
+    },
+    onError: () => {
+      setIsCalculating(false);
+    },
+  });
 
   useEffect(() => {
-    if (selectedVehicleId && vehicleTypes) {
-      const vehicle = vehicleTypes.find(v => v.id === selectedVehicleId);
-      if (vehicle) {
-        const distanceKm = form.getValues("distanceKm") || 10;
-        const base = vehicle.basePrice;
-        const distance = distanceKm * vehicle.pricePerKm;
-        const helper = requiresHelper ? 2000 : 0;
-        setEstimatedPrice(base + distance + helper);
-      }
+    if (selectedVehicleId && selectedVehicleId > 0) {
+      setIsCalculating(true);
+      const distanceKm = form.getValues("distanceKm") || 10;
+      const scheduledDate = form.getValues("scheduledDate");
+      calculatePriceMutation.mutate({
+        vehicleTypeId: selectedVehicleId,
+        distanceKm,
+        requiresHelper: requiresHelper || false,
+        scheduledDate: scheduledDate || undefined,
+      });
     }
-  }, [selectedVehicleId, requiresHelper, vehicleTypes]);
+  }, [selectedVehicleId, requiresHelper]);
 
   const onSubmit = (data: BookingForm) => {
     const finalIsImmediate = !data.scheduledDate || data.scheduledDate === "";
@@ -200,7 +221,7 @@ export default function BookMove() {
                               <Icon className={`w-8 h-8 ${isSelected ? 'text-primary' : 'text-muted-foreground'}`} />
                               <span className="font-semibold text-sm text-center">{vt.name}</span>
                               <span className="text-xs text-muted-foreground">{vt.maxWeight}kg max</span>
-                              <span className="text-sm font-bold text-primary">${(vt.basePrice / 100).toFixed(0)}+</span>
+                              <span className="text-sm font-bold text-primary">{formatCurrency(vt.basePrice)}+</span>
                             </div>
                           );
                         })}
@@ -394,7 +415,7 @@ export default function BookMove() {
                             />
                           </FormControl>
                           <div>
-                            <FormLabel className="!mt-0 cursor-pointer">I need a helper (+$20)</FormLabel>
+                            <FormLabel className="!mt-0 cursor-pointer">I need a helper</FormLabel>
                             <p className="text-sm text-muted-foreground">Extra person to help with loading/unloading</p>
                           </div>
                         </FormItem>
@@ -407,8 +428,11 @@ export default function BookMove() {
                   <div className="space-y-6 animate-in fade-in duration-300">
                     <div className="bg-primary/10 p-6 rounded-2xl border border-primary/20">
                       <div className="flex items-center gap-3 text-3xl font-bold text-primary mb-1">
-                        <DollarSign className="w-8 h-8" />
-                        ${(estimatedPrice / 100).toFixed(2)}
+                        {isCalculating ? (
+                          <Loader2 className="w-6 h-6 animate-spin" />
+                        ) : (
+                          formatCurrency(estimatedPrice, priceCurrency)
+                        )}
                       </div>
                       <p className="text-muted-foreground">Estimated Total</p>
                     </div>
@@ -438,7 +462,7 @@ export default function BookMove() {
 
                     {requiresHelper && (
                       <div className="p-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg text-amber-800 dark:text-amber-200 text-sm">
-                        Helper included (+$20)
+                        Helper included in price
                       </div>
                     )}
                   </div>

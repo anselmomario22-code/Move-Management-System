@@ -150,16 +150,18 @@ export const api = {
       input: z.object({
         vehicleTypeId: z.number(),
         distanceKm: z.number().optional(),
+        durationMin: z.number().optional(),
         requiresHelper: z.boolean().optional(),
+        floorsCount: z.number().optional(),
+        extraStopsCount: z.number().optional(),
+        waitingMinutes: z.number().optional(),
+        scheduledDate: z.string().optional(),
       }),
       responses: {
         200: z.object({ 
           price: z.number(),
-          breakdown: z.object({
-            base: z.number(),
-            distance: z.number(),
-            helper: z.number(),
-          })
+          breakdown: z.any(),
+          currency: z.string(),
         }),
       },
     },
