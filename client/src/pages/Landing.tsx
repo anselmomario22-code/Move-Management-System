@@ -3,7 +3,7 @@ import { useProfile } from "@/hooks/use-profiles";
 import { useVehicleTypes } from "@/hooks/use-vehicle-types";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Truck, ShieldCheck, Clock, DollarSign, ArrowRight, Bike, Car, Package, Zap, Users, MapPin, Loader2, Globe, ChevronDown } from "lucide-react";
+import { Truck, ShieldCheck, Clock, DollarSign, ArrowRight, Bike, Car, Package, Zap, MapPin, Loader2, Globe, ChevronDown, BoxIcon, Home, ClipboardList, CheckCircle2, Send } from "lucide-react";
 import { useLocation } from "wouter";
 import Onboarding from "./Onboarding";
 import maavLogo from "@assets/05-maav-logo-site-01_1770369362820.png";
@@ -27,7 +27,22 @@ export default function Landing() {
   const [, setLocation] = useLocation();
   const { t, locale, setLocale, availableLocales } = useTranslation();
 
-  
+  const handleShipNow = () => {
+    if (user && profile) {
+      setLocation("/book");
+    } else {
+      window.location.href = "/api/login";
+    }
+  };
+
+  const handleBecomeDriver = () => {
+    if (user && profile) {
+      setLocation("/driver");
+    } else {
+      window.location.href = "/api/login";
+    }
+  };
+
   if (isLoading || profileLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -117,12 +132,12 @@ export default function Landing() {
                 {t("landing.tagline")}
               </div>
               
-              <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-foreground leading-[1.1]">
+              <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-foreground leading-[1.1]" data-testid="text-hero-title">
                 {t("landing.hero")}<br />
                 <span className="text-primary">{t("landing.heroHighlight")}</span>
               </h1>
               
-              <p className="text-lg text-muted-foreground leading-relaxed max-w-lg">
+              <p className="text-lg text-muted-foreground leading-relaxed max-w-lg" data-testid="text-hero-subtitle">
                 {t("landing.heroSubtitle")}
               </p>
               
@@ -130,13 +145,7 @@ export default function Landing() {
                 <Button 
                   size="lg" 
                   className="text-base rounded-xl"
-                  onClick={() => {
-                    if (user && profile) {
-                      setLocation("/book");
-                    } else {
-                      window.location.href = "/api/login";
-                    }
-                  }}
+                  onClick={handleShipNow}
                   disabled={isLoading}
                   data-testid="button-ship-now"
                 >
@@ -147,13 +156,7 @@ export default function Landing() {
                   size="lg" 
                   variant="outline" 
                   className="text-base rounded-xl"
-                  onClick={() => {
-                    if (user && profile) {
-                      setLocation("/driver");
-                    } else {
-                      window.location.href = "/api/login";
-                    }
-                  }}
+                  onClick={handleBecomeDriver}
                   data-testid="button-become-driver"
                 >
                   <Truck className="mr-2 w-5 h-5" />
@@ -180,7 +183,7 @@ export default function Landing() {
             <div className="relative hidden lg:block">
               <div className="absolute inset-0 bg-gradient-to-tr from-primary/20 to-accent/20 rounded-full blur-3xl -z-10 opacity-60" />
               
-              <Card className="p-8 bg-white/80 backdrop-blur-sm">
+              <Card className="p-8 bg-white/80 dark:bg-card/80 backdrop-blur-sm">
                 <div className="grid grid-cols-2 gap-6">
                   <div className="text-center p-4 bg-primary/5 rounded-2xl">
                     <div className="text-3xl font-bold text-primary">10s</div>
@@ -205,7 +208,39 @@ export default function Landing() {
         </main>
       </div>
 
-      <section className="py-16 bg-muted/30">
+      <section className="py-16 bg-muted/30" data-testid="section-services">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-10">
+            <h2 className="text-3xl font-display font-bold mb-3" data-testid="text-services-title">{t("landing.servicesTitle")}</h2>
+            <p className="text-muted-foreground max-w-2xl mx-auto">
+              {t("landing.servicesDesc")}
+            </p>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-6 mb-12">
+            {[
+              { icon: Truck, title: t("landing.serviceCargo"), desc: t("landing.serviceCargoDesc"), testId: "card-service-cargo" },
+              { icon: Package, title: t("landing.servicePackages"), desc: t("landing.servicePackagesDesc"), testId: "card-service-packages" },
+              { icon: Home, title: t("landing.serviceMovers"), desc: t("landing.serviceMoversDesc"), testId: "card-service-movers" },
+            ].map((service) => (
+              <Card 
+                key={service.testId}
+                className="p-6 cursor-pointer hover:shadow-lg transition-shadow"
+                onClick={handleShipNow}
+                data-testid={service.testId}
+              >
+                <div className="w-14 h-14 mb-4 bg-primary/10 rounded-2xl flex items-center justify-center">
+                  <service.icon className="w-7 h-7 text-primary" />
+                </div>
+                <h3 className="font-bold text-lg mb-2">{service.title}</h3>
+                <p className="text-sm text-muted-foreground leading-relaxed">{service.desc}</p>
+              </Card>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      <section className="py-16">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-10">
             <h2 className="text-3xl font-display font-bold mb-3">{t("landing.vehicleRange")}</h2>
@@ -220,13 +255,7 @@ export default function Landing() {
               return (
                 <div 
                   key={vt.id}
-                  onClick={() => {
-                    if (user && profile) {
-                      setLocation(`/book?vehicle=${vt.id}`);
-                    } else {
-                      window.location.href = "/api/login";
-                    }
-                  }}
+                  onClick={handleShipNow}
                   className="bg-background p-4 rounded-2xl border border-border/50 text-center hover:shadow-lg hover:border-primary/30 transition-all cursor-pointer group"
                   data-testid={`vehicle-card-${vt.type}`}
                 >
@@ -238,6 +267,38 @@ export default function Landing() {
                 </div>
               );
             })}
+          </div>
+        </div>
+      </section>
+
+      <section className="py-16 bg-muted/30" data-testid="section-how-it-works">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-12">
+            <h2 className="text-3xl font-display font-bold mb-3" data-testid="text-how-it-works">{t("landing.howItWorks")}</h2>
+            <p className="text-muted-foreground max-w-2xl mx-auto">
+              {t("landing.howItWorksDesc")}
+            </p>
+          </div>
+
+          <div className="grid md:grid-cols-3 gap-8">
+            {[
+              { step: "1", icon: ClipboardList, title: t("landing.step1Title"), desc: t("landing.step1Desc") },
+              { step: "2", icon: Send, title: t("landing.step2Title"), desc: t("landing.step2Desc") },
+              { step: "3", icon: CheckCircle2, title: t("landing.step3Title"), desc: t("landing.step3Desc") },
+            ].map((item) => (
+              <div key={item.step} className="text-center" data-testid={`step-${item.step}`}>
+                <div className="relative w-16 h-16 mx-auto mb-4">
+                  <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center">
+                    <item.icon className="w-7 h-7 text-primary" />
+                  </div>
+                  <div className="absolute -top-1 -right-1 w-7 h-7 bg-primary text-primary-foreground rounded-full flex items-center justify-center text-sm font-bold">
+                    {item.step}
+                  </div>
+                </div>
+                <h3 className="font-bold text-lg mb-2">{item.title}</h3>
+                <p className="text-sm text-muted-foreground leading-relaxed max-w-xs mx-auto">{item.desc}</p>
+              </div>
+            ))}
           </div>
         </div>
       </section>
@@ -270,10 +331,10 @@ export default function Landing() {
         </div>
       </section>
 
-      <section className="py-16 bg-primary">
+      <section className="py-16 bg-primary" data-testid="section-cta">
         <div className="max-w-4xl mx-auto px-4 text-center">
-          <h2 className="text-3xl font-display font-bold text-white mb-4">
-            {t("landing.readyToMove")}
+          <h2 className="text-3xl font-display font-bold text-white mb-4" data-testid="text-cta-title">
+            {t("landing.readyToShip")}
           </h2>
           <p className="text-primary-foreground/80 mb-8 text-lg">
             {t("landing.joinThousands")}
@@ -283,13 +344,7 @@ export default function Landing() {
               size="lg" 
               variant="secondary"
               className="text-base rounded-xl"
-              onClick={() => {
-                if (user && profile) {
-                  setLocation("/book");
-                } else {
-                  window.location.href = "/api/login";
-                }
-              }}
+              onClick={handleShipNow}
               data-testid="button-start-shipping"
             >
               {t("landing.startShipping")}
@@ -298,13 +353,7 @@ export default function Landing() {
               size="lg" 
               variant="outline"
               className="text-base rounded-xl bg-white/10 backdrop-blur-sm border-white/40 text-white"
-              onClick={() => {
-                if (user && profile) {
-                  setLocation("/driver");
-                } else {
-                  window.location.href = "/api/login";
-                }
-              }}
+              onClick={handleBecomeDriver}
               data-testid="button-drive-earn"
             >
               {t("landing.driveAndEarn")}

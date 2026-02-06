@@ -1,8 +1,8 @@
-# MAAV - Moving Services Platform
+# MAAV - Logistics & Cargo Platform
 
 ## Overview
 
-MAAV is a full-stack moving/logistics marketplace that connects customers who need to move items with drivers who have vehicles. The platform supports 7 vehicle types (motorcycle, sedan, minivan, panel van, light/medium/heavy trucks), real-time job posting and acceptance, role-based dashboards for customers, drivers, and admins, an advanced pricing engine, multi-language support (EN + PT-BR), and an admin dashboard with KPIs.
+MAAV is a full-stack logistics and cargo marketplace focused on freight, packages, and moving services in Brazil. The platform connects businesses and individuals who need to ship cargo, deliver packages, or relocate with verified drivers who have vehicles. It supports 7 vehicle types (motorcycle, sedan, minivan, panel van, light/medium/heavy trucks), real-time job posting and acceptance, role-based dashboards for customers, drivers, and admins, an advanced pricing engine, multi-language support (EN + PT-BR + AR with RTL), and an admin dashboard with KPIs. The primary focus is logistics and cargo operations, with moving/relocation as one of the available service categories.
 
 The application follows a monorepo structure with a React frontend, Express backend, and PostgreSQL database using Drizzle ORM. Authentication is handled through Replit's OpenID Connect integration.
 
