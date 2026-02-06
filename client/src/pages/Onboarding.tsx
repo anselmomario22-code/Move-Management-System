@@ -12,6 +12,7 @@ import { useLocation } from "wouter";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { User, Truck } from "lucide-react";
 import { tVehicleName } from "@/lib/i18n";
+import { useToast } from "@/hooks/use-toast";
 
 const onboardingSchema = z.object({
   role: z.enum(["customer", "driver"]),
@@ -27,6 +28,7 @@ export default function Onboarding() {
   const [, setLocation] = useLocation();
   const createProfile = useCreateProfile();
   const { data: vehicleTypes, isLoading: loadingVehicles } = useVehicleTypes();
+  const { toast } = useToast();
 
   const form = useForm<OnboardingForm>({
     resolver: zodResolver(onboardingSchema),
@@ -42,10 +44,31 @@ export default function Onboarding() {
   const role = form.watch("role");
 
   const onSubmit = (data: OnboardingForm) => {
-    createProfile.mutate(data as any, {
+    const submitData: Record<string, any> = {
+      role: data.role,
+      phone: data.phone,
+    };
+    if (data.bio) submitData.bio = data.bio;
+    if (data.role === "driver") {
+      if (data.vehicleTypeId) submitData.vehicleTypeId = data.vehicleTypeId;
+      if (data.licensePlate) submitData.licensePlate = data.licensePlate;
+    }
+
+    createProfile.mutate(submitData as any, {
       onSuccess: () => {
+        toast({
+          title: "Profile created!",
+          description: "Welcome to MAAV.",
+        });
         if (data.role === "customer") setLocation("/dashboard");
-        else setLocation("/driver-dashboard");
+        else setLocation("/driver");
+      },
+      onError: (error: any) => {
+        toast({
+          title: "Could not create profile",
+          description: error?.message || "Something went wrong. Please try again.",
+          variant: "destructive",
+        });
       },
     });
   };

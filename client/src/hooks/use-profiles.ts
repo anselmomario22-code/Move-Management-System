@@ -19,15 +19,17 @@ export function useCreateProfile() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (data: InsertProfile) => {
-      const validated = api.profiles.create.input.parse(data);
       const res = await fetch(api.profiles.create.path, {
         method: api.profiles.create.method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(validated),
+        body: JSON.stringify(data),
         credentials: "include",
       });
-      if (!res.ok) throw new Error("Failed to create profile");
-      return api.profiles.create.responses[201].parse(await res.json());
+      if (!res.ok) {
+        const body = await res.json().catch(() => null);
+        throw new Error(body?.message || "Failed to create profile");
+      }
+      return res.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [api.profiles.me.path] });
