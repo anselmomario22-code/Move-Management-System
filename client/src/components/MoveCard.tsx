@@ -135,8 +135,8 @@ export function MoveCard({ move, isDriverView, onAction, actionLabel, actionVari
           </div>
 
           <div className="flex items-start gap-2.5">
-            <div className="mt-0.5 w-5 h-5 rounded-full bg-orange-100 border border-orange-200 flex items-center justify-center shrink-0">
-              <div className="w-1.5 h-1.5 rounded-full bg-orange-500" />
+            <div className="mt-0.5 w-5 h-5 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center shrink-0">
+              <div className="w-1.5 h-1.5 rounded-full bg-primary" />
             </div>
             <div className="min-w-0 flex-1">
               <div className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider">Dropoff</div>
@@ -155,7 +155,7 @@ export function MoveCard({ move, isDriverView, onAction, actionLabel, actionVari
                 }}
                 data-testid={`button-navigate-dropoff-${move.id}`}
               >
-                <ExternalLink className="w-4 h-4 text-orange-600" />
+                <ExternalLink className="w-4 h-4 text-primary" />
               </Button>
             )}
           </div>

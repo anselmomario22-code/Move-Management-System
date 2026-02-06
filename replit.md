@@ -10,6 +10,13 @@ The application follows a monorepo structure with a React frontend, Express back
 
 Preferred communication style: Simple, everyday language.
 
+### Brand Identity
+- **Logo**: MAAV Logistics logo at `attached_assets/05-maav-logo-site-01_1770369362820.png`
+- **Primary Color**: Teal/Cyan (HSL: 174 55% 45%) - used for buttons, links, accents
+- **Dark Gray/Charcoal**: Used in logo text for "MAAV"
+- **Tagline**: "Part of Your Business"
+- **Previous theme**: Orange (#FF6B35) - replaced with teal in Feb 2026
+
 ## System Architecture
 
 ### Frontend Architecture

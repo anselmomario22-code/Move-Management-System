@@ -3,7 +3,8 @@ import { useAuth } from "@/hooks/use-auth";
 import { useProfile } from "@/hooks/use-profiles";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { LayoutDashboard, Truck, LogOut, PlusCircle, Box, ArrowLeftRight, UserPlus, FileText, Wallet, Briefcase, Shield, DollarSign, Globe, Package, Languages } from "lucide-react";
+import { LayoutDashboard, Truck, LogOut, PlusCircle, ArrowLeftRight, UserPlus, FileText, Wallet, Briefcase, Shield, DollarSign, Globe, Package, Languages } from "lucide-react";
+import maavLogo from "@assets/05-maav-logo-site-01_1770369362820.png";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
@@ -62,15 +63,15 @@ export function Navigation() {
             <div className="flex items-center gap-8">
               <Link 
                 href="/" 
-                className="flex items-center gap-2 cursor-pointer hover:opacity-80 transition-opacity"
+                className="flex items-center cursor-pointer hover:opacity-80 transition-opacity"
                 data-testid="link-home-logo"
               >
-                <div className="bg-primary text-primary-foreground p-1.5 rounded-lg">
-                  <Box className="w-6 h-6" />
-                </div>
-                <span className="font-display font-bold text-xl tracking-tight text-foreground">
-                  MAAV
-                </span>
+                <img 
+                  src={maavLogo} 
+                  alt="MAAV Logistics" 
+                  className="h-9 w-auto object-contain"
+                  data-testid="img-maav-logo"
+                />
               </Link>
 
               <div className="hidden md:flex items-center space-x-1">

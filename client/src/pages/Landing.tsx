@@ -6,6 +6,7 @@ import { Card } from "@/components/ui/card";
 import { Truck, ShieldCheck, Clock, DollarSign, ArrowRight, Bike, Car, Package, Zap, Users, MapPin, Loader2 } from "lucide-react";
 import { useLocation } from "wouter";
 import Onboarding from "./Onboarding";
+import maavLogo from "@assets/05-maav-logo-site-01_1770369362820.png";
 
 const vehicleIcons: Record<string, any> = {
   motorcycle: Bike,
@@ -41,11 +42,13 @@ export default function Landing() {
       {/* Hero Section */}
       <div className="relative overflow-hidden bg-gradient-to-br from-primary/5 via-background to-accent/30">
         <header className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
-          <div className="flex items-center gap-2">
-            <div className="bg-primary text-white p-2 rounded-xl shadow-lg shadow-primary/30">
-              <Package className="w-6 h-6" />
-            </div>
-            <span className="font-display font-bold text-2xl tracking-tight">MAAV</span>
+          <div className="flex items-center">
+            <img 
+              src={maavLogo} 
+              alt="MAAV Logistics" 
+              className="h-10 sm:h-12 w-auto object-contain"
+              data-testid="img-landing-logo"
+            />
           </div>
           <div className="flex items-center gap-3">
             {user && profile ? (
@@ -83,22 +86,22 @@ export default function Landing() {
             <div className="space-y-6">
               <div className="inline-flex items-center gap-2 bg-primary/10 text-primary px-4 py-2 rounded-full text-sm font-semibold">
                 <Zap className="w-4 h-4" />
-                Fast & Reliable Moving Service
+                Part of Your Business
               </div>
               
               <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-foreground leading-[1.1]">
-                Move Anything,<br />
-                <span className="text-primary">Anywhere.</span>
+                Logistics<br />
+                <span className="text-primary">Made Simple.</span>
               </h1>
               
               <p className="text-lg text-muted-foreground leading-relaxed max-w-lg">
-                From small packages to full home relocations. Get matched with a driver in seconds and save 15-30% on every move.
+                From small packages to full home relocations. Get matched with a verified driver in seconds and move with confidence.
               </p>
               
               <div className="flex flex-col sm:flex-row gap-3 pt-2">
                 <Button 
                   size="lg" 
-                  className="h-14 px-8 text-lg rounded-xl shadow-xl shadow-primary/25 hover:shadow-2xl hover:shadow-primary/30 transition-all duration-300"
+                  className="text-base rounded-xl"
                   onClick={() => {
                     if (user && profile) {
                       setLocation("/book");
@@ -115,7 +118,7 @@ export default function Landing() {
                 <Button 
                   size="lg" 
                   variant="outline" 
-                  className="h-14 px-8 text-lg rounded-xl"
+                  className="text-base rounded-xl"
                   onClick={() => {
                     if (user && profile) {
                       setLocation("/driver");
@@ -256,7 +259,7 @@ export default function Landing() {
             <Button 
               size="lg" 
               variant="secondary"
-              className="h-14 px-8 text-lg rounded-xl"
+              className="text-base rounded-xl"
               onClick={() => {
                 if (user && profile) {
                   setLocation("/book");
@@ -271,7 +274,7 @@ export default function Landing() {
             <Button 
               size="lg" 
               variant="outline"
-              className="h-14 px-8 text-lg rounded-xl bg-transparent border-white text-white hover:bg-white/10"
+              className="text-base rounded-xl bg-white/10 backdrop-blur-sm border-white/40 text-white"
               onClick={() => {
                 if (user && profile) {
                   setLocation("/driver");
@@ -290,12 +293,13 @@ export default function Landing() {
       {/* Footer */}
       <footer className="py-8 border-t">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center gap-4">
-          <div className="flex items-center gap-2">
-            <Package className="w-5 h-5 text-primary" />
-            <span className="font-display font-bold">MAAV</span>
-          </div>
+          <img 
+            src={maavLogo} 
+            alt="MAAV Logistics" 
+            className="h-8 w-auto object-contain opacity-70"
+          />
           <p className="text-sm text-muted-foreground">
-            2025 MAAV. Fast, reliable cargo delivery.
+            2025 MAAV Logistics. Part of your business.
           </p>
         </div>
       </footer>
