@@ -96,12 +96,13 @@ export default function Landing() {
             </DropdownMenu>
             <Link href="/admin/setup">
               <Button
-                variant="ghost"
-                size="icon"
+                variant="outline"
+                size="sm"
                 data-testid="button-admin-setup"
-                title="Admin"
+                className="gap-1.5 font-medium border-primary/30 text-primary"
               >
                 <Shield className="w-4 h-4" />
+                <span className="hidden sm:inline">Admin</span>
               </Button>
             </Link>
             {user && profile ? (
