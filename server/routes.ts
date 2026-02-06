@@ -143,6 +143,56 @@ export async function registerRoutes(
     res.json({ url });
   });
 
+  app.post('/api/ocr/extract', isAuthenticated, upload.single('file'), async (req: any, res) => {
+    if (!req.file) {
+      return res.status(400).json({ message: "No file uploaded" });
+    }
+    try {
+      const Tesseract = await import('tesseract.js');
+      const { data: { text } } = await Tesseract.recognize(req.file.path, 'eng+por');
+      
+      const extracted: Record<string, string> = {};
+      
+      const licensePatterns = [
+        /(?:license|licen[çc]a|CNH|registro|habili?ta[çc][ãa]o)\s*[#:N°nº]?\s*([A-Z0-9]{5,15})/i,
+        /\b(\d{9,11})\b/,
+        /N[°º]?\s*(?:Registro|Reg\.?)\s*[:\s]*([A-Z0-9]+)/i,
+      ];
+      
+      const platePatterns = [
+        /\b([A-Z]{3}[-\s]?\d[A-Z0-9]\d{2})\b/i,
+        /\b([A-Z]{3}[-\s]?\d{4})\b/i,
+        /(?:placa|plate)\s*[:\s]*([A-Z0-9]{7})/i,
+      ];
+      
+      const namePatterns = [
+        /(?:nome|name|titular|driver|motorista)\s*[:\s]*([A-ZÀ-Ú][a-zà-ú]+(?:\s+[A-ZÀ-Ú][a-zà-ú]+){1,5})/i,
+        /^([A-ZÀ-Ú][A-ZÀ-Ú\s]{5,40})$/m,
+      ];
+      
+      for (const pattern of licensePatterns) {
+        const match = text.match(pattern);
+        if (match) { extracted.licenseNumber = match[1].trim(); break; }
+      }
+      
+      for (const pattern of platePatterns) {
+        const match = text.match(pattern);
+        if (match) { extracted.plateNumber = match[1].replace(/\s/g, '').trim(); break; }
+      }
+      
+      for (const pattern of namePatterns) {
+        const match = text.match(pattern);
+        if (match) { extracted.driverName = match[1].trim(); break; }
+      }
+      
+      const fileUrl = `/uploads/${req.file.filename}`;
+      res.json({ extracted, rawText: text, fileUrl });
+    } catch (err) {
+      console.error('OCR error:', err);
+      res.status(500).json({ message: "Failed to process document" });
+    }
+  });
+
   // === Vehicle Types ===
   app.get(api.vehicleTypes.list.path, async (req, res) => {
     const types = await storage.getVehicleTypes();
