@@ -1,13 +1,15 @@
+import { useState } from "react";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { format, differenceInMinutes } from "date-fns";
-import { MapPin, Calendar, Package, ArrowRight, Truck, Clock, User, Navigation, X, ExternalLink } from "lucide-react";
+import { MapPin, Calendar, Package, ArrowRight, Truck, Clock, User, Navigation, X, ExternalLink, CreditCard, CheckCircle2 } from "lucide-react";
 import { useLocation } from "wouter";
 import type { MoveWithDetails } from "@shared/schema";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { PaymentDialog } from "./PaymentDialog";
 
 interface MoveCardProps {
   move: MoveWithDetails;
@@ -37,6 +39,7 @@ const statusLabels: Record<string, string> = {
 export function MoveCard({ move, isDriverView, onAction, actionLabel, actionVariant = "default", showTrack = false }: MoveCardProps) {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
+  const [paymentOpen, setPaymentOpen] = useState(false);
   const displayDate = move.scheduledDate || move.createdAt;
   const customerName = move.customer?.user 
     ? `${move.customer.user.firstName || ''} ${move.customer.user.lastName || ''}`.trim() || 'Customer'
@@ -44,6 +47,9 @@ export function MoveCard({ move, isDriverView, onAction, actionLabel, actionVari
 
   const canCancel = move.status === 'pending' && move.createdAt && 
     differenceInMinutes(new Date(), new Date(move.createdAt)) < 5;
+
+  const isPaid = move.paymentStatus === 'completed';
+  const showPayment = !isDriverView && move.status !== 'cancelled';
 
   const cancelMutation = useMutation({
     mutationFn: () => apiRequest("POST", `/api/moves/${move.id}/cancel`),
@@ -64,9 +70,20 @@ export function MoveCard({ move, isDriverView, onAction, actionLabel, actionVari
     <Card className="group overflow-hidden border-border/60 shadow-sm hover:shadow-md transition-all duration-300" data-testid={`move-card-${move.id}`}>
       <CardHeader className="p-4 sm:p-5 bg-muted/20 border-b border-border/50 flex flex-row justify-between items-start space-y-0 gap-2">
         <div className="space-y-1.5">
-          <Badge variant="outline" className={`${statusColors[move.status] || statusColors.pending} capitalize font-semibold text-xs`}>
-            {statusLabels[move.status] || move.status}
-          </Badge>
+          <div className="flex items-center gap-1.5 flex-wrap">
+            <Badge variant="outline" className={`${statusColors[move.status] || statusColors.pending} capitalize font-semibold text-xs`}>
+              {statusLabels[move.status] || move.status}
+            </Badge>
+            {!isDriverView && move.status !== 'cancelled' && (
+              <Badge
+                variant={isPaid ? "default" : "secondary"}
+                className="text-[10px]"
+                data-testid={`badge-payment-${move.id}`}
+              >
+                {isPaid ? "Paid" : "Unpaid"}
+              </Badge>
+            )}
+          </div>
           {displayDate && (
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-2">
               <Clock className="w-3.5 h-3.5" />
@@ -163,7 +180,7 @@ export function MoveCard({ move, isDriverView, onAction, actionLabel, actionVari
         </div>
       </CardContent>
 
-      {(onAction && actionLabel) || showTrack || canCancel ? (
+      {(onAction && actionLabel) || showTrack || canCancel || showPayment ? (
         <CardFooter className="p-4 sm:p-5 bg-muted/10 border-t border-border/50 gap-2 flex-wrap">
           {showTrack && (move.status === 'accepted' || move.status === 'in_progress') && (
             <Button 
@@ -174,6 +191,26 @@ export function MoveCard({ move, isDriverView, onAction, actionLabel, actionVari
             >
               <Navigation className="w-4 h-4 mr-2" />
               Track
+            </Button>
+          )}
+          {showPayment && (
+            <Button
+              className="flex-1 font-semibold"
+              variant={isPaid ? "outline" : "default"}
+              onClick={() => setPaymentOpen(true)}
+              data-testid={`button-pay-${move.id}`}
+            >
+              {isPaid ? (
+                <>
+                  <CheckCircle2 className="w-4 h-4 mr-2 text-green-500" />
+                  Paid
+                </>
+              ) : (
+                <>
+                  <CreditCard className="w-4 h-4 mr-2" />
+                  Pay Now
+                </>
+              )}
             </Button>
           )}
           {canCancel && !isDriverView && (
@@ -201,6 +238,8 @@ export function MoveCard({ move, isDriverView, onAction, actionLabel, actionVari
           )}
         </CardFooter>
       ) : null}
+
+      <PaymentDialog move={move} open={paymentOpen} onOpenChange={setPaymentOpen} />
     </Card>
   );
 }

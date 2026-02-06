@@ -217,6 +217,45 @@ export const api = {
     },
   },
 
+  payments: {
+    create: {
+      method: 'POST' as const,
+      path: '/api/moves/:id/pay',
+      input: z.object({
+        method: z.enum(['pix', 'card', 'cash']),
+      }),
+      responses: {
+        200: z.object({
+          payment: z.any(),
+          pixCode: z.string().optional(),
+          clientSecret: z.string().optional(),
+        }),
+        400: errorSchemas.validation,
+        404: errorSchemas.notFound,
+      },
+    },
+    status: {
+      method: 'GET' as const,
+      path: '/api/moves/:id/payment',
+      responses: {
+        200: z.object({
+          payments: z.array(z.any()),
+          paymentStatus: z.string(),
+        }),
+        404: errorSchemas.notFound,
+      },
+    },
+    confirm: {
+      method: 'POST' as const,
+      path: '/api/payments/:id/confirm',
+      responses: {
+        200: z.object({ payment: z.any() }),
+        400: errorSchemas.validation,
+        404: errorSchemas.notFound,
+      },
+    },
+  },
+
   stats: {
     dashboard: {
       method: 'GET' as const,

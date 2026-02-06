@@ -7,7 +7,8 @@ import { calculatePrice } from "./pricing";
 import { api } from "@shared/routes";
 import { z } from "zod";
 import { db } from "./db";
-import { vehicleTypes } from "@shared/schema";
+import { vehicleTypes, payments as paymentsTable } from "@shared/schema";
+import { eq } from "drizzle-orm";
 import multer from "multer";
 import path from "path";
 import { randomUUID } from "crypto";
@@ -947,6 +948,131 @@ export async function registerRoutes(
     const limit = req.query.limit ? parseInt(req.query.limit as string) : 100;
     const logs = await storage.getAuditLogs(limit);
     res.json(logs);
+  });
+
+  // ─── Payment Routes ───
+
+  app.post(api.payments.create.path, isAuthenticated, async (req: any, res) => {
+    try {
+      const moveId = parseInt(req.params.id);
+      const { method } = api.payments.create.input.parse(req.body);
+      const userId = req.user.claims.sub;
+      
+      const move = await storage.getMove(moveId);
+      if (!move) return res.status(404).json({ message: "Move not found" });
+      
+      const profile = await storage.getProfile(userId);
+      if (!profile || move.customerId !== profile.id) {
+        return res.status(403).json({ message: "Not authorized" });
+      }
+      
+      if (move.paymentStatus === 'completed') {
+        return res.status(400).json({ message: "This move has already been paid" });
+      }
+
+      const existingPayments = await storage.getPaymentsByMove(moveId);
+      const pendingPayment = existingPayments.find(p => p.status === 'pending' || p.status === 'processing');
+      if (pendingPayment) {
+        await storage.updatePayment(pendingPayment.id, { status: 'failed' });
+      }
+
+      const payment = await storage.createPayment({
+        moveId,
+        provider: method === 'cash' ? 'manual' : 'demo',
+        status: method === 'cash' ? 'completed' : 'processing',
+        method,
+        amount: move.price,
+        currency: move.currency || 'BRL',
+        metadata: { demo: true, initiatedBy: userId } as Record<string, any>,
+      });
+
+      if (method === 'cash') {
+        await storage.updateMove(moveId, { paymentStatus: 'completed', paymentMethod: method });
+        return res.json({ payment });
+      }
+
+      if (method === 'pix') {
+        const pixCode = `00020126580014BR.GOV.BCB.PIX0136demo-${payment.id}-${Date.now()}520400005303986540${(move.price / 100).toFixed(2)}5802BR6009SAO PAULO`;
+        await storage.updatePayment(payment.id, { 
+          providerReference: `pix-demo-${payment.id}`,
+          metadata: { ...payment.metadata, pixCode } as any
+        });
+        return res.json({ payment, pixCode });
+      }
+
+      if (method === 'card') {
+        await storage.updatePayment(payment.id, {
+          providerReference: `card-demo-${payment.id}`,
+        });
+        return res.json({ payment, clientSecret: `demo_secret_${payment.id}` });
+      }
+
+      res.json({ payment });
+    } catch (err: any) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      console.error("Payment creation error:", err);
+      res.status(500).json({ message: "Payment processing failed" });
+    }
+  });
+
+  app.get(api.payments.status.path, isAuthenticated, async (req: any, res) => {
+    const moveId = parseInt(req.params.id);
+    const userId = req.user.claims.sub;
+    const move = await storage.getMove(moveId);
+    if (!move) return res.status(404).json({ message: "Move not found" });
+    
+    const profile = await storage.getProfile(userId);
+    if (!profile) return res.status(403).json({ message: "Not authorized" });
+    
+    const isOwner = move.customerId === profile.id || move.driverId === profile.id;
+    const isAdminUser = profile.role === 'admin';
+    if (!isOwner && !isAdminUser) {
+      return res.status(403).json({ message: "Not authorized to view this payment" });
+    }
+    
+    const movePayments = await storage.getPaymentsByMove(moveId);
+    res.json({
+      payments: movePayments,
+      paymentStatus: move.paymentStatus || 'pending',
+    });
+  });
+
+  app.post(api.payments.confirm.path, isAuthenticated, async (req: any, res) => {
+    try {
+      const paymentId = parseInt(req.params.id);
+      const userId = req.user.claims.sub;
+      
+      const [payment] = await db.select().from(paymentsTable).where(eq(paymentsTable.id, paymentId));
+      if (!payment) return res.status(404).json({ message: "Payment not found" });
+      
+      const profile = await storage.getProfile(userId);
+      if (!profile) return res.status(403).json({ message: "Not authorized" });
+      
+      const move = await storage.getMove(payment.moveId);
+      if (!move) return res.status(404).json({ message: "Move not found" });
+      
+      const isOwner = move.customerId === profile.id;
+      const isAdminUser = profile.role === 'admin';
+      if (!isOwner && !isAdminUser) {
+        return res.status(403).json({ message: "Not authorized to confirm this payment" });
+      }
+      
+      if (payment.status === 'completed') return res.status(400).json({ message: "Payment already confirmed" });
+      if (payment.status !== 'processing') return res.status(400).json({ message: "Payment cannot be confirmed" });
+
+      const updated = await storage.updatePayment(paymentId, { status: 'completed' });
+      await storage.updateMove(payment.moveId, { 
+        paymentStatus: 'completed', 
+        paymentMethod: payment.method 
+      });
+
+      res.json({ payment: updated });
+    } catch (err) {
+      console.error("Payment confirmation error:", err);
+      res.status(500).json({ message: "Failed to confirm payment" });
+    }
   });
 
   return httpServer;
