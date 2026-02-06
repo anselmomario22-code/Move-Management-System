@@ -17,6 +17,7 @@ export const shipmentStatusEnum = pgEnum("shipment_status", [
 
 export const paymentStatusEnum = pgEnum("payment_status", ["pending", "processing", "completed", "failed", "refunded"]);
 export const paymentMethodEnum = pgEnum("payment_method", ["pix", "card", "cash"]);
+export const invitationStatusEnum = pgEnum("invitation_status", ["pending", "accepted", "revoked"]);
 
 export const countries = pgTable("countries", {
   id: serial("id").primaryKey(),
@@ -83,6 +84,15 @@ export const auditLogs = pgTable("audit_logs", {
   entityType: text("entity_type").notNull(),
   entityId: text("entity_id"),
   details: jsonb("details").$type<Record<string, any>>(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+export const invitations = pgTable("invitations", {
+  id: serial("id").primaryKey(),
+  email: text("email").notNull(),
+  role: roleEnum("role").default("customer").notNull(),
+  status: invitationStatusEnum("status").default("pending").notNull(),
+  invitedByUserId: varchar("invited_by_user_id").references(() => users.id),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -261,6 +271,7 @@ export const insertCitySchema = createInsertSchema(cities).omit({ id: true, crea
 export const insertPricingRuleSchema = createInsertSchema(pricingRules).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertPaymentSchema = createInsertSchema(payments).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertAuditLogSchema = createInsertSchema(auditLogs).omit({ id: true, createdAt: true });
+export const insertInvitationSchema = createInsertSchema(invitations).omit({ id: true, createdAt: true });
 
 export type VehicleType = typeof vehicleTypes.$inferSelect;
 export type InsertVehicleType = z.infer<typeof insertVehicleTypeSchema>;
@@ -280,6 +291,8 @@ export type Payment = typeof payments.$inferSelect;
 export type InsertPayment = z.infer<typeof insertPaymentSchema>;
 export type AuditLog = typeof auditLogs.$inferSelect;
 export type InsertAuditLog = z.infer<typeof insertAuditLogSchema>;
+export type Invitation = typeof invitations.$inferSelect;
+export type InsertInvitation = z.infer<typeof insertInvitationSchema>;
 
 export interface PriceBreakdown {
   baseFare: number;

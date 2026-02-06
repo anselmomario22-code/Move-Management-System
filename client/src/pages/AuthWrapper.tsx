@@ -1,24 +1,30 @@
 import { useAuth } from "@/hooks/use-auth";
 import { useProfile } from "@/hooks/use-profiles";
 import { useLocation } from "wouter";
-import { Loader2 } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { Loader2, Mail, Shield, LogOut } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import Onboarding from "./Onboarding";
 import { useEffect } from "react";
 
-// This component acts as a gatekeeper for protected routes
-// It handles:
-// 1. Loading states
-// 2. Redirects for unauthenticated users
-// 3. Onboarding for users without profiles
-// 4. Role-based redirects if user tries to access root
 export function AuthWrapper({ children }: { children: React.ReactNode }) {
-  const { user, isLoading: authLoading } = useAuth();
+  const { user, isLoading: authLoading, logout } = useAuth();
   const { data: profile, isLoading: profileLoading } = useProfile();
   const [location, setLocation] = useLocation();
 
+  const { data: invitationCheck, isLoading: invitationLoading } = useQuery<{
+    invited: boolean;
+    alreadyRegistered?: boolean;
+    invitation?: { role: string };
+  }>({
+    queryKey: ["/api/invitations/check"],
+    enabled: !!user && !profile,
+  });
+
   useEffect(() => {
     if (!authLoading && !user) {
-      window.location.href = "/"; // Send to landing page if not logged in
+      window.location.href = "/";
     }
   }, [authLoading, user]);
 
@@ -30,15 +36,53 @@ export function AuthWrapper({ children }: { children: React.ReactNode }) {
     );
   }
 
-  // If user is logged in but has no profile, force Onboarding
   if (user && !profile) {
+    if (invitationLoading) {
+      return (
+        <div className="min-h-screen flex items-center justify-center">
+          <Loader2 className="w-8 h-8 animate-spin text-primary" />
+        </div>
+      );
+    }
+
+    if (!invitationCheck?.invited) {
+      return (
+        <div className="min-h-screen bg-muted/30 flex items-center justify-center p-4">
+          <Card className="max-w-md w-full">
+            <CardContent className="p-8 text-center space-y-4">
+              <div className="w-16 h-16 bg-amber-100 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400 rounded-full flex items-center justify-center mx-auto">
+                <Mail className="w-8 h-8" />
+              </div>
+              <h2 className="text-xl font-bold" data-testid="text-invitation-required">Invitation Required</h2>
+              <p className="text-muted-foreground text-sm">
+                MAAV is currently invite-only. You need an invitation from an administrator to join the platform.
+              </p>
+              <p className="text-muted-foreground text-xs">
+                Logged in as: <span className="font-medium">{user.email}</span>
+              </p>
+              <div className="flex flex-col gap-2 pt-2">
+                <Button
+                  variant="outline"
+                  onClick={() => logout()}
+                  data-testid="button-logout-invitation"
+                >
+                  <LogOut className="w-4 h-4 mr-2" />
+                  Log Out
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        </div>
+      );
+    }
+
     return <Onboarding />;
   }
 
-  // If user is at root but logged in, redirect to dashboard based on role
   if (location === "/" && profile) {
-    if (profile.role === "customer") setLocation("/dashboard");
-    if (profile.role === "driver") setLocation("/driver-dashboard");
+    if (profile.role === "admin") setLocation("/admin");
+    else if (profile.role === "customer") setLocation("/dashboard");
+    else if (profile.role === "driver") setLocation("/driver-dashboard");
     return null;
   }
 

@@ -2,12 +2,13 @@ import { db } from "./db";
 import { eq, and, desc, or, sql, like, gte, lte, inArray } from "drizzle-orm";
 import { 
   users, profiles, moves, reviews, vehicleTypes,
-  countries, cities, pricingRules, payments, auditLogs,
+  countries, cities, pricingRules, payments, auditLogs, invitations,
   type User, type Profile, type Move, type Review, type VehicleType,
   type InsertProfile, type InsertMove, type InsertReview, type MoveWithDetails, type ProfileWithUser,
   type Country, type InsertCountry, type City, type InsertCity,
   type PricingRule, type InsertPricingRule, type PricingRuleWithRelations, type CountryWithCities,
-  type Payment, type InsertPayment, type AuditLog, type InsertAuditLog
+  type Payment, type InsertPayment, type AuditLog, type InsertAuditLog,
+  type Invitation, type InsertInvitation
 } from "@shared/schema";
 
 export interface IStorage {
@@ -54,6 +55,11 @@ export interface IStorage {
     revenue: number;
     failedPayments: number;
   }>;
+  createInvitation(invitation: InsertInvitation): Promise<Invitation>;
+  getInvitationByEmail(email: string): Promise<Invitation | undefined>;
+  listInvitations(): Promise<Invitation[]>;
+  updateInvitationStatus(id: number, status: string): Promise<Invitation>;
+  deleteInvitation(id: number): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -396,6 +402,36 @@ export class DatabaseStorage implements IStorage {
       revenue: Number(revenueResult?.sum || 0),
       failedPayments: Number(failedPaymentsResult?.count || 0),
     };
+  }
+  async createInvitation(invitation: InsertInvitation): Promise<Invitation> {
+    const [result] = await db.insert(invitations).values(invitation).returning();
+    return result;
+  }
+
+  async getInvitationByEmail(email: string): Promise<Invitation | undefined> {
+    const [result] = await db.select().from(invitations)
+      .where(and(
+        eq(invitations.email, email.toLowerCase()),
+        eq(invitations.status, 'pending')
+      ))
+      .limit(1);
+    return result;
+  }
+
+  async listInvitations(): Promise<Invitation[]> {
+    return await db.select().from(invitations).orderBy(desc(invitations.createdAt));
+  }
+
+  async updateInvitationStatus(id: number, status: string): Promise<Invitation> {
+    const [result] = await db.update(invitations)
+      .set({ status: status as any })
+      .where(eq(invitations.id, id))
+      .returning();
+    return result;
+  }
+
+  async deleteInvitation(id: number): Promise<void> {
+    await db.delete(invitations).where(eq(invitations.id, id));
   }
 }
 

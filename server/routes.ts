@@ -212,12 +212,23 @@ export async function registerRoutes(
 
   app.post(api.profiles.create.path, isAuthenticated, async (req: any, res) => {
     const userId = req.user.claims.sub;
+    const userEmail = req.user.claims.email;
     try {
       const input = api.profiles.create.input.parse(req.body);
       
       const existing = await storage.getProfile(userId);
       if (existing) {
         return res.status(400).json({ message: "Profile already exists" });
+      }
+
+      // Check invitation for non-admin users
+      if (userEmail) {
+        const invitation = await storage.getInvitationByEmail(userEmail);
+        if (!invitation) {
+          return res.status(403).json({ message: "You need an invitation to join. Please contact the administrator." });
+        }
+        // Mark invitation as accepted
+        await storage.updateInvitationStatus(invitation.id, 'accepted');
       }
 
       const profile = await storage.createProfile(userId, input);
@@ -712,6 +723,76 @@ export async function registerRoutes(
     });
 
     res.json({ message: "You are now an admin" });
+  });
+
+  // Invitation Check (for logged-in users, not admin-only)
+  app.get('/api/invitations/check', isAuthenticated, async (req: any, res) => {
+    const userEmail = req.user.claims.email;
+    if (!userEmail) {
+      return res.status(400).json({ invited: false, message: "No email associated with account" });
+    }
+    const invitation = await storage.getInvitationByEmail(userEmail);
+    if (invitation) {
+      return res.json({ invited: true, invitation });
+    }
+    // Check if user already has a profile (already accepted invitation)
+    const profile = await storage.getProfile(req.user.claims.sub);
+    if (profile) {
+      return res.json({ invited: true, alreadyRegistered: true });
+    }
+    return res.json({ invited: false });
+  });
+
+  // Admin Invitations Management
+  app.get('/api/admin/invitations', isAuthenticated, isAdmin, async (req: any, res) => {
+    const list = await storage.listInvitations();
+    res.json(list);
+  });
+
+  app.post('/api/admin/invitations', isAuthenticated, isAdmin, async (req: any, res) => {
+    const { email, role } = req.body;
+    if (!email || !email.includes('@')) {
+      return res.status(400).json({ message: "Valid email is required" });
+    }
+    const validRoles = ['customer', 'driver', 'admin'];
+    if (role && !validRoles.includes(role)) {
+      return res.status(400).json({ message: "Invalid role" });
+    }
+    const existing = await storage.getInvitationByEmail(email);
+    if (existing) {
+      return res.status(400).json({ message: "This email already has a pending invitation" });
+    }
+    const invitation = await storage.createInvitation({
+      email: email.toLowerCase().trim(),
+      role: role || 'customer',
+      invitedByUserId: req.user.claims.sub,
+    });
+    await storage.createAuditLog({
+      userId: req.user.claims.sub,
+      action: 'invitation_created',
+      entityType: 'invitation',
+      entityId: invitation.id.toString(),
+      details: { email, role: role || 'customer' } as any,
+    });
+    res.json(invitation);
+  });
+
+  app.delete('/api/admin/invitations/:id', isAuthenticated, isAdmin, async (req: any, res) => {
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ message: "Invalid ID" });
+    await storage.deleteInvitation(id);
+    res.json({ ok: true });
+  });
+
+  app.patch('/api/admin/invitations/:id', isAuthenticated, isAdmin, async (req: any, res) => {
+    const id = parseInt(req.params.id);
+    const { status } = req.body;
+    if (isNaN(id)) return res.status(400).json({ message: "Invalid ID" });
+    if (!['pending', 'revoked'].includes(status)) {
+      return res.status(400).json({ message: "Invalid status" });
+    }
+    const updated = await storage.updateInvitationStatus(id, status);
+    res.json(updated);
   });
 
   // Admin Shipments

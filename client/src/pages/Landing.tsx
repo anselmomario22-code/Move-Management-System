@@ -3,7 +3,7 @@ import { useProfile } from "@/hooks/use-profiles";
 import { useVehicleTypes } from "@/hooks/use-vehicle-types";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Truck, ShieldCheck, Clock, DollarSign, ArrowRight, Bike, Car, Package, Zap, MapPin, Loader2, Globe, ChevronDown, BoxIcon, Home, ClipboardList, CheckCircle2, Send } from "lucide-react";
+import { Truck, ShieldCheck, Clock, DollarSign, ArrowRight, Bike, Car, Package, Zap, MapPin, Loader2, Globe, ChevronDown, BoxIcon, Home, ClipboardList, CheckCircle2, Send, Shield } from "lucide-react";
 import { useLocation, Link } from "wouter";
 import Onboarding from "./Onboarding";
 import maavLogo from "@assets/05-maav-logo-site-01_1770369362820.png";
@@ -94,14 +94,39 @@ export default function Landing() {
                 ))}
               </DropdownMenuContent>
             </DropdownMenu>
-            {user && profile ? (
-              <Button 
-                className="shadow-lg shadow-primary/25"
-                onClick={() => setLocation(profile.role === "driver" ? "/driver" : "/dashboard")}
-                data-testid="button-go-dashboard"
+            <Link href="/admin/setup">
+              <Button
+                variant="ghost"
+                size="icon"
+                data-testid="button-admin-setup"
+                title="Admin"
               >
-                {t("landing.goToDashboard")}
+                <Shield className="w-4 h-4" />
               </Button>
+            </Link>
+            {user && profile ? (
+              <>
+                {profile.role === "admin" && (
+                  <Link href="/admin">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      data-testid="button-admin-panel"
+                      className="gap-1.5 font-medium"
+                    >
+                      <Shield className="w-4 h-4" />
+                      Admin
+                    </Button>
+                  </Link>
+                )}
+                <Button 
+                  className="shadow-lg shadow-primary/25"
+                  onClick={() => setLocation(profile.role === "driver" ? "/driver" : profile.role === "admin" ? "/admin" : "/dashboard")}
+                  data-testid="button-go-dashboard"
+                >
+                  {t("landing.goToDashboard")}
+                </Button>
+              </>
             ) : (
               <>
                 <Button 

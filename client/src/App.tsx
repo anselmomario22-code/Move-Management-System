@@ -20,6 +20,7 @@ import AdminDashboard from "@/pages/AdminDashboard";
 import AdminShipments from "@/pages/AdminShipments";
 import AdminPricing from "@/pages/AdminPricing";
 import AdminCountries from "@/pages/AdminCountries";
+import AdminInvitations from "@/pages/AdminInvitations";
 import AdminSetup from "@/pages/AdminSetup";
 import NotFound from "@/pages/not-found";
 import { useAuth } from "@/hooks/use-auth";
@@ -118,6 +119,14 @@ function Router() {
           <AuthWrapper>
             <AdminGuard>
               <AdminCountries />
+            </AdminGuard>
+          </AuthWrapper>
+        </Route>
+
+        <Route path="/admin/invitations">
+          <AuthWrapper>
+            <AdminGuard>
+              <AdminInvitations />
             </AdminGuard>
           </AuthWrapper>
         </Route>

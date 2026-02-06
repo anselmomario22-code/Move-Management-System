@@ -3,7 +3,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useProfile } from "@/hooks/use-profiles";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { LayoutDashboard, Truck, LogOut, PlusCircle, ArrowLeftRight, UserPlus, FileText, Wallet, Briefcase, Shield, DollarSign, Globe, Package, ChevronDown } from "lucide-react";
+import { LayoutDashboard, Truck, LogOut, PlusCircle, ArrowLeftRight, UserPlus, FileText, Wallet, Briefcase, Shield, DollarSign, Globe, Package, ChevronDown, Mail } from "lucide-react";
 import maavLogo from "@assets/05-maav-logo-site-01_1770369362820.png";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -88,6 +88,9 @@ export function Navigation() {
                     </NavLink>
                     <NavLink href="/admin/countries" active={location === "/admin/countries"} icon={Globe}>
                       {t("nav.countries")}
+                    </NavLink>
+                    <NavLink href="/admin/invitations" active={location === "/admin/invitations"} icon={Mail}>
+                      Invitations
                     </NavLink>
                   </>
                 )}
@@ -209,6 +212,7 @@ export function Navigation() {
               <MobileNavLink href="/admin/shipments" active={location === "/admin/shipments"} icon={Package} label={t("nav.shipments")} />
               <MobileNavLink href="/admin/pricing" active={location === "/admin/pricing"} icon={DollarSign} label={t("nav.pricing")} />
               <MobileNavLink href="/admin/countries" active={location === "/admin/countries"} icon={Globe} label={t("nav.countries")} />
+              <MobileNavLink href="/admin/invitations" active={location === "/admin/invitations"} icon={Mail} label="Invitations" />
             </>
           )}
           {isActingAsCustomer && (
