@@ -16,7 +16,7 @@ import { z } from "zod";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { formatCurrency } from "@/lib/currency";
-import { useTranslation } from "@/lib/i18n";
+import { useTranslation, tVehicleName, tVehicleDesc } from "@/lib/i18n";
 
 function createFormSchema(t: (key: any) => string) {
   return z.object({
@@ -223,7 +223,7 @@ export default function BookMove() {
                               `}
                             >
                               <Icon className={`w-8 h-8 ${isSelected ? 'text-primary' : 'text-muted-foreground'}`} />
-                              <span className="font-semibold text-sm text-center">{vt.name}</span>
+                              <span className="font-semibold text-sm text-center">{tVehicleName(vt.type)}</span>
                               <span className="text-xs text-muted-foreground">{vt.maxWeight}kg {t("booking.maxWeight")}</span>
                               <span className="text-sm font-bold text-primary">{formatCurrency(vt.basePrice)}+</span>
                             </div>

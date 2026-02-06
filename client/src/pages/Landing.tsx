@@ -7,7 +7,7 @@ import { Truck, ShieldCheck, Clock, DollarSign, ArrowRight, Bike, Car, Package, 
 import { useLocation } from "wouter";
 import Onboarding from "./Onboarding";
 import maavLogo from "@assets/05-maav-logo-site-01_1770369362820.png";
-import { useTranslation, localeNames } from "@/lib/i18n";
+import { useTranslation, localeNames, tVehicleName, tVehicleDesc } from "@/lib/i18n";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 const vehicleIcons: Record<string, any> = {
@@ -233,8 +233,8 @@ export default function Landing() {
                   <div className="w-12 h-12 mx-auto mb-3 bg-primary/10 rounded-xl flex items-center justify-center group-hover:bg-primary/20 transition-colors">
                     <Icon className="w-6 h-6 text-primary" />
                   </div>
-                  <div className="font-semibold text-sm">{vt.name}</div>
-                  <div className="text-xs text-muted-foreground mt-1">{vt.maxWeight}kg</div>
+                  <div className="font-semibold text-sm" data-testid={`text-vehicle-name-${vt.type}`}>{tVehicleName(vt.type)}</div>
+                  <div className="text-xs text-muted-foreground mt-1">{tVehicleDesc(vt.type)}</div>
                 </div>
               );
             })}

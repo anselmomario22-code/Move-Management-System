@@ -3,6 +3,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { format } from "date-fns";
+import { tVehicleName } from "@/lib/i18n";
 import {
   Table,
   TableBody,
@@ -330,7 +331,7 @@ export default function AdminShipments() {
                       {getDriverName(shipment)}
                     </TableCell>
                     <TableCell data-testid={`text-vehicle-${shipment.id}`}>
-                      {shipment.vehicleType?.name || "N/A"}
+                      {shipment.vehicleType ? tVehicleName(shipment.vehicleType.type) : "N/A"}
                     </TableCell>
                     <TableCell>
                       <StatusBadgeInline status={shipment.status} />
@@ -412,7 +413,7 @@ export default function AdminShipments() {
                 <div>
                   <p className="text-muted-foreground">Vehicle</p>
                   <p className="font-medium text-foreground" data-testid="text-detail-vehicle">
-                    {selectedShipment.vehicleType?.name || "N/A"}
+                    {selectedShipment.vehicleType ? tVehicleName(selectedShipment.vehicleType.type) : "N/A"}
                   </p>
                 </div>
                 <div>

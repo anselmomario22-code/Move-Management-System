@@ -207,6 +207,20 @@ const translations = {
     "admin.bootstrap": "Admin Bootstrap",
     "admin.bootstrapDescription": "Enter the bootstrap secret to become an admin",
     "admin.bootstrapSecret": "Bootstrap Secret",
+    "vehicle.motorcycle": "Motorcycle",
+    "vehicle.motorcycle.desc": "Small packages, documents",
+    "vehicle.sedan": "Sedan",
+    "vehicle.sedan.desc": "Small items, luggage",
+    "vehicle.minivan": "Minivan",
+    "vehicle.minivan.desc": "Furniture, appliances",
+    "vehicle.panelvan": "Panel Van",
+    "vehicle.panelvan.desc": "Office moves, medium loads",
+    "vehicle.light_truck": "Light Truck",
+    "vehicle.light_truck.desc": "Home moves, large items",
+    "vehicle.medium_truck": "Medium Truck",
+    "vehicle.medium_truck.desc": "Full home relocations",
+    "vehicle.heavy_truck": "Heavy Truck",
+    "vehicle.heavy_truck.desc": "Commercial, industrial",
     "onboarding.welcome": "Welcome to MAAV",
     "onboarding.chooseRole": "Choose your role",
     "onboarding.customerDesc": "I need to move items",
@@ -475,6 +489,20 @@ const translations = {
     "admin.bootstrap": "Bootstrap Admin",
     "admin.bootstrapDescription": "Digite o segredo de bootstrap para se tornar admin",
     "admin.bootstrapSecret": "Segredo de Bootstrap",
+    "vehicle.motorcycle": "Moto",
+    "vehicle.motorcycle.desc": "Pacotes pequenos, documentos",
+    "vehicle.sedan": "Sedã",
+    "vehicle.sedan.desc": "Itens pequenos, bagagem",
+    "vehicle.minivan": "Minivan",
+    "vehicle.minivan.desc": "Móveis, eletrodomésticos",
+    "vehicle.panelvan": "Furgão",
+    "vehicle.panelvan.desc": "Mudanças de escritório, cargas médias",
+    "vehicle.light_truck": "Caminhão Leve",
+    "vehicle.light_truck.desc": "Mudanças residenciais, itens grandes",
+    "vehicle.medium_truck": "Caminhão Médio",
+    "vehicle.medium_truck.desc": "Mudanças residenciais completas",
+    "vehicle.heavy_truck": "Caminhão Pesado",
+    "vehicle.heavy_truck.desc": "Comercial, industrial",
     "onboarding.welcome": "Bem-vindo ao MAAV",
     "onboarding.chooseRole": "Escolha seu papel",
     "onboarding.customerDesc": "Preciso transportar itens",
@@ -743,6 +771,20 @@ const translations = {
     "admin.bootstrap": "إعداد المدير",
     "admin.bootstrapDescription": "أدخل الرمز السري لتصبح مديراً",
     "admin.bootstrapSecret": "الرمز السري",
+    "vehicle.motorcycle": "دراجة نارية",
+    "vehicle.motorcycle.desc": "طرود صغيرة، مستندات",
+    "vehicle.sedan": "سيدان",
+    "vehicle.sedan.desc": "أغراض صغيرة، حقائب",
+    "vehicle.minivan": "ميني فان",
+    "vehicle.minivan.desc": "أثاث، أجهزة منزلية",
+    "vehicle.panelvan": "فان مغلق",
+    "vehicle.panelvan.desc": "نقل مكاتب، أحمال متوسطة",
+    "vehicle.light_truck": "شاحنة خفيفة",
+    "vehicle.light_truck.desc": "نقل منازل، أغراض كبيرة",
+    "vehicle.medium_truck": "شاحنة متوسطة",
+    "vehicle.medium_truck.desc": "نقل منازل كاملة",
+    "vehicle.heavy_truck": "شاحنة ثقيلة",
+    "vehicle.heavy_truck.desc": "تجاري، صناعي",
     "onboarding.welcome": "مرحباً بك في MAAV",
     "onboarding.chooseRole": "اختر دورك",
     "onboarding.customerDesc": "أحتاج لنقل أغراض",
@@ -847,6 +889,16 @@ export function getLocale(): Locale {
 
 export function t(key: TranslationKey): string {
   return translations[currentLocale]?.[key] || translations.en[key] || key;
+}
+
+export function tVehicleName(type: string): string {
+  const key = `vehicle.${type}` as TranslationKey;
+  return translations[currentLocale]?.[key] || translations.en[key] || type;
+}
+
+export function tVehicleDesc(type: string): string {
+  const key = `vehicle.${type}.desc` as TranslationKey;
+  return translations[currentLocale]?.[key] || translations.en[key] || "";
 }
 
 export function useTranslation() {

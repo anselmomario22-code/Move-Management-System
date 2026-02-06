@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useLocation } from "wouter";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { User, Truck } from "lucide-react";
+import { tVehicleName } from "@/lib/i18n";
 
 const onboardingSchema = z.object({
   role: z.enum(["customer", "driver"]),
@@ -139,7 +140,7 @@ export default function Onboarding() {
                             ) : (
                               vehicleTypes?.map((vt) => (
                                 <SelectItem key={vt.id} value={vt.id.toString()}>
-                                  {vt.name} ({vt.maxWeight}kg max)
+                                  {tVehicleName(vt.type)} ({vt.maxWeight}kg max)
                                 </SelectItem>
                               ))
                             )}

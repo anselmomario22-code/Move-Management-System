@@ -13,6 +13,7 @@ import { Truck, FileText, CheckCircle, Clock, ArrowLeft, AlertCircle } from "luc
 import { Link, useLocation } from "wouter";
 import { apiRequest } from "@/lib/queryClient";
 import { api } from "@shared/routes";
+import { tVehicleName, tVehicleDesc } from "@/lib/i18n";
 
 export default function BecomeDriver() {
   const { data: profile, isLoading: profileLoading } = useProfile();
@@ -199,7 +200,7 @@ export default function BecomeDriver() {
                 <SelectContent>
                   {vehicleTypes?.map((vt) => (
                     <SelectItem key={vt.id} value={vt.id.toString()}>
-                      {vt.name} - {vt.description}
+                      {tVehicleName(vt.type)} - {tVehicleDesc(vt.type)}
                     </SelectItem>
                   ))}
                 </SelectContent>

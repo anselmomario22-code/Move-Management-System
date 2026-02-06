@@ -11,7 +11,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { PaymentDialog } from "./PaymentDialog";
 import { formatCurrency } from "@/lib/currency";
-import { useTranslation } from "@/lib/i18n";
+import { useTranslation, tVehicleName } from "@/lib/i18n";
 
 interface MoveCardProps {
   move: MoveWithDetails;
@@ -102,7 +102,7 @@ export function MoveCard({ move, isDriverView, onAction, actionLabel, actionVari
           {move.vehicleType && (
             <div className="text-xs text-muted-foreground font-medium flex items-center justify-end gap-1">
               <Truck className="w-3 h-3" />
-              {move.vehicleType.name}
+              {tVehicleName(move.vehicleType.type)}
             </div>
           )}
         </div>
