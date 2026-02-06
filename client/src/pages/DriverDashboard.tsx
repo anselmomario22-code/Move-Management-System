@@ -13,6 +13,8 @@ import { Link } from "wouter";
 import { Briefcase, Clock, CheckCircle, Navigation, MapPin, Loader2, FileText, Wallet, Power } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { MoveWithDetails } from "@shared/schema";
+import { useTranslation } from "@/lib/i18n";
+import { formatCurrency } from "@/lib/currency";
 
 export default function DriverDashboard() {
   const { data: moves, isLoading } = useMoves();
@@ -20,6 +22,7 @@ export default function DriverDashboard() {
   const toggleAvailability = useToggleAvailability();
   const updateStatus = useUpdateMoveStatus();
   const { toast } = useToast();
+  const { t } = useTranslation();
   const [showProofModal, setShowProofModal] = useState<number | null>(null);
   const [isTracking, setIsTracking] = useState(false);
   const [lastLocation, setLastLocation] = useState<{ lat: number; lng: number } | null>(null);
@@ -94,8 +97,8 @@ export default function DriverDashboard() {
     updateStatus.mutate({ id, status: nextStatus as any }, {
       onSuccess: () => {
         toast({
-          title: "Move Started",
-          description: "Your location is now being shared with the customer.",
+          title: t("driver.moveStarted"),
+          description: t("driver.locationShared"),
         });
         setIsTracking(true);
       }
@@ -108,8 +111,8 @@ export default function DriverDashboard() {
     updateStatus.mutate({ id: showProofModal, status: 'completed' }, {
       onSuccess: () => {
         toast({
-          title: "Move Completed!",
-          description: "Great job! The move has been marked as complete.",
+          title: t("driver.moveCompleted"),
+          description: t("driver.moveCompletedDesc"),
         });
         setShowProofModal(null);
         setIsTracking(false);
@@ -122,27 +125,27 @@ export default function DriverDashboard() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground">Driver Dashboard</h1>
-          <p className="text-muted-foreground mt-1 text-sm">Manage your jobs and earnings</p>
+          <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground" data-testid="text-page-title">{t("driver.dashboard")}</h1>
+          <p className="text-muted-foreground mt-1 text-sm">{t("driver.manageJobs")}</p>
         </div>
         <div className="flex items-center gap-3 flex-wrap">
           <div className="flex items-center gap-2 bg-muted/50 px-4 py-2 rounded-xl">
             <Power className={`w-4 h-4 ${profile?.isAvailable ? 'text-green-500' : 'text-muted-foreground'}`} />
-            <span className="text-sm font-medium">{profile?.isAvailable ? 'Online' : 'Offline'}</span>
+            <span className="text-sm font-medium">{profile?.isAvailable ? t("common.online") : t("common.offline")}</span>
             <Switch
               checked={profile?.isAvailable ?? false}
               onCheckedChange={() => {
                 toggleAvailability.mutate(undefined, {
                   onSuccess: (data) => {
                     toast({
-                      title: data.isAvailable ? "You're Online!" : "You're Offline",
-                      description: data.isAvailable ? "You can now receive job requests." : "You won't receive new job requests.",
+                      title: data.isAvailable ? t("driver.youreOnline") : t("driver.youreOffline"),
+                      description: data.isAvailable ? t("driver.canReceiveJobs") : t("driver.wontReceiveJobs"),
                     });
                   },
                   onError: (error) => {
                     toast({
-                      title: "Failed to update status",
-                      description: error instanceof Error ? error.message : "Please try again.",
+                      title: t("driver.failedStatus"),
+                      description: error instanceof Error ? error.message : "",
                       variant: "destructive",
                     });
                   }
@@ -155,7 +158,7 @@ export default function DriverDashboard() {
           <Link href="/available-jobs">
             <Button data-testid="button-find-jobs">
               <Briefcase className="w-4 h-4 mr-2" />
-              Find Jobs
+              {t("nav.findJobs")}
             </Button>
           </Link>
         </div>
@@ -169,11 +172,11 @@ export default function DriverDashboard() {
                 <FileText className="w-5 h-5 text-primary" />
               </div>
               <div>
-                <p className="font-semibold text-sm">Documents</p>
-                <p className="text-xs text-muted-foreground">KYC & Verification</p>
+                <p className="font-semibold text-sm">{t("driver.documents")}</p>
+                <p className="text-xs text-muted-foreground">{t("driver.kycVerification")}</p>
               </div>
               {profile?.verificationStatus === 'approved' && (
-                <Badge className="ml-auto bg-green-100 text-green-700">Verified</Badge>
+                <Badge className="ml-auto bg-green-100 text-green-700">{t("common.verified")}</Badge>
               )}
             </CardContent>
           </Card>
@@ -185,9 +188,9 @@ export default function DriverDashboard() {
                 <Wallet className="w-5 h-5 text-green-600" />
               </div>
               <div>
-                <p className="font-semibold text-sm">Earnings</p>
+                <p className="font-semibold text-sm">{t("driver.earnings")}</p>
                 <p className="text-xs text-muted-foreground">
-                  ${((profile?.totalEarnings || 0) / 100).toFixed(2)} total
+                  {formatCurrency(profile?.totalEarnings || 0)} {t("common.total")}
                 </p>
               </div>
             </CardContent>
@@ -199,9 +202,9 @@ export default function DriverDashboard() {
               <CheckCircle className="w-5 h-5 text-amber-600" />
             </div>
             <div>
-              <p className="font-semibold text-sm">Completed Jobs</p>
+              <p className="font-semibold text-sm">{t("driver.completedJobs")}</p>
               <p className="text-xs text-muted-foreground">
-                {completedJobs.length} moves
+                {completedJobs.length} {t("common.moves")}
               </p>
             </div>
           </CardContent>
@@ -211,12 +214,12 @@ export default function DriverDashboard() {
       {inProgressJob && (
         <Card className="border-primary/50 bg-primary/5">
           <CardHeader className="pb-2">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-1">
               <CardTitle className="text-lg flex items-center gap-2">
                 <Navigation className="w-5 h-5 text-primary animate-pulse" />
-                Live Tracking Active
+                {t("driver.liveTracking")}
               </CardTitle>
-              <Badge className="bg-green-500 text-white">Sharing Location</Badge>
+              <Badge className="bg-green-500 text-white">{t("driver.sharingLocation")}</Badge>
             </div>
           </CardHeader>
           <CardContent>
@@ -230,7 +233,7 @@ export default function DriverDashboard() {
                 ) : (
                   <span className="flex items-center gap-1">
                     <Loader2 className="w-3 h-3 animate-spin" />
-                    Getting location...
+                    {t("driver.gettingLocation")}
                   </span>
                 )}
               </div>
@@ -241,7 +244,7 @@ export default function DriverDashboard() {
                 disabled={locationUpdateInFlight.current}
                 data-testid="button-update-location"
               >
-                Update Now
+                {t("driver.updateNow")}
               </Button>
             </div>
           </CardContent>
@@ -260,7 +263,7 @@ export default function DriverDashboard() {
               className="w-full mt-2"
               onClick={() => setShowProofModal(null)}
             >
-              Cancel
+              {t("common.cancel")}
             </Button>
           </div>
         </div>
@@ -270,11 +273,11 @@ export default function DriverDashboard() {
         <TabsList className="bg-muted/50 p-1 rounded-xl">
           <TabsTrigger value="active" className="rounded-lg gap-2">
             <Clock className="w-4 h-4" />
-            Active ({activeJobs.length})
+            {t("driver.active")} ({activeJobs.length})
           </TabsTrigger>
           <TabsTrigger value="completed" className="rounded-lg gap-2">
             <CheckCircle className="w-4 h-4" />
-            Completed ({completedJobs.length})
+            {t("driver.completed")} ({completedJobs.length})
           </TabsTrigger>
         </TabsList>
 
@@ -287,7 +290,7 @@ export default function DriverDashboard() {
                   move={move} 
                   isDriverView
                   onAction={() => handleStatusUpdate(move.id, move.status)}
-                  actionLabel={move.status === 'accepted' ? "Start Move" : "Complete Delivery"}
+                  actionLabel={move.status === 'accepted' ? t("driver.startMove") : t("driver.completeDelivery")}
                   actionVariant={move.status === 'in_progress' ? "default" : "secondary"}
                 />
               ))}
@@ -297,10 +300,10 @@ export default function DriverDashboard() {
               <div className="bg-muted p-4 rounded-full mb-4">
                 <Briefcase className="w-8 h-8 text-muted-foreground" />
               </div>
-              <h3 className="text-lg font-bold text-foreground">No active jobs</h3>
-              <p className="text-muted-foreground max-w-sm mt-2 mb-4">Browse available jobs to start earning</p>
+              <h3 className="text-lg font-bold text-foreground">{t("driver.noActiveJobs")}</h3>
+              <p className="text-muted-foreground max-w-sm mt-2 mb-4">{t("driver.browseJobs")}</p>
               <Link href="/available-jobs">
-                <Button variant="outline">Find Jobs</Button>
+                <Button variant="outline">{t("nav.findJobs")}</Button>
               </Link>
             </div>
           )}
@@ -315,7 +318,7 @@ export default function DriverDashboard() {
             </div>
           ) : (
             <div className="text-center py-12 bg-muted/20 rounded-xl">
-              <p className="text-muted-foreground">No completed jobs yet</p>
+              <p className="text-muted-foreground">{t("driver.noCompletedJobs")}</p>
             </div>
           )}
         </TabsContent>

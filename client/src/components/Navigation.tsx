@@ -18,7 +18,7 @@ export function Navigation() {
   const [location, setLocation] = useLocation();
   const queryClient = useQueryClient();
   const { toast } = useToast();
-  const { locale, setLocale, availableLocales } = useTranslation();
+  const { t, locale, setLocale, availableLocales } = useTranslation();
 
   const switchRole = useMutation({
     mutationFn: async (activeRole: 'customer' | 'driver') => {
@@ -27,15 +27,15 @@ export function Navigation() {
     onSuccess: (data: any) => {
       queryClient.invalidateQueries({ queryKey: [api.profiles.me.path] });
       toast({
-        title: `Switched to ${data.activeRole} mode`,
-        description: data.activeRole === 'driver' ? "You can now accept jobs" : "You can now book moves",
+        title: `${t("nav.switchTo")} ${data.activeRole === 'driver' ? t("nav.driver") : t("nav.customer")}`,
+        description: data.activeRole === 'driver' ? t("driver.switchedToDriver") : t("driver.switchedToCustomer"),
       });
       setLocation(data.activeRole === 'driver' ? '/driver' : '/dashboard');
     },
     onError: (error: Error) => {
       toast({
-        title: "Cannot switch role",
-        description: error.message || "Please try again.",
+        title: t("driver.cannotSwitch"),
+        description: error.message || "",
         variant: "destructive",
       });
     },
@@ -78,16 +78,16 @@ export function Navigation() {
                 {isAdmin && (
                   <>
                     <NavLink href="/admin" active={location === "/admin"} icon={Shield}>
-                      Dashboard
+                      {t("nav.dashboard")}
                     </NavLink>
                     <NavLink href="/admin/shipments" active={location === "/admin/shipments"} icon={Package}>
-                      Shipments
+                      {t("nav.shipments")}
                     </NavLink>
                     <NavLink href="/admin/pricing" active={location === "/admin/pricing"} icon={DollarSign}>
-                      Pricing
+                      {t("nav.pricing")}
                     </NavLink>
                     <NavLink href="/admin/countries" active={location === "/admin/countries"} icon={Globe}>
-                      Countries
+                      {t("nav.countries")}
                     </NavLink>
                   </>
                 )}
@@ -95,14 +95,14 @@ export function Navigation() {
                 {isActingAsCustomer && (
                   <>
                     <NavLink href="/dashboard" active={location === "/dashboard"} icon={LayoutDashboard}>
-                      Dashboard
+                      {t("nav.dashboard")}
                     </NavLink>
                     <NavLink href="/book" active={location === "/book"} icon={PlusCircle}>
-                      Book Move
+                      {t("nav.bookMove")}
                     </NavLink>
                     {showBecomeDriver && (
                       <NavLink href="/become-driver" active={location === "/become-driver"} icon={UserPlus}>
-                        Become a Driver
+                        {t("nav.becomeDriver")}
                       </NavLink>
                     )}
                   </>
@@ -111,16 +111,16 @@ export function Navigation() {
                 {isActingAsDriver && (
                   <>
                     <NavLink href="/driver" active={location === "/driver" || location === "/driver-dashboard"} icon={Briefcase}>
-                      My Jobs
+                      {t("nav.myJobs")}
                     </NavLink>
                     <NavLink href="/available-jobs" active={location === "/available-jobs"} icon={Truck}>
-                      Find Jobs
+                      {t("nav.findJobs")}
                     </NavLink>
                     <NavLink href="/driver/earnings" active={location === "/driver/earnings"} icon={Wallet}>
-                      Earnings
+                      {t("nav.earnings")}
                     </NavLink>
                     <NavLink href="/driver/documents" active={location === "/driver/documents"} icon={FileText}>
-                      Documents
+                      {t("nav.documents")}
                     </NavLink>
                   </>
                 )}
@@ -141,8 +141,8 @@ export function Navigation() {
                   data-testid="button-switch-role"
                 >
                   <ArrowLeftRight className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">Switch to {isActingAsDriver ? 'Customer' : 'Driver'}</span>
-                  <span className="sm:hidden">{isActingAsDriver ? 'Customer' : 'Driver'}</span>
+                  <span className="hidden sm:inline">{t("nav.switchTo")} {isActingAsDriver ? t("nav.customer") : t("nav.driver")}</span>
+                  <span className="sm:hidden">{isActingAsDriver ? t("nav.customer") : t("nav.driver")}</span>
                 </Button>
               )}
 
@@ -176,7 +176,7 @@ export function Navigation() {
                   {user.firstName} {user.lastName}
                 </span>
                 <span className="text-xs text-muted-foreground capitalize">
-                  {isAdmin ? 'Admin' : effectiveRole}
+                  {isAdmin ? t("nav.admin") : isActingAsDriver ? t("nav.driver") : t("nav.customer")}
                 </span>
               </div>
               
@@ -203,27 +203,27 @@ export function Navigation() {
         <div className="flex items-center justify-around h-14">
           {isAdmin && (
             <>
-              <MobileNavLink href="/admin" active={location === "/admin"} icon={Shield} label="Admin" />
-              <MobileNavLink href="/admin/shipments" active={location === "/admin/shipments"} icon={Package} label="Shipments" />
-              <MobileNavLink href="/admin/pricing" active={location === "/admin/pricing"} icon={DollarSign} label="Pricing" />
-              <MobileNavLink href="/admin/countries" active={location === "/admin/countries"} icon={Globe} label="Countries" />
+              <MobileNavLink href="/admin" active={location === "/admin"} icon={Shield} label={t("nav.admin")} />
+              <MobileNavLink href="/admin/shipments" active={location === "/admin/shipments"} icon={Package} label={t("nav.shipments")} />
+              <MobileNavLink href="/admin/pricing" active={location === "/admin/pricing"} icon={DollarSign} label={t("nav.pricing")} />
+              <MobileNavLink href="/admin/countries" active={location === "/admin/countries"} icon={Globe} label={t("nav.countries")} />
             </>
           )}
           {isActingAsCustomer && (
             <>
-              <MobileNavLink href="/dashboard" active={location === "/dashboard"} icon={LayoutDashboard} label="Dashboard" />
-              <MobileNavLink href="/book" active={location === "/book"} icon={PlusCircle} label="Book" />
+              <MobileNavLink href="/dashboard" active={location === "/dashboard"} icon={LayoutDashboard} label={t("nav.dashboard")} />
+              <MobileNavLink href="/book" active={location === "/book"} icon={PlusCircle} label={t("nav.bookMove")} />
               {showBecomeDriver && (
-                <MobileNavLink href="/become-driver" active={location === "/become-driver"} icon={UserPlus} label="Drive" />
+                <MobileNavLink href="/become-driver" active={location === "/become-driver"} icon={UserPlus} label={t("nav.becomeDriver")} />
               )}
             </>
           )}
           {isActingAsDriver && (
             <>
-              <MobileNavLink href="/driver" active={location === "/driver" || location === "/driver-dashboard"} icon={Briefcase} label="Jobs" />
-              <MobileNavLink href="/available-jobs" active={location === "/available-jobs"} icon={Truck} label="Find" />
-              <MobileNavLink href="/driver/earnings" active={location === "/driver/earnings"} icon={Wallet} label="Earnings" />
-              <MobileNavLink href="/driver/documents" active={location === "/driver/documents"} icon={FileText} label="Docs" />
+              <MobileNavLink href="/driver" active={location === "/driver" || location === "/driver-dashboard"} icon={Briefcase} label={t("nav.myJobs")} />
+              <MobileNavLink href="/available-jobs" active={location === "/available-jobs"} icon={Truck} label={t("nav.findJobs")} />
+              <MobileNavLink href="/driver/earnings" active={location === "/driver/earnings"} icon={Wallet} label={t("nav.earnings")} />
+              <MobileNavLink href="/driver/documents" active={location === "/driver/documents"} icon={FileText} label={t("nav.documents")} />
             </>
           )}
         </div>

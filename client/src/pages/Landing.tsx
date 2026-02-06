@@ -3,10 +3,12 @@ import { useProfile } from "@/hooks/use-profiles";
 import { useVehicleTypes } from "@/hooks/use-vehicle-types";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Truck, ShieldCheck, Clock, DollarSign, ArrowRight, Bike, Car, Package, Zap, Users, MapPin, Loader2 } from "lucide-react";
+import { Truck, ShieldCheck, Clock, DollarSign, ArrowRight, Bike, Car, Package, Zap, Users, MapPin, Loader2, Languages } from "lucide-react";
 import { useLocation } from "wouter";
 import Onboarding from "./Onboarding";
 import maavLogo from "@assets/05-maav-logo-site-01_1770369362820.png";
+import { useTranslation, localeNames } from "@/lib/i18n";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 
 const vehicleIcons: Record<string, any> = {
   motorcycle: Bike,
@@ -23,6 +25,7 @@ export default function Landing() {
   const { data: profile, isLoading: profileLoading } = useProfile();
   const { data: vehicleTypes } = useVehicleTypes();
   const [, setLocation] = useLocation();
+  const { t, locale, setLocale, availableLocales } = useTranslation();
 
   
   if (isLoading || profileLoading) {
@@ -39,7 +42,6 @@ export default function Landing() {
 
   return (
     <div className="min-h-screen bg-background font-body selection:bg-primary/20">
-      {/* Hero Section */}
       <div className="relative overflow-hidden bg-gradient-to-br from-primary/5 via-background to-accent/30">
         <header className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
           <div className="flex items-center">
@@ -51,13 +53,37 @@ export default function Landing() {
             />
           </div>
           <div className="flex items-center gap-3">
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  data-testid="button-landing-language"
+                  title="Change language"
+                >
+                  <Languages className="w-5 h-5" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {availableLocales.map((loc) => (
+                  <DropdownMenuItem
+                    key={loc}
+                    onClick={() => setLocale(loc)}
+                    className={locale === loc ? "bg-primary/10 text-primary" : ""}
+                    data-testid={`button-landing-locale-${loc}`}
+                  >
+                    {localeNames[loc]}
+                  </DropdownMenuItem>
+                ))}
+              </DropdownMenuContent>
+            </DropdownMenu>
             {user && profile ? (
               <Button 
                 className="shadow-lg shadow-primary/25"
                 onClick={() => setLocation(profile.role === "driver" ? "/driver" : "/dashboard")}
                 data-testid="button-go-dashboard"
               >
-                Go to Dashboard
+                {t("landing.goToDashboard")}
               </Button>
             ) : (
               <>
@@ -67,14 +93,14 @@ export default function Landing() {
                   onClick={() => window.location.href = "/api/login"}
                   data-testid="button-login"
                 >
-                  Login
+                  {t("nav.login")}
                 </Button>
                 <Button 
                   className="shadow-lg shadow-primary/25"
                   onClick={() => window.location.href = "/api/login"}
                   data-testid="button-get-started"
                 >
-                  Get Started
+                  {t("landing.getStarted")}
                 </Button>
               </>
             )}
@@ -86,16 +112,16 @@ export default function Landing() {
             <div className="space-y-6">
               <div className="inline-flex items-center gap-2 bg-primary/10 text-primary px-4 py-2 rounded-full text-sm font-semibold">
                 <Zap className="w-4 h-4" />
-                Part of Your Business
+                {t("landing.tagline")}
               </div>
               
               <h1 className="font-display text-4xl sm:text-5xl lg:text-6xl font-bold tracking-tight text-foreground leading-[1.1]">
-                Logistics<br />
-                <span className="text-primary">Made Simple.</span>
+                {t("landing.hero")}<br />
+                <span className="text-primary">{t("landing.heroHighlight")}</span>
               </h1>
               
               <p className="text-lg text-muted-foreground leading-relaxed max-w-lg">
-                From small packages to full home relocations. Get matched with a verified driver in seconds and move with confidence.
+                {t("landing.heroSubtitle")}
               </p>
               
               <div className="flex flex-col sm:flex-row gap-3 pt-2">
@@ -112,7 +138,7 @@ export default function Landing() {
                   disabled={isLoading}
                   data-testid="button-ship-now"
                 >
-                  Ship Now
+                  {t("landing.shipNow")}
                   <ArrowRight className="ml-2 w-5 h-5" />
                 </Button>
                 <Button 
@@ -129,28 +155,26 @@ export default function Landing() {
                   data-testid="button-become-driver"
                 >
                   <Truck className="mr-2 w-5 h-5" />
-                  Become a Driver
+                  {t("landing.becomeDriver")}
                 </Button>
               </div>
 
-              {/* Trust Badges */}
               <div className="flex flex-wrap items-center gap-6 pt-6 text-sm font-medium text-muted-foreground">
                 <div className="flex items-center gap-2">
                   <Clock className="w-5 h-5 text-primary" />
-                  24/7 Service
+                  {t("landing.24service")}
                 </div>
                 <div className="flex items-center gap-2">
                   <ShieldCheck className="w-5 h-5 text-primary" />
-                  Verified Drivers
+                  {t("landing.verifiedDrivers")}
                 </div>
                 <div className="flex items-center gap-2">
                   <DollarSign className="w-5 h-5 text-primary" />
-                  Best Prices
+                  {t("landing.bestPrices")}
                 </div>
               </div>
             </div>
 
-            {/* Hero Image/Stats */}
             <div className="relative hidden lg:block">
               <div className="absolute inset-0 bg-gradient-to-tr from-primary/20 to-accent/20 rounded-full blur-3xl -z-10 opacity-60" />
               
@@ -158,19 +182,19 @@ export default function Landing() {
                 <div className="grid grid-cols-2 gap-6">
                   <div className="text-center p-4 bg-primary/5 rounded-2xl">
                     <div className="text-3xl font-bold text-primary">10s</div>
-                    <div className="text-sm text-muted-foreground">Avg. Matching Time</div>
+                    <div className="text-sm text-muted-foreground">{t("landing.avgMatchTime")}</div>
                   </div>
                   <div className="text-center p-4 bg-primary/5 rounded-2xl">
                     <div className="text-3xl font-bold text-primary">30%</div>
-                    <div className="text-sm text-muted-foreground">Save vs Market</div>
+                    <div className="text-sm text-muted-foreground">{t("landing.saveVsMarket")}</div>
                   </div>
                   <div className="text-center p-4 bg-primary/5 rounded-2xl">
                     <div className="text-3xl font-bold text-primary">24/7</div>
-                    <div className="text-sm text-muted-foreground">Always Available</div>
+                    <div className="text-sm text-muted-foreground">{t("landing.alwaysAvailable")}</div>
                   </div>
                   <div className="text-center p-4 bg-primary/5 rounded-2xl">
                     <div className="text-3xl font-bold text-primary">5K+</div>
-                    <div className="text-sm text-muted-foreground">Active Drivers</div>
+                    <div className="text-sm text-muted-foreground">{t("landing.activeDrivers")}</div>
                   </div>
                 </div>
               </Card>
@@ -179,13 +203,12 @@ export default function Landing() {
         </main>
       </div>
 
-      {/* Vehicle Types Section */}
       <section className="py-16 bg-muted/30">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-10">
-            <h2 className="text-3xl font-display font-bold mb-3">Wide Vehicle Range</h2>
+            <h2 className="text-3xl font-display font-bold mb-3">{t("landing.vehicleRange")}</h2>
             <p className="text-muted-foreground max-w-2xl mx-auto">
-              From motorcycles to heavy trucks - we have the right vehicle for every cargo type
+              {t("landing.vehicleRangeDesc")}
             </p>
           </div>
 
@@ -217,22 +240,21 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* Features Section */}
       <section className="py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-12">
-            <h2 className="text-3xl font-display font-bold mb-3">Why Choose MAAV?</h2>
+            <h2 className="text-3xl font-display font-bold mb-3">{t("landing.whyChoose")}</h2>
             <p className="text-muted-foreground max-w-2xl mx-auto">
-              The smartest way to move your cargo
+              {t("landing.whyChooseDesc")}
             </p>
           </div>
 
           <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-6">
             {[
-              { icon: Zap, title: "Fast Matching", desc: "Get matched with a driver in just 10 seconds" },
-              { icon: DollarSign, title: "Best Prices", desc: "Save 15-30% compared to traditional moving" },
-              { icon: ShieldCheck, title: "Verified Drivers", desc: "All drivers are background-checked" },
-              { icon: MapPin, title: "Real-time Tracking", desc: "Track your cargo from pickup to delivery" },
+              { icon: Zap, title: t("landing.fastMatching"), desc: t("landing.fastMatchingDesc") },
+              { icon: DollarSign, title: t("landing.bestPrices"), desc: t("landing.bestPricesDesc") },
+              { icon: ShieldCheck, title: t("landing.verifiedDrivers"), desc: t("landing.verifiedDriversDesc") },
+              { icon: MapPin, title: t("landing.realTimeTracking"), desc: t("landing.realTimeTrackingDesc") },
             ].map((feature, i) => (
               <Card key={i} className="p-6 text-center hover:shadow-lg transition-shadow">
                 <div className="w-14 h-14 mx-auto mb-4 bg-primary/10 rounded-2xl flex items-center justify-center">
@@ -246,14 +268,13 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* CTA Section */}
       <section className="py-16 bg-primary">
         <div className="max-w-4xl mx-auto px-4 text-center">
           <h2 className="text-3xl font-display font-bold text-white mb-4">
-            Ready to move?
+            {t("landing.readyToMove")}
           </h2>
           <p className="text-primary-foreground/80 mb-8 text-lg">
-            Join thousands of satisfied customers and drivers
+            {t("landing.joinThousands")}
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
             <Button 
@@ -269,7 +290,7 @@ export default function Landing() {
               }}
               data-testid="button-start-shipping"
             >
-              Start Shipping
+              {t("landing.startShipping")}
             </Button>
             <Button 
               size="lg" 
@@ -284,13 +305,12 @@ export default function Landing() {
               }}
               data-testid="button-drive-earn"
             >
-              Drive & Earn
+              {t("landing.driveAndEarn")}
             </Button>
           </div>
         </div>
       </section>
 
-      {/* Footer */}
       <footer className="py-8 border-t">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row justify-between items-center gap-4">
           <img 
@@ -299,7 +319,7 @@ export default function Landing() {
             className="h-8 w-auto object-contain opacity-70"
           />
           <p className="text-sm text-muted-foreground">
-            2025 MAAV Logistics. Part of your business.
+            2025 {t("landing.footer")}
           </p>
         </div>
       </footer>

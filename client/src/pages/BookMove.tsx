@@ -16,34 +16,35 @@ import { z } from "zod";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { formatCurrency } from "@/lib/currency";
+import { useTranslation } from "@/lib/i18n";
 
-const formSchema = z.object({
-  vehicleTypeId: z.number().min(1, "Select a vehicle type"),
-  pickupAddress: z.string().min(5, "Enter pickup address"),
-  pickupDetails: z.string().optional(),
-  pickupLat: z.number().optional(),
-  pickupLng: z.number().optional(),
-  dropoffAddress: z.string().min(5, "Enter dropoff address"),
-  dropoffDetails: z.string().optional(),
-  dropoffLat: z.number().optional(),
-  dropoffLng: z.number().optional(),
-  scheduledDate: z.string().optional(),
-  isImmediate: z.boolean().default(true),
-  description: z.string().optional(),
-  itemCount: z.number().min(1).default(1),
-  requiresHelper: z.boolean().default(false),
-  distanceKm: z.number().optional(),
-}).refine(
-  (data) => data.isImmediate || (data.scheduledDate && data.scheduledDate.length > 0),
-  {
-    message: "Please select a scheduled date",
-    path: ["scheduledDate"],
-  }
-);
+function createFormSchema(t: (key: any) => string) {
+  return z.object({
+    vehicleTypeId: z.number().min(1, t("booking.selectError")),
+    pickupAddress: z.string().min(5, t("booking.pickup")),
+    pickupDetails: z.string().optional(),
+    pickupLat: z.number().optional(),
+    pickupLng: z.number().optional(),
+    dropoffAddress: z.string().min(5, t("booking.dropoff")),
+    dropoffDetails: z.string().optional(),
+    dropoffLat: z.number().optional(),
+    dropoffLng: z.number().optional(),
+    scheduledDate: z.string().optional(),
+    isImmediate: z.boolean().default(true),
+    description: z.string().optional(),
+    itemCount: z.number().min(1).default(1),
+    requiresHelper: z.boolean().default(false),
+    distanceKm: z.number().optional(),
+  }).refine(
+    (data) => data.isImmediate || (data.scheduledDate && data.scheduledDate.length > 0),
+    {
+      message: t("booking.selectScheduleError"),
+      path: ["scheduledDate"],
+    }
+  );
+}
 
-type BookingForm = z.infer<typeof formSchema>;
-
-const STEPS = ["Vehicle", "Locations", "Details", "Review"];
+type BookingForm = z.infer<ReturnType<typeof createFormSchema>>;
 
 const vehicleIcons: Record<string, any> = {
   motorcycle: Bike,
@@ -61,9 +62,12 @@ export default function BookMove() {
   const [estimatedPrice, setEstimatedPrice] = useState(0);
   const createMove = useCreateMove();
   const { data: vehicleTypes, isLoading: loadingVehicles } = useVehicleTypes();
+  const { t } = useTranslation();
+
+  const STEPS = [t("booking.stepVehicle"), t("booking.stepLocations"), t("booking.stepDetails"), t("booking.stepReview")];
 
   const form = useForm<BookingForm>({
-    resolver: zodResolver(formSchema),
+    resolver: zodResolver(createFormSchema(t)),
     defaultValues: {
       vehicleTypeId: 0,
       pickupAddress: "",
@@ -150,7 +154,7 @@ export default function BookMove() {
     
     if (step === 0) {
       isValid = selectedVehicleId > 0;
-      if (!isValid) form.setError("vehicleTypeId", { message: "Select a vehicle type" });
+      if (!isValid) form.setError("vehicleTypeId", { message: t("booking.selectError") });
     }
     if (step === 1) {
       isValid = await form.trigger(["pickupAddress", "dropoffAddress"]);
@@ -167,9 +171,9 @@ export default function BookMove() {
         <div className="mb-6">
           <Button variant="ghost" className="mb-2 pl-0 hover:bg-transparent hover:text-primary" onClick={() => setLocation("/dashboard")}>
             <ArrowLeft className="w-4 h-4 mr-2" />
-            Back
+            {t("common.back")}
           </Button>
-          <h1 className="text-2xl sm:text-3xl font-display font-bold">Book a Move</h1>
+          <h1 className="text-2xl sm:text-3xl font-display font-bold" data-testid="text-page-title">{t("booking.title")}</h1>
         </div>
 
         <div className="flex justify-between mb-6 relative">
@@ -198,11 +202,11 @@ export default function BookMove() {
                   <div className="space-y-4 animate-in fade-in duration-300">
                     <div className="flex items-center gap-2 text-lg font-semibold border-b pb-2">
                       <Truck className="w-5 h-5 text-primary" />
-                      Select Vehicle Type
+                      {t("booking.selectVehicle")}
                     </div>
                     
                     {loadingVehicles ? (
-                      <div className="text-center py-8 text-muted-foreground">Loading vehicles...</div>
+                      <div className="text-center py-8 text-muted-foreground">{t("booking.loadingVehicles")}</div>
                     ) : (
                       <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
                         {vehicleTypes?.map((vt) => {
@@ -220,7 +224,7 @@ export default function BookMove() {
                             >
                               <Icon className={`w-8 h-8 ${isSelected ? 'text-primary' : 'text-muted-foreground'}`} />
                               <span className="font-semibold text-sm text-center">{vt.name}</span>
-                              <span className="text-xs text-muted-foreground">{vt.maxWeight}kg max</span>
+                              <span className="text-xs text-muted-foreground">{vt.maxWeight}kg {t("booking.maxWeight")}</span>
                               <span className="text-sm font-bold text-primary">{formatCurrency(vt.basePrice)}+</span>
                             </div>
                           );
@@ -237,7 +241,7 @@ export default function BookMove() {
                   <div className="space-y-4 animate-in fade-in duration-300">
                     <div className="flex items-center gap-2 text-lg font-semibold border-b pb-2">
                       <MapPin className="w-5 h-5 text-primary" />
-                      Pickup & Dropoff
+                      {t("booking.pickupDropoff")}
                     </div>
                     
                     <FormField
@@ -245,7 +249,7 @@ export default function BookMove() {
                       name="pickupAddress"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Pickup Address</FormLabel>
+                          <FormLabel>{t("booking.pickup")}</FormLabel>
                           <FormControl>
                             <LocationInput
                               data-testid="input-pickup"
@@ -258,7 +262,7 @@ export default function BookMove() {
                                   form.setValue("pickupLng", lng);
                                 }
                               }}
-                              placeholder="Enter pickup location or detect"
+                              placeholder={t("booking.pickupPlaceholder")}
                             />
                           </FormControl>
                           <FormMessage />
@@ -271,9 +275,9 @@ export default function BookMove() {
                       name="pickupDetails"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Pickup Details (optional)</FormLabel>
+                          <FormLabel>{t("booking.pickupDetails")}</FormLabel>
                           <FormControl>
-                            <Input data-testid="input-pickup-details" placeholder="Floor, apt number, gate code..." {...field} />
+                            <Input data-testid="input-pickup-details" placeholder={t("booking.pickupDetailsPlaceholder")} {...field} />
                           </FormControl>
                         </FormItem>
                       )}
@@ -284,7 +288,7 @@ export default function BookMove() {
                       name="dropoffAddress"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Dropoff Address</FormLabel>
+                          <FormLabel>{t("booking.dropoff")}</FormLabel>
                           <FormControl>
                             <LocationInput
                               data-testid="input-dropoff"
@@ -296,7 +300,7 @@ export default function BookMove() {
                                   form.setValue("dropoffLng", lng);
                                 }
                               }}
-                              placeholder="Enter destination or detect"
+                              placeholder={t("booking.dropoffPlaceholder")}
                             />
                           </FormControl>
                           <FormMessage />
@@ -309,9 +313,9 @@ export default function BookMove() {
                       name="dropoffDetails"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Dropoff Details (optional)</FormLabel>
+                          <FormLabel>{t("booking.dropoffDetails")}</FormLabel>
                           <FormControl>
-                            <Input data-testid="input-dropoff-details" placeholder="Floor, apt number, gate code..." {...field} />
+                            <Input data-testid="input-dropoff-details" placeholder={t("booking.pickupDetailsPlaceholder")} {...field} />
                           </FormControl>
                         </FormItem>
                       )}
@@ -323,7 +327,7 @@ export default function BookMove() {
                   <div className="space-y-6 animate-in fade-in duration-300">
                     <div className="flex items-center gap-2 text-lg font-semibold border-b pb-2">
                       <Package className="w-5 h-5 text-primary" />
-                      Move Details
+                      {t("booking.moveDetails")}
                     </div>
 
                     <FormField
@@ -343,7 +347,7 @@ export default function BookMove() {
                               }}
                             />
                           </FormControl>
-                          <FormLabel className="!mt-0 cursor-pointer">Book for now (immediate pickup)</FormLabel>
+                          <FormLabel className="!mt-0 cursor-pointer">{t("booking.immediate")}</FormLabel>
                         </FormItem>
                       )}
                     />
@@ -354,7 +358,7 @@ export default function BookMove() {
                         name="scheduledDate"
                         render={({ field }) => (
                           <FormItem>
-                            <FormLabel>Scheduled Date & Time</FormLabel>
+                            <FormLabel>{t("booking.scheduleDateLabel")}</FormLabel>
                             <FormControl>
                               <Input data-testid="input-schedule" type="datetime-local" className="h-12" {...field} />
                             </FormControl>
@@ -369,11 +373,11 @@ export default function BookMove() {
                       name="description"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>What are you moving?</FormLabel>
+                          <FormLabel>{t("booking.whatMoving")}</FormLabel>
                           <FormControl>
                             <Textarea 
                               data-testid="input-description"
-                              placeholder="Describe the items (e.g., 2 sofas, 5 boxes, a refrigerator...)" 
+                              placeholder={t("booking.descriptionPlaceholder")} 
                               className="resize-none h-20"
                               {...field} 
                             />
@@ -387,7 +391,7 @@ export default function BookMove() {
                       name="itemCount"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>Approximate number of items</FormLabel>
+                          <FormLabel>{t("booking.itemCountLabel")}</FormLabel>
                           <FormControl>
                             <Input 
                               data-testid="input-item-count"
@@ -415,8 +419,8 @@ export default function BookMove() {
                             />
                           </FormControl>
                           <div>
-                            <FormLabel className="!mt-0 cursor-pointer">I need a helper</FormLabel>
-                            <p className="text-sm text-muted-foreground">Extra person to help with loading/unloading</p>
+                            <FormLabel className="!mt-0 cursor-pointer">{t("booking.needHelper")}</FormLabel>
+                            <p className="text-sm text-muted-foreground">{t("booking.helperDesc")}</p>
                           </div>
                         </FormItem>
                       )}
@@ -434,35 +438,35 @@ export default function BookMove() {
                           formatCurrency(estimatedPrice, priceCurrency)
                         )}
                       </div>
-                      <p className="text-muted-foreground">Estimated Total</p>
+                      <p className="text-muted-foreground">{t("booking.estimatedTotal")}</p>
                     </div>
 
                     <div className="grid sm:grid-cols-2 gap-4">
                       <div className="space-y-1 p-3 bg-muted/30 rounded-lg">
-                        <span className="text-xs text-muted-foreground uppercase font-bold">Vehicle</span>
+                        <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.vehicle")}</span>
                         <p className="font-medium">{selectedVehicle?.name}</p>
                       </div>
                       <div className="space-y-1 p-3 bg-muted/30 rounded-lg">
-                        <span className="text-xs text-muted-foreground uppercase font-bold">Items</span>
-                        <p className="font-medium">{itemCount} item(s)</p>
+                        <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.items")}</span>
+                        <p className="font-medium">{itemCount} {t("booking.item")}</p>
                       </div>
                       <div className="space-y-1 p-3 bg-muted/30 rounded-lg">
-                        <span className="text-xs text-muted-foreground uppercase font-bold">From</span>
+                        <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.from")}</span>
                         <p className="font-medium text-sm">{form.getValues("pickupAddress")}</p>
                       </div>
                       <div className="space-y-1 p-3 bg-muted/30 rounded-lg">
-                        <span className="text-xs text-muted-foreground uppercase font-bold">To</span>
+                        <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.to")}</span>
                         <p className="font-medium text-sm">{form.getValues("dropoffAddress")}</p>
                       </div>
                       <div className="space-y-1 p-3 bg-muted/30 rounded-lg">
-                        <span className="text-xs text-muted-foreground uppercase font-bold">When</span>
-                        <p className="font-medium">{isImmediate ? "ASAP" : form.getValues("scheduledDate") || "Not set"}</p>
+                        <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.when")}</span>
+                        <p className="font-medium">{isImmediate ? t("booking.asap") : form.getValues("scheduledDate") || t("booking.notSet")}</p>
                       </div>
                     </div>
 
                     {requiresHelper && (
                       <div className="p-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg text-amber-800 dark:text-amber-200 text-sm">
-                        Helper included in price
+                        {t("booking.helperIncluded")}
                       </div>
                     )}
                   </div>
@@ -475,12 +479,12 @@ export default function BookMove() {
                     onClick={() => setStep(s => s - 1)}
                     disabled={step === 0}
                   >
-                    Back
+                    {t("common.back")}
                   </Button>
                   
                   {step < 3 ? (
                     <Button type="button" onClick={nextStep} data-testid="button-next">
-                      Next
+                      {t("common.next")}
                     </Button>
                   ) : (
                     <Button 
@@ -490,7 +494,7 @@ export default function BookMove() {
                       className="px-8"
                       data-testid="button-confirm"
                     >
-                      {createMove.isPending ? "Booking..." : "Confirm Booking"}
+                      {createMove.isPending ? t("booking.booking") : t("booking.confirmBooking")}
                     </Button>
                   )}
                 </div>

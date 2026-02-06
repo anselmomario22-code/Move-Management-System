@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { useQueryClient } from "@tanstack/react-query";
 import { Link } from "wouter";
+import { useTranslation } from "@/lib/i18n";
 
 export default function AvailableJobs() {
   const { data: moves, isLoading, refetch } = useMoves();
@@ -15,12 +16,11 @@ export default function AvailableJobs() {
   const acceptMove = useAcceptMove();
   const { toast } = useToast();
   const [, setLocation] = useLocation();
+  const { t } = useTranslation();
 
-  // Check if acting as driver
   const isActingAsDriver = profile?.role === 'driver' || 
     (profile?.activeRole === 'driver' && profile?.canBeDriver && profile?.verificationStatus === 'approved');
 
-  // Redirect non-drivers
   if (!profileLoading && profile && !isActingAsDriver) {
     const effectiveRole = profile.activeRole || profile.role;
     return (
@@ -28,12 +28,12 @@ export default function AvailableJobs() {
         <Card>
           <CardContent className="p-8">
             <AlertCircle className="w-12 h-12 text-amber-500 mx-auto mb-4" />
-            <h2 className="text-xl font-bold mb-2">Driver Access Only</h2>
+            <h2 className="text-xl font-bold mb-2">{t("driver.driverAccessOnly")}</h2>
             <p className="text-muted-foreground mb-4">
-              This page is only available for drivers. You are currently in {effectiveRole} mode.
+              {t("driver.driverAccessDesc")}
             </p>
             <Link href={effectiveRole === 'customer' ? '/dashboard' : '/'}>
-              <Button data-testid="button-go-back">Go to Dashboard</Button>
+              <Button data-testid="button-go-back">{t("driver.goToDashboard")}</Button>
             </Link>
           </CardContent>
         </Card>
@@ -41,28 +41,27 @@ export default function AvailableJobs() {
     );
   }
 
-  // Filter only pending jobs that aren't assigned
   const pendingJobs = moves?.filter(m => m.status === 'pending');
 
   const handleAccept = (id: number) => {
     acceptMove.mutate(id, {
       onSuccess: () => {
         toast({
-          title: "Job Accepted!",
-          description: "This move has been added to your schedule.",
+          title: t("driver.jobAccepted"),
+          description: t("driver.jobAddedSchedule"),
         });
         setLocation("/driver");
       },
       onError: (error: Error) => {
         const message = error.message || "";
-        let description = "Could not accept this job. It may have been taken by another driver.";
+        let description = t("driver.jobTakenByAnother");
         if (message.includes("Only drivers")) {
-          description = "Only verified drivers can accept jobs. Please switch to a driver account.";
+          description = t("driver.onlyDriversCanAccept");
         } else if (message.includes("already")) {
-          description = "This job has already been taken by another driver.";
+          description = t("driver.alreadyTaken");
         }
         toast({
-          title: "Failed to Accept",
+          title: t("driver.failedToAccept"),
           description,
           variant: "destructive"
         });
@@ -87,12 +86,12 @@ export default function AvailableJobs() {
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground">Available Jobs</h1>
-          <p className="text-muted-foreground mt-1 text-sm">Accept jobs to start earning</p>
+          <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground" data-testid="text-page-title">{t("driver.availableJobs")}</h1>
+          <p className="text-muted-foreground mt-1 text-sm">{t("driver.acceptJobsToEarn")}</p>
         </div>
         <Button variant="outline" size="sm" onClick={() => refetch()} data-testid="button-refresh">
           <RefreshCw className="w-4 h-4 mr-2" />
-          Refresh
+          {t("common.refresh")}
         </Button>
       </div>
 
@@ -104,7 +103,7 @@ export default function AvailableJobs() {
               move={move} 
               isDriverView
               onAction={() => handleAccept(move.id)}
-              actionLabel="Accept Job"
+              actionLabel={t("driver.acceptJob")}
               actionVariant="default"
             />
           ))}
@@ -114,8 +113,8 @@ export default function AvailableJobs() {
           <div className="bg-muted p-4 rounded-full mb-4">
             <Briefcase className="w-8 h-8 text-muted-foreground" />
           </div>
-          <h3 className="text-lg font-bold text-foreground">No jobs available</h3>
-          <p className="text-muted-foreground max-w-sm mt-2">Check back soon for new moving requests</p>
+          <h3 className="text-lg font-bold text-foreground">{t("driver.noJobsAvailable")}</h3>
+          <p className="text-muted-foreground max-w-sm mt-2">{t("driver.checkBackSoon")}</p>
         </div>
       )}
     </div>

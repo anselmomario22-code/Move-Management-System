@@ -11,6 +11,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { PaymentDialog } from "./PaymentDialog";
 import { formatCurrency } from "@/lib/currency";
+import { useTranslation } from "@/lib/i18n";
 
 interface MoveCardProps {
   move: MoveWithDetails;
@@ -29,22 +30,24 @@ const statusColors: Record<string, string> = {
   cancelled: "bg-red-100 text-red-700 border-red-200",
 };
 
-const statusLabels: Record<string, string> = {
-  pending: "Looking for Driver",
-  accepted: "Driver Assigned",
-  in_progress: "In Transit",
-  completed: "Delivered",
-  cancelled: "Cancelled",
-};
-
 export function MoveCard({ move, isDriverView, onAction, actionLabel, actionVariant = "default", showTrack = false }: MoveCardProps) {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
+  const { t } = useTranslation();
   const [paymentOpen, setPaymentOpen] = useState(false);
   const displayDate = move.scheduledDate || move.createdAt;
+
+  const statusLabels: Record<string, string> = {
+    pending: t("status.pending"),
+    accepted: t("status.accepted"),
+    in_progress: t("status.inProgress"),
+    completed: t("status.completed"),
+    cancelled: t("status.cancelled"),
+  };
+
   const customerName = move.customer?.user 
-    ? `${move.customer.user.firstName || ''} ${move.customer.user.lastName || ''}`.trim() || 'Customer'
-    : 'Customer';
+    ? `${move.customer.user.firstName || ''} ${move.customer.user.lastName || ''}`.trim() || t("moveCard.customer")
+    : t("moveCard.customer");
 
   const canCancel = move.status === 'pending' && move.createdAt && 
     differenceInMinutes(new Date(), new Date(move.createdAt)) < 5;
@@ -56,12 +59,12 @@ export function MoveCard({ move, isDriverView, onAction, actionLabel, actionVari
     mutationFn: () => apiRequest("POST", `/api/moves/${move.id}/cancel`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/moves'] });
-      toast({ title: "Move cancelled", description: "Your move has been cancelled successfully." });
+      toast({ title: t("moveCard.moveCancelled"), description: t("moveCard.moveCancelledDesc") });
     },
     onError: (error: any) => {
       toast({ 
-        title: "Cannot cancel", 
-        description: error.message || "The 5-minute cancellation window has expired.",
+        title: t("moveCard.cancelFailed"), 
+        description: error.message || "",
         variant: "destructive"
       });
     },
@@ -81,14 +84,14 @@ export function MoveCard({ move, isDriverView, onAction, actionLabel, actionVari
                 className="text-[10px]"
                 data-testid={`badge-payment-${move.id}`}
               >
-                {isPaid ? "Paid" : "Unpaid"}
+                {isPaid ? t("moveCard.paid") : t("moveCard.unpaid")}
               </Badge>
             )}
           </div>
           {displayDate && (
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-2">
               <Clock className="w-3.5 h-3.5" />
-              {move.isImmediate ? 'ASAP' : format(new Date(displayDate), "MMM d, h:mm a")}
+              {move.isImmediate ? t("booking.asap") : format(new Date(displayDate), "MMM d, h:mm a")}
             </div>
           )}
         </div>
@@ -114,7 +117,7 @@ export function MoveCard({ move, isDriverView, onAction, actionLabel, actionVari
               <div className="w-1.5 h-1.5 rounded-full bg-blue-500" />
             </div>
             <div className="min-w-0 flex-1">
-              <div className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider">Pickup</div>
+              <div className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider">{t("moveCard.pickupAt")}</div>
               <p className="font-medium text-foreground text-sm truncate">{move.pickupAddress}</p>
             </div>
             {isDriverView && (move.status === 'accepted' || move.status === 'in_progress') && (
@@ -140,7 +143,7 @@ export function MoveCard({ move, isDriverView, onAction, actionLabel, actionVari
               <div className="w-1.5 h-1.5 rounded-full bg-primary" />
             </div>
             <div className="min-w-0 flex-1">
-              <div className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider">Dropoff</div>
+              <div className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider">{t("moveCard.dropoffAt")}</div>
               <p className="font-medium text-foreground text-sm truncate">{move.dropoffAddress}</p>
             </div>
             {isDriverView && move.status === 'in_progress' && (
@@ -166,10 +169,10 @@ export function MoveCard({ move, isDriverView, onAction, actionLabel, actionVari
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-1">
               <Package className="w-3.5 h-3.5" />
-              {move.itemCount || 1} item(s)
+              {move.itemCount || 1} {t("moveCard.items")}
             </div>
             {move.requiresHelper && (
-              <Badge variant="secondary" className="text-[10px] px-1.5 py-0">+Helper</Badge>
+              <Badge variant="secondary" className="text-[10px] px-1.5 py-0">+{t("booking.helpers")}</Badge>
             )}
           </div>
           {isDriverView && (
@@ -191,7 +194,7 @@ export function MoveCard({ move, isDriverView, onAction, actionLabel, actionVari
               data-testid={`button-track-${move.id}`}
             >
               <Navigation className="w-4 h-4 mr-2" />
-              Track
+              {t("moveCard.track")}
             </Button>
           )}
           {showPayment && (
@@ -204,12 +207,12 @@ export function MoveCard({ move, isDriverView, onAction, actionLabel, actionVari
               {isPaid ? (
                 <>
                   <CheckCircle2 className="w-4 h-4 mr-2 text-green-500" />
-                  Paid
+                  {t("moveCard.paid")}
                 </>
               ) : (
                 <>
                   <CreditCard className="w-4 h-4 mr-2" />
-                  Pay Now
+                  {t("moveCard.pay")}
                 </>
               )}
             </Button>
@@ -223,7 +226,7 @@ export function MoveCard({ move, isDriverView, onAction, actionLabel, actionVari
               data-testid={`button-cancel-${move.id}`}
             >
               <X className="w-4 h-4 mr-2" />
-              {cancelMutation.isPending ? "Cancelling..." : "Cancel Move"}
+              {cancelMutation.isPending ? t("moveCard.cancelling") : t("moveCard.cancelMove")}
             </Button>
           )}
           {onAction && actionLabel && (

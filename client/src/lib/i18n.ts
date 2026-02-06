@@ -269,6 +269,7 @@ const translations = {
     "moveCard.moveCancelledDesc": "Your move has been cancelled successfully.",
     "moveCard.cancelFailed": "Cancel Failed",
     "moveCard.minutesAgo": "min ago",
+    "moveCard.unpaid": "Unpaid",
   },
   "pt-BR": {
     "nav.dashboard": "Painel",
@@ -536,6 +537,7 @@ const translations = {
     "moveCard.moveCancelledDesc": "Sua mudanca foi cancelada com sucesso.",
     "moveCard.cancelFailed": "Falha ao Cancelar",
     "moveCard.minutesAgo": "min atras",
+    "moveCard.unpaid": "Nao pago",
   },
 } as const;
 
