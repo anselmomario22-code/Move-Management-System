@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
+import { registerObjectStorageRoutes } from "./replit_integrations/object_storage";
 import { isAdmin } from "./admin";
 import { calculatePrice } from "./pricing";
 import { api } from "@shared/routes";
@@ -126,6 +127,7 @@ export async function registerRoutes(
   
   await setupAuth(app);
   registerAuthRoutes(app);
+  registerObjectStorageRoutes(app);
 
   const express = await import('express');
   app.use('/uploads', express.default.static('uploads'));
