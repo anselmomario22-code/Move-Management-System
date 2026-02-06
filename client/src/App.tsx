@@ -89,9 +89,7 @@ function Router() {
 
         <Route path="/admin">
           <AuthWrapper>
-            <AdminGuard>
-              <AdminDashboard />
-            </AdminGuard>
+            <AdminDashboard />
           </AuthWrapper>
         </Route>
 

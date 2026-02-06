@@ -229,6 +229,7 @@ export default function BookMove() {
                             <LocationInput
                               data-testid="input-pickup"
                               value={field.value}
+                              autoDetect
                               onChange={(address, lat, lng) => {
                                 field.onChange(address);
                                 if (lat !== undefined && lng !== undefined) {

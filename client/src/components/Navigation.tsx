@@ -3,11 +3,13 @@ import { useAuth } from "@/hooks/use-auth";
 import { useProfile } from "@/hooks/use-profiles";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { LayoutDashboard, Truck, LogOut, PlusCircle, Box, ArrowLeftRight, UserPlus, FileText, Wallet, Briefcase, Shield, DollarSign, Globe, Package } from "lucide-react";
+import { LayoutDashboard, Truck, LogOut, PlusCircle, Box, ArrowLeftRight, UserPlus, FileText, Wallet, Briefcase, Shield, DollarSign, Globe, Package, Languages } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { api } from "@shared/routes";
+import { useTranslation, localeNames } from "@/lib/i18n";
 
 export function Navigation() {
   const { user, logout } = useAuth();
@@ -15,6 +17,7 @@ export function Navigation() {
   const [location, setLocation] = useLocation();
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { locale, setLocale, availableLocales } = useTranslation();
 
   const switchRole = useMutation({
     mutationFn: async (activeRole: 'customer' | 'driver') => {
@@ -141,6 +144,31 @@ export function Navigation() {
                   <span className="sm:hidden">{isActingAsDriver ? 'Customer' : 'Driver'}</span>
                 </Button>
               )}
+
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    data-testid="button-language-selector"
+                    title="Change language"
+                  >
+                    <Languages className="w-5 h-5" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  {availableLocales.map((loc) => (
+                    <DropdownMenuItem
+                      key={loc}
+                      onClick={() => setLocale(loc)}
+                      className={locale === loc ? "bg-primary/10 text-primary" : ""}
+                      data-testid={`button-locale-${loc}`}
+                    >
+                      {localeNames[loc]}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
 
               <div className="hidden sm:flex flex-col items-end">
                 <span className="text-sm font-medium text-foreground">

@@ -1,7 +1,8 @@
 import { useState, useCallback, useEffect, useRef } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { MapPin, Locate, Loader2, Map, X, Search } from "lucide-react";
+import { Badge } from "@/components/ui/badge";
+import { MapPin, Locate, Loader2, Map, CheckCircle } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { MapContainer, TileLayer, Marker, useMapEvents, useMap } from "react-leaflet";
 import L from "leaflet";
@@ -19,6 +20,7 @@ interface LocationInputProps {
   onChange: (address: string, lat?: number, lng?: number) => void;
   placeholder?: string;
   className?: string;
+  autoDetect?: boolean;
   "data-testid"?: string;
 }
 
@@ -49,8 +51,9 @@ function MapRecenter({ lat, lng }: { lat: number; lng: number }) {
 export function LocationInput({ 
   value, 
   onChange, 
-  placeholder = "Enter address",
+  placeholder = "Enter address or use GPS",
   className,
+  autoDetect = false,
   "data-testid": testId
 }: LocationInputProps) {
   const [isLocating, setIsLocating] = useState(false);
@@ -59,43 +62,69 @@ export function LocationInput({
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
-  const [mapPosition, setMapPosition] = useState<{ lat: number; lng: number }>({ lat: 25.276987, lng: 55.296249 }); // Default UAE
+  const [mapPosition, setMapPosition] = useState<{ lat: number; lng: number }>({ lat: -23.5505, lng: -46.6333 });
   const [userCountry, setUserCountry] = useState<string>("");
+  const [locationConfirmed, setLocationConfirmed] = useState(false);
   const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const autoDetectedRef = useRef(false);
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+
+  const reverseGeocode = useCallback(async (lat: number, lng: number): Promise<string> => {
+    try {
+      const response = await fetch(
+        `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json&addressdetails=1`,
+        { headers: { "Accept-Language": "en", "User-Agent": "MAAV-MovingApp/1.0" } }
+      );
+      if (response.ok) {
+        const data = await response.json();
+        if (data.address?.country_code) {
+          setUserCountry(data.address.country_code.toUpperCase());
+        }
+        return data.display_name || `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+      }
+    } catch {}
+    return `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+  }, []);
 
   useEffect(() => {
-    const detectCountry = async () => {
-      try {
-        if (navigator.geolocation) {
-          navigator.geolocation.getCurrentPosition(
-            async (position) => {
-              const { latitude, longitude } = position.coords;
-              setMapPosition({ lat: latitude, lng: longitude });
-              
-              try {
-                const response = await fetch(
-                  `https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json`,
-                  { headers: { "Accept-Language": "en", "User-Agent": "MAAV-MovingApp/1.0" } }
-                );
-                if (response.ok) {
-                  const data = await response.json();
-                  const countryCode = data.address?.country_code?.toUpperCase() || "";
-                  setUserCountry(countryCode);
-                }
-              } catch {
-              }
-            },
-            () => {
-            },
-            { enableHighAccuracy: false, timeout: 5000 }
-          );
+    if (autoDetectedRef.current) return;
+    autoDetectedRef.current = true;
+
+    if (!navigator.geolocation) return;
+
+    const doDetect = autoDetect && !value;
+
+    navigator.geolocation.getCurrentPosition(
+      async (position) => {
+        const { latitude, longitude } = position.coords;
+        setMapPosition({ lat: latitude, lng: longitude });
+
+        if (doDetect) {
+          setIsLocating(true);
+          const displayName = await reverseGeocode(latitude, longitude);
+          setCoords({ lat: latitude, lng: longitude });
+          onChangeRef.current(displayName, latitude, longitude);
+          setLocationConfirmed(false);
+          setIsLocating(false);
+        } else {
+          try {
+            const response = await fetch(
+              `https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json`,
+              { headers: { "Accept-Language": "en", "User-Agent": "MAAV-MovingApp/1.0" } }
+            );
+            if (response.ok) {
+              const data = await response.json();
+              setUserCountry(data.address?.country_code?.toUpperCase() || "");
+            }
+          } catch {}
         }
-      } catch {
-      }
-    };
-    detectCountry();
-  }, []);
+      },
+      () => {},
+      { enableHighAccuracy: false, timeout: 5000 }
+    );
+  }, [autoDetect, value, reverseGeocode]);
 
   const searchAddresses = useCallback(async (query: string) => {
     if (query.length < 3) {
@@ -106,16 +135,12 @@ export function LocationInput({
     setIsSearching(true);
     try {
       let url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}&format=json&limit=5&addressdetails=1`;
-      
       if (userCountry) {
         url += `&countrycodes=${userCountry.toLowerCase()}`;
       }
 
       const response = await fetch(url, {
-        headers: { 
-          "Accept-Language": "en",
-          "User-Agent": "MAAV-MovingApp/1.0"
-        }
+        headers: { "Accept-Language": "en", "User-Agent": "MAAV-MovingApp/1.0" }
       });
 
       if (response.ok) {
@@ -133,11 +158,13 @@ export function LocationInput({
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const newValue = e.target.value;
     onChange(newValue);
-    
+    setLocationConfirmed(false);
+    setCoords(null);
+
     if (searchTimeoutRef.current) {
       clearTimeout(searchTimeoutRef.current);
     }
-    
+
     searchTimeoutRef.current = setTimeout(() => {
       searchAddresses(newValue);
     }, 300);
@@ -147,16 +174,14 @@ export function LocationInput({
     const lat = parseFloat(suggestion.lat);
     const lng = parseFloat(suggestion.lon);
     setCoords({ lat, lng });
+    setLocationConfirmed(true);
     onChange(suggestion.display_name, lat, lng);
     setShowSuggestions(false);
     setSuggestions([]);
   };
 
-  const detectLocation = useCallback(() => {
-    if (!navigator.geolocation) {
-      alert("Geolocation is not supported by your browser");
-      return;
-    }
+  const detectLocation = useCallback(async () => {
+    if (!navigator.geolocation) return;
 
     setIsLocating(true);
 
@@ -165,59 +190,33 @@ export function LocationInput({
         const { latitude, longitude } = position.coords;
         setCoords({ lat: latitude, lng: longitude });
         setMapPosition({ lat: latitude, lng: longitude });
-        
-        try {
-          const response = await fetch(
-            `https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json`,
-            { headers: { "Accept-Language": "en", "User-Agent": "MAAV-MovingApp/1.0" } }
-          );
-          if (response.ok) {
-            const data = await response.json();
-            const displayName = data.display_name || `${latitude.toFixed(6)}, ${longitude.toFixed(6)}`;
-            onChange(displayName, latitude, longitude);
-          } else {
-            onChange(`${latitude.toFixed(6)}, ${longitude.toFixed(6)}`, latitude, longitude);
-          }
-        } catch {
-          onChange(`${latitude.toFixed(6)}, ${longitude.toFixed(6)}`, latitude, longitude);
-        }
-        
+
+        const displayName = await reverseGeocode(latitude, longitude);
+        onChange(displayName, latitude, longitude);
+        setLocationConfirmed(true);
         setIsLocating(false);
       },
-      (error) => {
-        console.error("Error getting location:", error);
-        alert("Unable to get your location. Please enter address manually.");
+      () => {
         setIsLocating(false);
       },
-      {
-        enableHighAccuracy: true,
-        timeout: 10000,
-        maximumAge: 0
-      }
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 0 }
     );
-  }, [onChange]);
+  }, [onChange, reverseGeocode]);
 
   const handleMapClick = async (lat: number, lng: number) => {
     setMapPosition({ lat, lng });
-    
-    try {
-      const response = await fetch(
-        `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json`,
-        { headers: { "Accept-Language": "en", "User-Agent": "MAAV-MovingApp/1.0" } }
-      );
-      if (response.ok) {
-        const data = await response.json();
-        const displayName = data.display_name || `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
-        setCoords({ lat, lng });
-        onChange(displayName, lat, lng);
-      }
-    } catch {
-      setCoords({ lat, lng });
-      onChange(`${lat.toFixed(6)}, ${lng.toFixed(6)}`, lat, lng);
-    }
+    const displayName = await reverseGeocode(lat, lng);
+    setCoords({ lat, lng });
+    onChange(displayName, lat, lng);
+    setLocationConfirmed(false);
+  };
+
+  const confirmLocation = () => {
+    setLocationConfirmed(true);
   };
 
   const confirmMapSelection = () => {
+    setLocationConfirmed(true);
     setMapOpen(false);
   };
 
@@ -234,7 +233,7 @@ export function LocationInput({
             onFocus={() => suggestions.length > 0 && setShowSuggestions(true)}
             onBlur={() => setTimeout(() => setShowSuggestions(false), 200)}
             placeholder={placeholder}
-            className={`pl-10 pr-10 h-12 ${className || ''}`}
+            className={`pl-10 pr-10 ${className || ''}`}
           />
           {isSearching && (
             <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 animate-spin text-muted-foreground" />
@@ -242,7 +241,7 @@ export function LocationInput({
           
           {showSuggestions && suggestions.length > 0 && (
             <div 
-              className="absolute z-50 w-full mt-1 bg-background border border-border rounded-lg shadow-lg max-h-60 overflow-y-auto"
+              className="absolute z-50 w-full mt-1 bg-background border border-border rounded-md shadow-lg max-h-60 overflow-y-auto"
               data-testid={testId ? `${testId}-suggestions` : undefined}
             >
               {suggestions.map((suggestion) => (
@@ -323,7 +322,7 @@ export function LocationInput({
             </div>
             <div className="p-4 pt-2 border-t bg-muted/20">
               {coords ? (
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
                   <div className="flex items-center gap-2 text-sm">
                     <MapPin className="w-4 h-4 text-primary" />
                     <span className="text-muted-foreground">
@@ -348,10 +347,30 @@ export function LocationInput({
       </div>
       
       {coords && value && (
-        <p className="text-xs text-muted-foreground mt-1 flex items-center gap-1">
-          <MapPin className="w-3 h-3" />
-          GPS: {coords.lat.toFixed(4)}, {coords.lng.toFixed(4)}
-        </p>
+        <div className="mt-1.5 flex items-center gap-2 flex-wrap">
+          <p className="text-xs text-muted-foreground flex items-center gap-1">
+            <MapPin className="w-3 h-3" />
+            GPS: {coords.lat.toFixed(4)}, {coords.lng.toFixed(4)}
+          </p>
+          {locationConfirmed ? (
+            <Badge variant="default" className="text-xs" data-testid={testId ? `${testId}-confirmed` : undefined}>
+              <CheckCircle className="w-3 h-3 mr-1" />
+              Confirmed
+            </Badge>
+          ) : (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={confirmLocation}
+              className="text-xs h-6"
+              data-testid={testId ? `${testId}-confirm-btn` : undefined}
+            >
+              <CheckCircle className="w-3 h-3 mr-1" />
+              Confirm this location
+            </Button>
+          )}
+        </div>
       )}
     </div>
   );
