@@ -8,29 +8,29 @@
   /* MAAV Logistics Brand — Teal/Cyan + Charcoal */
   --primary: 174 55% 45%;
   --primary-foreground: 0 0% 100%;
-  
+
   --secondary: 210 14% 96%;
   --secondary-foreground: 210 13% 25%;
-  
+
   --accent: 174 50% 95%;
   --accent-foreground: 174 55% 32%;
-  
+
   --background: 0 0% 100%;
   --foreground: 210 10% 18%;
-  
+
   --muted: 210 14% 96%;
   --muted-foreground: 210 9% 46%;
-  
+
   --card: 0 0% 100%;
   --card-foreground: 210 10% 18%;
-  
+
   --popover: 0 0% 100%;
   --popover-foreground: 210 10% 18%;
-  
+
   --border: 210 13% 91%;
   --input: 210 13% 91%;
   --ring: 174 55% 45%;
-  
+
   --destructive: 0 84% 60%;
   --destructive-foreground: 0 0% 100%;
 
@@ -43,29 +43,29 @@
 .dark {
   --primary: 174 55% 50%;
   --primary-foreground: 0 0% 100%;
-  
+
   --secondary: 210 14% 20%;
   --secondary-foreground: 210 14% 90%;
-  
+
   --accent: 174 40% 15%;
   --accent-foreground: 174 50% 70%;
-  
+
   --background: 210 15% 10%;
   --foreground: 210 14% 95%;
-  
+
   --muted: 210 14% 18%;
   --muted-foreground: 210 9% 60%;
-  
+
   --card: 210 14% 14%;
   --card-foreground: 210 14% 95%;
-  
+
   --popover: 210 14% 14%;
   --popover-foreground: 210 14% 95%;
-  
+
   --border: 210 13% 22%;
   --input: 210 13% 22%;
   --ring: 174 55% 50%;
-  
+
   --destructive: 0 62% 55%;
   --destructive-foreground: 0 0% 100%;
 }
@@ -74,11 +74,18 @@
   * {
     @apply border-border;
   }
+
   body {
     @apply bg-background text-foreground antialiased;
     font-family: var(--font-body);
   }
-  h1, h2, h3, h4, h5, h6 {
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
     font-family: var(--font-display);
     @apply font-bold tracking-tight text-foreground;
   }
@@ -88,7 +95,7 @@
   .text-balance {
     text-wrap: balance;
   }
-  
+
   .glass {
     @apply bg-white/80 backdrop-blur-md border border-white/20 shadow-xl;
   }
@@ -101,12 +108,15 @@
 ::-webkit-scrollbar {
   width: 6px;
 }
+
 ::-webkit-scrollbar-track {
   background: transparent;
 }
+
 ::-webkit-scrollbar-thumb {
   @apply bg-muted-foreground/20 rounded-full;
 }
+
 ::-webkit-scrollbar-thumb:hover {
   @apply bg-muted-foreground/40;
 }
