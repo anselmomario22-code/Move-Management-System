@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useMemo } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { useProfile } from "@/hooks/use-profiles";
 import { useVehicleTypes } from "@/hooks/use-vehicle-types";
@@ -52,6 +52,9 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
+import { getUserCountryCode } from "@/lib/currency";
+import { getRegionalConfig, applyPhoneMask, getPhoneWithCode } from "@/lib/regional";
+import { LocationInput } from "@/components/LocationInput";
 
 const vehicleIcons: Record<string, any> = {
   motorcycle: Bike,
@@ -70,6 +73,8 @@ export default function Landing() {
   const [, setLocation] = useLocation();
   const { t, locale, setLocale, availableLocales } = useTranslation();
   const { toast } = useToast();
+  const countryCode = getUserCountryCode();
+  const regional = useMemo(() => getRegionalConfig(countryCode), [countryCode]);
 
   const [showQuoteForm, setShowQuoteForm] = useState(false);
   const [quoteSending, setQuoteSending] = useState(false);
@@ -101,7 +106,11 @@ export default function Landing() {
     }
     setQuoteSending(true);
     try {
-      await apiRequest("POST", "/api/quote-request", quoteForm);
+      const fullWhatsapp = getPhoneWithCode(quoteForm.whatsapp, regional);
+      await apiRequest("POST", "/api/quote-request", {
+        ...quoteForm,
+        whatsapp: fullWhatsapp,
+      });
       setQuoteSuccess(true);
       toast({ title: t("landing.quoteSuccess") });
     } catch {
@@ -643,14 +652,20 @@ export default function Landing() {
 
                 <div className="space-y-2">
                   <Label htmlFor="quote-whatsapp">{t("landing.quoteWhatsApp")}</Label>
-                  <Input
-                    id="quote-whatsapp"
-                    value={quoteForm.whatsapp}
-                    onChange={(e) => setQuoteForm({ ...quoteForm, whatsapp: e.target.value })}
-                    placeholder="+55 (11) 99999-9999"
-                    required
-                    data-testid="input-quote-whatsapp"
-                  />
+                  <div className="flex gap-2">
+                    <div className="flex items-center px-3 border rounded-md bg-muted text-sm text-muted-foreground shrink-0">
+                      {regional.phoneCode}
+                    </div>
+                    <Input
+                      id="quote-whatsapp"
+                      value={quoteForm.whatsapp}
+                      onChange={(e) => setQuoteForm({ ...quoteForm, whatsapp: applyPhoneMask(e.target.value, regional) })}
+                      placeholder={regional.phonePlaceholder}
+                      maxLength={regional.phoneMaxLength}
+                      required
+                      data-testid="input-quote-whatsapp"
+                    />
+                  </div>
                 </div>
 
                 <div className="grid sm:grid-cols-2 gap-4">
@@ -686,27 +701,23 @@ export default function Landing() {
                   </div>
                 </div>
 
-                <div className="grid sm:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="quote-pickup">{t("landing.quotePickup")}</Label>
-                    <Input
-                      id="quote-pickup"
-                      value={quoteForm.pickupLocation}
-                      onChange={(e) => setQuoteForm({ ...quoteForm, pickupLocation: e.target.value })}
-                      required
-                      data-testid="input-quote-pickup"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="quote-delivery">{t("landing.quoteDelivery")}</Label>
-                    <Input
-                      id="quote-delivery"
-                      value={quoteForm.deliveryLocation}
-                      onChange={(e) => setQuoteForm({ ...quoteForm, deliveryLocation: e.target.value })}
-                      required
-                      data-testid="input-quote-delivery"
-                    />
-                  </div>
+                <div className="space-y-2">
+                  <Label>{t("landing.quotePickup")}</Label>
+                  <LocationInput
+                    value={quoteForm.pickupLocation}
+                    onChange={(address) => setQuoteForm({ ...quoteForm, pickupLocation: address })}
+                    placeholder={t("landing.quotePickup")}
+                    data-testid="input-quote-pickup"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>{t("landing.quoteDelivery")}</Label>
+                  <LocationInput
+                    value={quoteForm.deliveryLocation}
+                    onChange={(address) => setQuoteForm({ ...quoteForm, deliveryLocation: address })}
+                    placeholder={t("landing.quoteDelivery")}
+                    data-testid="input-quote-delivery"
+                  />
                 </div>
 
                 <Button
