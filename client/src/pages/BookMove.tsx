@@ -776,16 +776,14 @@ export default function BookMove() {
                 )}
 
                 <div className="flex justify-between pt-4 border-t gap-4">
-                  {step > 0 && (
-                    <Button 
-                      type="button" 
-                      variant="outline" 
-                      onClick={(e) => { e.preventDefault(); setStep(s => s - 1); }}
-                      data-testid="button-step-back"
-                    >
-                      {t("common.back")}
-                    </Button>
-                  )}
+                  <Button 
+                    type="button" 
+                    variant="outline" 
+                    onClick={(e) => { e.preventDefault(); if (step > 0) { setStep(s => s - 1); } else { setLocation("/"); } }}
+                    data-testid="button-step-back"
+                  >
+                    {t("common.back")}
+                  </Button>
                   
                   {step < lastStep ? (
                     <Button type="button" onClick={nextStep} data-testid="button-next">
