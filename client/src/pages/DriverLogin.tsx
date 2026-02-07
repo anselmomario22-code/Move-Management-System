@@ -183,7 +183,7 @@ export default function DriverLogin() {
               {t("driverLogin.noAccount")}
             </p>
             <p className="text-sm text-muted-foreground">
-              {t("login.createAccountDesc")}
+              {t("driverLogin.createAccountDesc")}
             </p>
             <Link href="/register-driver">
               <Button

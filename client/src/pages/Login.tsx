@@ -180,7 +180,7 @@ export default function Login() {
               {t("login.noAccountYet")}
             </p>
             <p className="text-sm text-muted-foreground">
-              {t("login.createAccountDesc")}
+              {t("login.createAccountDescClient")}
             </p>
             <Link href="/register">
               <Button

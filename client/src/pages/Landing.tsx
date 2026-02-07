@@ -163,7 +163,7 @@ export default function Landing() {
             ) : (
               <>
                 <Button
-                  variant="ghost"
+                  variant="outline"
                   className="font-medium"
                   onClick={() => setLocation("/login")}
                   data-testid="button-login-client"
