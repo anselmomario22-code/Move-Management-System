@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef, useMemo } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { useProfile } from "@/hooks/use-profiles";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -11,9 +11,18 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { api } from "@shared/routes";
-import { Loader2, User, Building2, Camera, Save, ArrowLeft } from "lucide-react";
+import { Loader2, User, Building2, Camera, Save, ArrowLeft, ImageIcon } from "lucide-react";
 import { Link } from "wouter";
 import { useTranslation } from "@/lib/i18n";
+import { useUpload } from "@/hooks/use-upload";
+import { getUserCountryCode } from "@/lib/currency";
+import { getRegionalConfig, applyPhoneMask } from "@/lib/regional";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 
 export default function ProfileSettings() {
   const { user } = useAuth();
@@ -21,6 +30,50 @@ export default function ProfileSettings() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const { t } = useTranslation();
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const cameraInputRef = useRef<HTMLInputElement>(null);
+  const countryCode = getUserCountryCode();
+  const regionalConfig = useMemo(() => getRegionalConfig(countryCode), [countryCode]);
+
+  const { uploadFile, isUploading: isUploadingPhoto } = useUpload({
+    onSuccess: async (response) => {
+      try {
+        await updateUserMutation.mutateAsync({ profileImageUrl: response.objectPath });
+        toast({
+          title: t("profile.photoUpdated"),
+          description: t("profile.photoSaved"),
+        });
+      } catch {
+        toast({
+          title: t("profile.saveError"),
+          description: t("profile.couldNotUpdate"),
+          variant: "destructive",
+        });
+      }
+    },
+    onError: (err) => {
+      toast({
+        title: t("profile.saveError"),
+        description: err.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleFileSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      toast({ title: t("profile.invalidFormat"), description: t("profile.selectImage"), variant: "destructive" });
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast({ title: t("profile.fileTooLarge"), description: t("profile.maxFileSize"), variant: "destructive" });
+      return;
+    }
+    await uploadFile(file);
+    e.target.value = "";
+  };
 
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -47,7 +100,7 @@ export default function ProfileSettings() {
 
   useEffect(() => {
     if (profile) {
-      setPhone(profile.phone || "");
+      setPhone(profile.phone ? applyPhoneMask(profile.phone, regionalConfig) : "");
       setBio(profile.bio || "");
       setAccountType((profile as any).accountType || "person");
       setCompanyName((profile as any).companyName || "");
@@ -55,7 +108,7 @@ export default function ProfileSettings() {
       setTradingName((profile as any).tradingName || "");
       setStateRegistration((profile as any).stateRegistration || "");
       setCompanyAddress((profile as any).companyAddress || "");
-      setCompanyPhone((profile as any).companyPhone || "");
+      setCompanyPhone((profile as any).companyPhone ? applyPhoneMask((profile as any).companyPhone, regionalConfig) : "");
       setCompanyEmail((profile as any).companyEmail || "");
     }
   }, [profile]);
@@ -160,20 +213,58 @@ export default function ProfileSettings() {
       </div>
 
       <div className="flex items-center gap-4 mb-8">
-        <div className="relative group">
-          <Avatar className="h-20 w-20 border-2 border-border">
-            <AvatarImage src={user.profileImageUrl || undefined} />
-            <AvatarFallback className="text-xl font-bold">
-              {user.firstName?.[0]}{user.lastName?.[0]}
-            </AvatarFallback>
-          </Avatar>
-          <div
-            className="absolute inset-0 flex items-center justify-center rounded-full bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
-            data-testid="button-change-photo"
-          >
-            <Camera className="w-6 h-6 text-white" />
-          </div>
-        </div>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <div className="relative group cursor-pointer" data-testid="button-change-photo">
+              <Avatar className="h-20 w-20 border-2 border-border">
+                <AvatarImage src={user.profileImageUrl || undefined} />
+                <AvatarFallback className="text-xl font-bold">
+                  {user.firstName?.[0]}{user.lastName?.[0]}
+                </AvatarFallback>
+              </Avatar>
+              <div className="absolute inset-0 flex items-center justify-center rounded-full bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity">
+                {isUploadingPhoto ? (
+                  <Loader2 className="w-6 h-6 text-white animate-spin" />
+                ) : (
+                  <Camera className="w-6 h-6 text-white" />
+                )}
+              </div>
+            </div>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start">
+            <DropdownMenuItem
+              onClick={() => cameraInputRef.current?.click()}
+              data-testid="menu-take-photo"
+            >
+              <Camera className="w-4 h-4 mr-2" />
+              {t("profile.takePhoto")}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onClick={() => fileInputRef.current?.click()}
+              data-testid="menu-upload-photo"
+            >
+              <ImageIcon className="w-4 h-4 mr-2" />
+              {t("profile.uploadPhoto")}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+        <input
+          ref={cameraInputRef}
+          type="file"
+          accept="image/*"
+          capture="user"
+          className="hidden"
+          onChange={handleFileSelected}
+          data-testid="input-camera-capture"
+        />
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept="image/*"
+          className="hidden"
+          onChange={handleFileSelected}
+          data-testid="input-file-upload"
+        />
         <div>
           <h2 className="text-lg font-semibold text-foreground" data-testid="text-profile-name">
             {user.firstName} {user.lastName}
@@ -239,8 +330,9 @@ export default function ProfileSettings() {
                 <Input
                   id="phone"
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  placeholder={t("profile.phonePlaceholder")}
+                  onChange={(e) => setPhone(applyPhoneMask(e.target.value, regionalConfig))}
+                  placeholder={regionalConfig.phonePlaceholder}
+                  maxLength={regionalConfig.phoneMaxLength}
                   data-testid="input-profile-phone"
                 />
               </div>
@@ -376,8 +468,9 @@ export default function ProfileSettings() {
                       <Input
                         id="companyPhone"
                         value={companyPhone}
-                        onChange={(e) => setCompanyPhone(e.target.value)}
-                        placeholder="(11) 1234-5678"
+                        onChange={(e) => setCompanyPhone(applyPhoneMask(e.target.value, regionalConfig))}
+                        placeholder={regionalConfig.phonePlaceholder}
+                        maxLength={regionalConfig.phoneMaxLength}
                         data-testid="input-company-phone"
                       />
                     </div>
