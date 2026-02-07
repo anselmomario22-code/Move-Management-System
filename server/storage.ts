@@ -410,10 +410,7 @@ export class DatabaseStorage implements IStorage {
 
   async getInvitationByEmail(email: string): Promise<Invitation | undefined> {
     const [result] = await db.select().from(invitations)
-      .where(and(
-        eq(invitations.email, email.toLowerCase()),
-        eq(invitations.status, 'pending')
-      ))
+      .where(eq(invitations.email, email.toLowerCase()))
       .limit(1);
     return result;
   }
