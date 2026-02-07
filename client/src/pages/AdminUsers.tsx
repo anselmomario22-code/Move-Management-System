@@ -24,6 +24,18 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Textarea } from "@/components/ui/textarea";
+import { Checkbox } from "@/components/ui/checkbox";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import {
   Users,
   Plus,
@@ -39,6 +51,9 @@ import {
   Building2,
   Eye,
   EyeOff,
+  Edit,
+  Trash2,
+  Save,
 } from "lucide-react";
 import type { ProfileWithUser } from "@shared/schema";
 
@@ -70,6 +85,17 @@ export default function AdminUsers() {
     adminPermissions: [] as string[],
   });
   const [showPassword, setShowPassword] = useState(false);
+  const [editUserOpen, setEditUserOpen] = useState(false);
+  const [editingUser, setEditingUser] = useState<ProfileWithUser | null>(null);
+  const [editForm, setEditForm] = useState({
+    role: "",
+    phone: "",
+    verificationStatus: "",
+    canBeDriver: false,
+    bio: "",
+  });
+  const [deleteUserOpen, setDeleteUserOpen] = useState(false);
+  const [deletingUser, setDeletingUser] = useState<ProfileWithUser | null>(null);
 
   const { data: profiles, isLoading } = useQuery<ProfileWithUser[]>({
     queryKey: ["/api/admin/profiles"],
@@ -91,6 +117,39 @@ export default function AdminUsers() {
     },
   });
 
+  const editUserMutation = useMutation({
+    mutationFn: async ({ userId, data }: { userId: string; data: any }) => {
+      const res = await apiRequest("PATCH", `/api/admin/profiles/${userId}`, data);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/profiles"] });
+      toast({ title: t("admin.userUpdated") || "User updated" });
+      setEditUserOpen(false);
+      setEditingUser(null);
+    },
+    onError: (error: Error) => {
+      toast({ title: t("admin.updateFailed") || "Update failed", description: error.message, variant: "destructive" });
+    },
+  });
+
+  const deleteUserMutation = useMutation({
+    mutationFn: async (userId: string) => {
+      const res = await apiRequest("DELETE", `/api/admin/profiles/${userId}`);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/profiles"] });
+      toast({ title: t("admin.userDeleted") || "User deleted" });
+      setDeleteUserOpen(false);
+      setDeletingUser(null);
+      setViewProfile(null);
+    },
+    onError: (error: Error) => {
+      toast({ title: t("admin.deleteFailed") || "Delete failed", description: error.message, variant: "destructive" });
+    },
+  });
+
   const filteredProfiles = profiles?.filter((p) => {
     const fullName = `${p.user?.firstName || ""} ${p.user?.lastName || ""}`.toLowerCase();
     const email = (p.user?.email || "").toLowerCase();
@@ -107,6 +166,44 @@ export default function AdminUsers() {
         : [...prev.adminPermissions, perm],
     }));
   };
+
+  function openEditUser(profile: ProfileWithUser) {
+    setEditingUser(profile);
+    setEditForm({
+      role: profile.role || "customer",
+      phone: profile.phone || "",
+      verificationStatus: profile.verificationStatus || "pending",
+      canBeDriver: profile.canBeDriver || false,
+      bio: profile.bio || "",
+    });
+    setEditUserOpen(true);
+  }
+
+  function handleEditSave() {
+    if (!editingUser) return;
+    const data: Record<string, any> = {};
+    if (editForm.role !== editingUser.role) data.role = editForm.role;
+    if (editForm.phone !== (editingUser.phone || "")) data.phone = editForm.phone;
+    if (editForm.verificationStatus !== (editingUser.verificationStatus || "pending")) data.verificationStatus = editForm.verificationStatus;
+    if (editForm.canBeDriver !== (editingUser.canBeDriver || false)) data.canBeDriver = editForm.canBeDriver;
+    if (editForm.bio !== (editingUser.bio || "")) data.bio = editForm.bio;
+    
+    if (Object.keys(data).length === 0) {
+      setEditUserOpen(false);
+      return;
+    }
+    editUserMutation.mutate({ userId: editingUser.userId, data });
+  }
+
+  function openDeleteUser(profile: ProfileWithUser) {
+    setDeletingUser(profile);
+    setDeleteUserOpen(true);
+  }
+
+  function handleDeleteUser() {
+    if (!deletingUser) return;
+    deleteUserMutation.mutate(deletingUser.userId);
+  }
 
   const getRoleBadge = (profile: ProfileWithUser) => {
     if (profile.role === 'admin') {
@@ -208,6 +305,24 @@ export default function AdminUsers() {
                         <Building2 className="h-3 w-3 mr-1" />
                         {t("admin.companyBadge")}
                       </Badge>
+                    )}
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => openEditUser(profile)}
+                      data-testid={`button-edit-user-${profile.id}`}
+                    >
+                      <Edit className="h-4 w-4" />
+                    </Button>
+                    {isMaster && profile.userId !== myProfile?.userId && (
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => openDeleteUser(profile)}
+                        data-testid={`button-delete-user-${profile.id}`}
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
                     )}
                     <Button
                       variant="ghost"
@@ -325,6 +440,29 @@ export default function AdminUsers() {
                   </div>
                 </div>
               )}
+
+              <div className="flex flex-row flex-wrap gap-2 pt-3 border-t">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => { setViewProfile(null); openEditUser(viewProfile); }}
+                  data-testid="button-detail-edit-user"
+                >
+                  <Edit className="h-4 w-4 mr-1" />
+                  {t("admin.editUser") || "Edit User"}
+                </Button>
+                {isMaster && viewProfile.userId !== myProfile?.userId && (
+                  <Button
+                    size="sm"
+                    variant="destructive"
+                    onClick={() => { setViewProfile(null); openDeleteUser(viewProfile); }}
+                    data-testid="button-detail-delete-user"
+                  >
+                    <Trash2 className="h-4 w-4 mr-1" />
+                    {t("admin.deleteUser") || "Delete User"}
+                  </Button>
+                )}
+              </div>
             </div>
           )}
         </DialogContent>
@@ -443,6 +581,110 @@ export default function AdminUsers() {
           </div>
         </DialogContent>
       </Dialog>
+
+      <Dialog open={editUserOpen} onOpenChange={setEditUserOpen}>
+        <DialogContent className="max-w-lg" data-testid="dialog-edit-user">
+          <DialogHeader>
+            <DialogTitle>{t("admin.editUser") || "Edit User"}</DialogTitle>
+            <DialogDescription>
+              {editingUser?.user?.firstName} {editingUser?.user?.lastName} ({editingUser?.user?.email})
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div className="space-y-1.5">
+              <Label>{t("admin.role") || "Role"}</Label>
+              <Select value={editForm.role} onValueChange={(val) => setEditForm(prev => ({ ...prev, role: val }))}>
+                <SelectTrigger data-testid="select-edit-role">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="customer">{t("admin.customerBadge")}</SelectItem>
+                  <SelectItem value="driver">{t("admin.driverBadge")}</SelectItem>
+                  <SelectItem value="admin">Admin</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-1.5">
+              <Label>{t("admin.phone") || "Phone"}</Label>
+              <Input
+                value={editForm.phone}
+                onChange={(e) => setEditForm(prev => ({ ...prev, phone: e.target.value }))}
+                data-testid="input-edit-phone"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <Label>{t("admin.verificationStatus") || "Verification Status"}</Label>
+              <Select value={editForm.verificationStatus} onValueChange={(val) => setEditForm(prev => ({ ...prev, verificationStatus: val }))}>
+                <SelectTrigger data-testid="select-edit-verification">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="pending">{t("admin.pending") || "Pending"}</SelectItem>
+                  <SelectItem value="approved">{t("admin.approved") || "Approved"}</SelectItem>
+                  <SelectItem value="rejected">{t("admin.rejected") || "Rejected"}</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex items-center gap-2">
+              <Checkbox
+                checked={editForm.canBeDriver}
+                onCheckedChange={(checked) => setEditForm(prev => ({ ...prev, canBeDriver: !!checked }))}
+                data-testid="checkbox-can-be-driver"
+              />
+              <Label>{t("admin.canBeDriver") || "Can Be Driver"}</Label>
+            </div>
+            <div className="space-y-1.5">
+              <Label>{t("admin.bio") || "Bio"}</Label>
+              <Textarea
+                value={editForm.bio}
+                onChange={(e) => setEditForm(prev => ({ ...prev, bio: e.target.value }))}
+                data-testid="input-edit-bio"
+              />
+            </div>
+            <div className="flex flex-row flex-wrap justify-end gap-2 pt-2">
+              <Button variant="outline" onClick={() => setEditUserOpen(false)} data-testid="button-edit-user-cancel">
+                {t("common.cancel")}
+              </Button>
+              <Button
+                onClick={handleEditSave}
+                disabled={editUserMutation.isPending}
+                data-testid="button-edit-user-save"
+              >
+                {editUserMutation.isPending && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
+                <Save className="h-4 w-4 mr-1" />
+                {t("common.save")}
+              </Button>
+            </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <AlertDialog open={deleteUserOpen} onOpenChange={setDeleteUserOpen}>
+        <AlertDialogContent data-testid="dialog-delete-user">
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("admin.deleteUser") || "Delete User"}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t("admin.deleteUserConfirm") || "Are you sure you want to delete this user? This action cannot be undone. All their shipments, reviews, and data will be permanently removed."}
+              {deletingUser && (
+                <span className="block mt-2 font-medium">
+                  {deletingUser.user?.firstName} {deletingUser.user?.lastName} ({deletingUser.user?.email})
+                </span>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel data-testid="button-delete-user-cancel">{t("common.cancel")}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleDeleteUser}
+              className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+              data-testid="button-delete-user-confirm"
+            >
+              {deleteUserMutation.isPending && <Loader2 className="h-4 w-4 mr-1 animate-spin" />}
+              {t("common.delete") || "Delete"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

@@ -139,7 +139,7 @@ export function Navigation() {
               </div>
             </div>
 
-            <div className={`flex items-center gap-2 sm:gap-4 ${isAdmin ? 'text-white' : ''}`}>
+            <div className="flex items-center gap-2 sm:gap-4">
               {canSwitchRoles && (
                 <Button
                   variant="outline"

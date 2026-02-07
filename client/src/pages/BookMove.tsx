@@ -15,7 +15,7 @@ import { ArrowLeft, ArrowDown, MapPin, Calendar as CalendarIcon, Package, Bike, 
 import { z } from "zod";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { formatCurrency } from "@/lib/currency";
+import { formatCurrency, getUserCurrencyCode } from "@/lib/currency";
 import { useTranslation, tVehicleName, tVehicleDesc } from "@/lib/i18n";
 import { useAuth } from "@/hooks/use-auth";
 import { useProfile } from "@/hooks/use-profiles";
@@ -124,7 +124,7 @@ export default function BookMove() {
   const requiresHelper = form.watch("requiresHelper");
   const itemCount = form.watch("itemCount");
   const isImmediate = form.watch("isImmediate");
-  const [priceCurrency, setPriceCurrency] = useState("BRL");
+  const [priceCurrency, setPriceCurrency] = useState(getUserCurrencyCode());
   const [isCalculating, setIsCalculating] = useState(false);
 
   const [guestMoveId, setGuestMoveId] = useState<number | null>(null);
@@ -149,7 +149,7 @@ export default function BookMove() {
     },
     onSuccess: (data) => {
       setEstimatedPrice(data.price);
-      setPriceCurrency(data.currency || "BRL");
+      setPriceCurrency(data.currency || getUserCurrencyCode());
       setIsCalculating(false);
     },
     onError: () => {

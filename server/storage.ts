@@ -63,6 +63,7 @@ export interface IStorage {
   updateInvitationStatus(id: number, status: string): Promise<Invitation>;
   deleteInvitation(id: number): Promise<void>;
   updateUser(userId: string, updates: Partial<{ firstName: string; lastName: string; email: string; profileImageUrl: string }>): Promise<User>;
+  deleteUser(userId: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -452,6 +453,29 @@ export class DatabaseStorage implements IStorage {
       .where(eq(users.id, userId))
       .returning();
     return updated;
+  }
+
+  async deleteUser(userId: string): Promise<void> {
+    const profile = await this.getProfile(userId);
+    if (profile) {
+      const profileMoves = await db.select().from(moves).where(
+        or(eq(moves.customerId, profile.id), eq(moves.driverId, profile.id))
+      );
+      for (const move of profileMoves) {
+        await db.delete(payments).where(eq(payments.moveId, move.id));
+        await db.delete(reviews).where(eq(reviews.moveId, move.id));
+      }
+      await db.delete(moves).where(
+        or(eq(moves.customerId, profile.id), eq(moves.driverId, profile.id))
+      );
+      await db.delete(reviews).where(
+        or(eq(reviews.reviewerId, profile.id), eq(reviews.targetId, profile.id))
+      );
+      await db.delete(profiles).where(eq(profiles.userId, userId));
+    }
+    await db.delete(auditLogs).where(eq(auditLogs.userId, userId));
+    await db.delete(invitations).where(eq(invitations.invitedByUserId, userId));
+    await db.delete(users).where(eq(users.id, userId));
   }
 }
 

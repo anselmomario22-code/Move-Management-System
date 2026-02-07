@@ -1522,6 +1522,41 @@ export async function registerRoutes(
     }
   });
 
+  app.delete('/api/admin/profiles/:userId', isAuthenticated, isAdmin, isAdminMaster, async (req: any, res) => {
+    try {
+      const targetUserId = req.params.userId;
+      const adminUserId = req.user.claims.sub;
+      
+      if (targetUserId === adminUserId) {
+        return res.status(400).json({ message: "Cannot delete your own account" });
+      }
+      
+      const targetProfile = await storage.getProfile(targetUserId);
+      if (!targetProfile) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      
+      await storage.createAuditLog({
+        userId: adminUserId,
+        action: 'user_deleted',
+        entityType: 'user',
+        entityId: targetUserId,
+        details: { 
+          email: targetProfile.user?.email,
+          role: targetProfile.role,
+          name: `${targetProfile.user?.firstName} ${targetProfile.user?.lastName}`
+        } as any,
+      });
+      
+      await storage.deleteUser(targetUserId);
+      
+      res.json({ success: true });
+    } catch (err) {
+      console.error("Delete user error:", err);
+      res.status(500).json({ message: "Error deleting user" });
+    }
+  });
+
   app.patch('/api/admin/update-admin/:userId', isAuthenticated, isAdmin, isAdminMaster, async (req: any, res) => {
     try {
       const targetUserId = req.params.userId;
