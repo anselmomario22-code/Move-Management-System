@@ -534,7 +534,7 @@ export default function Landing() {
             </p>
 
             {/* Admin Link - Discreto no rodapé */}
-            <Link href="/admin/setup">
+            <Link href="/admin/login">
               <div
                 className="w-1.5 h-1.5 bg-muted-foreground/30 rounded-full hover:bg-muted-foreground/60 transition-colors cursor-pointer"
                 title="Admin Access"

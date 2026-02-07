@@ -31,6 +31,7 @@ export interface IStorage {
   getCountry(id: number): Promise<CountryWithCities | undefined>;
   createCountry(country: InsertCountry): Promise<Country>;
   updateCountry(id: number, updates: Partial<InsertCountry>): Promise<Country>;
+  deleteCountry(id: number): Promise<void>;
   getCities(countryId?: number): Promise<City[]>;
   createCity(city: InsertCity): Promise<City>;
   updateCity(id: number, updates: Partial<InsertCity>): Promise<City>;
@@ -287,6 +288,12 @@ export class DatabaseStorage implements IStorage {
     }
     const [c] = await db.update(countries).set(safeUpdates).where(eq(countries.id, id)).returning();
     return c;
+  }
+
+  async deleteCountry(id: number): Promise<void> {
+    await db.delete(cities).where(eq(cities.countryId, id));
+    await db.delete(pricingRules).where(eq(pricingRules.countryId, id));
+    await db.delete(countries).where(eq(countries.id, id));
   }
 
   async getCities(countryId?: number): Promise<City[]> {

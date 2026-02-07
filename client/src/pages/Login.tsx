@@ -165,10 +165,11 @@ export default function Login() {
 
           <div className="mt-6 pt-4 border-t border-border text-center">
             <p className="text-sm text-muted-foreground">
-              Não tem uma conta?{" "}
+              Não tem uma conta? Não tem problema,{" "}
               <Link href="/book" className="text-primary font-medium hover:underline" data-testid="link-register">
-                Cadastre-se ao fazer uma reserva
-              </Link>
+                siga com a sua reserva
+              </Link>{" "}
+              e cadastre-se depois.
             </p>
           </div>
         </Card>

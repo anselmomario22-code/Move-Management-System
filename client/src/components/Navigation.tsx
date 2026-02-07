@@ -54,8 +54,6 @@ export function Navigation() {
   const canSwitchRoles = !isAdmin && (profile.role === 'driver' || canSwitchToDriver);
   
   const showBecomeDriver = !isAdmin && !profile.canBeDriver && profile.role !== 'driver';
-  
-  const adminIsApprovedDriver = isAdmin && profile.canBeDriver && profile.verificationStatus === 'approved';
 
   return (
     <>
@@ -85,6 +83,9 @@ export function Navigation() {
                     <NavLink href="/admin/shipments" active={location === "/admin/shipments"} icon={Package}>
                       {t("nav.shipments")}
                     </NavLink>
+                    <NavLink href="/admin/users" active={location === "/admin/users"} icon={User}>
+                      Usuários
+                    </NavLink>
                     <NavLink href="/admin/pricing" active={location === "/admin/pricing"} icon={DollarSign}>
                       {t("nav.pricing")}
                     </NavLink>
@@ -92,24 +93,8 @@ export function Navigation() {
                       {t("nav.countries")}
                     </NavLink>
                     <NavLink href="/admin/invitations" active={location === "/admin/invitations"} icon={Mail}>
-                      Invitations
+                      Convites
                     </NavLink>
-                    <NavLink href="/dashboard" active={location === "/dashboard"} icon={LayoutDashboard}>
-                      {t("nav.dashboard")}
-                    </NavLink>
-                    <NavLink href="/book" active={location === "/book"} icon={PlusCircle}>
-                      {t("nav.bookMove")}
-                    </NavLink>
-                    {adminIsApprovedDriver && (
-                      <>
-                        <NavLink href="/driver" active={location === "/driver" || location === "/driver-dashboard"} icon={Briefcase}>
-                          {t("nav.myJobs")}
-                        </NavLink>
-                        <NavLink href="/available-jobs" active={location === "/available-jobs"} icon={Truck}>
-                          {t("nav.findJobs")}
-                        </NavLink>
-                      </>
-                    )}
                   </>
                 )}
 
@@ -254,9 +239,9 @@ export function Navigation() {
           {isAdmin && (
             <>
               <MobileNavLink href="/admin" active={location === "/admin"} icon={Shield} label="Admin" />
-              <MobileNavLink href="/admin/invitations" active={location === "/admin/invitations"} icon={Mail} label="Invite" />
-              <MobileNavLink href="/dashboard" active={location === "/dashboard"} icon={LayoutDashboard} label={t("nav.dashboard")} />
-              <MobileNavLink href="/book" active={location === "/book"} icon={PlusCircle} label={t("nav.bookMove")} />
+              <MobileNavLink href="/admin/shipments" active={location === "/admin/shipments"} icon={Package} label={t("nav.shipments")} />
+              <MobileNavLink href="/admin/users" active={location === "/admin/users"} icon={User} label="Usuários" />
+              <MobileNavLink href="/admin/countries" active={location === "/admin/countries"} icon={Globe} label={t("nav.countries")} />
             </>
           )}
           {isActingAsCustomer && (

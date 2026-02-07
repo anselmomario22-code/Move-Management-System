@@ -3,7 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
 import { registerObjectStorageRoutes } from "./replit_integrations/object_storage";
-import { isAdmin } from "./admin";
+import { isAdmin, isAdminMaster } from "./admin";
 import { calculatePrice } from "./pricing";
 import { api } from "@shared/routes";
 import { z } from "zod";
@@ -646,6 +646,54 @@ export async function registerRoutes(
         return res.status(400).json({ message: err.errors[0].message });
       }
       console.error("Login error:", err);
+      res.status(500).json({ message: "Erro ao fazer login" });
+    }
+  });
+
+  app.post("/api/auth/admin-login", async (req: any, res) => {
+    try {
+      const { email, password } = z.object({
+        email: z.string().email(),
+        password: z.string().min(1),
+      }).parse(req.body);
+
+      const user = await db.query.users.findFirst({
+        where: (u, { eq: eq2 }) => eq2(u.email, email)
+      });
+
+      if (!user || !user.passwordHash) {
+        return res.status(401).json({ message: "Email ou senha inválidos" });
+      }
+
+      const isValid = await bcrypt.compare(password, user.passwordHash);
+      if (!isValid) {
+        return res.status(401).json({ message: "Email ou senha inválidos" });
+      }
+
+      const profile = await storage.getProfile(user.id);
+      if (!profile || profile.role !== 'admin') {
+        return res.status(403).json({ message: "Acesso negado. Esta conta não tem permissões de administrador." });
+      }
+
+      const sessionUser = {
+        claims: { sub: user.id },
+        auth_type: 'password',
+      };
+
+      req.login(sessionUser, (loginErr: any) => {
+        if (loginErr) {
+          return res.status(500).json({ message: "Erro ao fazer login" });
+        }
+        res.json({
+          success: true,
+          user: { id: user.id, email: user.email, firstName: user.firstName, lastName: user.lastName },
+          adminLevel: profile.adminLevel,
+        });
+      });
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
       res.status(500).json({ message: "Erro ao fazer login" });
     }
   });
@@ -1386,6 +1434,94 @@ export async function registerRoutes(
     res.json(updated);
   });
 
+  app.post('/api/admin/create-admin', isAuthenticated, isAdmin, isAdminMaster, async (req: any, res) => {
+    try {
+      const { email, password, firstName, lastName, adminLevel, adminPermissions } = z.object({
+        email: z.string().email(),
+        password: z.string().min(6),
+        firstName: z.string().min(1),
+        lastName: z.string().min(1),
+        adminLevel: z.enum(['master', 'restricted']),
+        adminPermissions: z.array(z.string()).optional().default([]),
+      }).parse(req.body);
+
+      const existingUser = await db.query.users.findFirst({
+        where: (u, { eq: eq2 }) => eq2(u.email, email)
+      });
+      if (existingUser) {
+        return res.status(400).json({ message: "Já existe um usuário com este email" });
+      }
+
+      const passwordHash = await bcrypt.hash(password, 10);
+      const [newUser] = await db.insert(users).values({
+        email,
+        firstName,
+        lastName,
+        passwordHash,
+        emailVerified: true,
+      }).returning();
+
+      await storage.createProfile(newUser.id, {
+        role: 'admin',
+        activeRole: 'admin' as any,
+        adminLevel: adminLevel as any,
+        adminPermissions: adminPermissions,
+      });
+
+      await storage.createAuditLog({
+        userId: req.user.claims.sub,
+        action: 'admin_created',
+        entityType: 'user',
+        entityId: newUser.id,
+        details: { email, adminLevel, adminPermissions } as any,
+      });
+
+      res.status(201).json({ success: true, userId: newUser.id, email });
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      console.error("Create admin error:", err);
+      res.status(500).json({ message: "Erro ao criar administrador" });
+    }
+  });
+
+  app.patch('/api/admin/update-admin/:userId', isAuthenticated, isAdmin, isAdminMaster, async (req: any, res) => {
+    try {
+      const targetUserId = req.params.userId;
+      const { adminLevel, adminPermissions } = z.object({
+        adminLevel: z.enum(['master', 'restricted']).optional(),
+        adminPermissions: z.array(z.string()).optional(),
+      }).parse(req.body);
+
+      const profile = await storage.getProfile(targetUserId);
+      if (!profile || profile.role !== 'admin') {
+        return res.status(404).json({ message: "Admin não encontrado" });
+      }
+
+      const updates: Record<string, any> = {};
+      if (adminLevel !== undefined) updates.adminLevel = adminLevel;
+      if (adminPermissions !== undefined) updates.adminPermissions = adminPermissions;
+
+      const updated = await storage.updateProfile(targetUserId, updates);
+
+      await storage.createAuditLog({
+        userId: req.user.claims.sub,
+        action: 'admin_updated',
+        entityType: 'profile',
+        entityId: targetUserId,
+        details: { adminLevel, adminPermissions } as any,
+      });
+
+      res.json(updated);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      res.status(500).json({ message: "Erro ao atualizar admin" });
+    }
+  });
+
   // Admin Countries
   app.get(api.admin.countries.list.path, isAuthenticated, isAdmin, async (req: any, res) => {
     const allCountries = await storage.getCountries();
@@ -1431,6 +1567,27 @@ export async function registerRoutes(
     });
     
     res.json(country);
+  });
+
+  app.delete('/api/admin/countries/:id', isAuthenticated, isAdmin, async (req: any, res) => {
+    const userId = req.user.claims.sub;
+    const id = parseInt(req.params.id);
+    if (isNaN(id)) return res.status(400).json({ message: "Invalid ID" });
+
+    try {
+      await storage.deleteCountry(id);
+      await storage.createAuditLog({
+        userId,
+        action: 'country_delete',
+        entityType: 'country',
+        entityId: String(id),
+        details: {} as any,
+      });
+      res.json({ ok: true });
+    } catch (err) {
+      console.error("Delete country error:", err);
+      res.status(500).json({ message: "Erro ao apagar país" });
+    }
   });
 
   // Admin Cities

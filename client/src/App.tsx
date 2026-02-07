@@ -21,7 +21,8 @@ import AdminShipments from "@/pages/AdminShipments";
 import AdminPricing from "@/pages/AdminPricing";
 import AdminCountries from "@/pages/AdminCountries";
 import AdminInvitations from "@/pages/AdminInvitations";
-import AdminSetup from "@/pages/AdminSetup";
+import AdminLogin from "@/pages/AdminLogin";
+import AdminUsers from "@/pages/AdminUsers";
 import Login from "@/pages/Login";
 import ProfileSettings from "@/pages/ProfileSettings";
 import NotFound from "@/pages/not-found";
@@ -37,6 +38,7 @@ function Router() {
       <Switch>
         <Route path="/" component={Landing} />
         <Route path="/login" component={Login} />
+        <Route path="/admin/login" component={AdminLogin} />
         
         <Route path="/profile">
           <AuthWrapper>
@@ -86,8 +88,6 @@ function Router() {
           </AuthWrapper>
         </Route>
 
-        <Route path="/admin/setup" component={AdminSetup} />
-
         <Route path="/admin">
           <AuthWrapper>
             <AdminGuard>
@@ -124,6 +124,14 @@ function Router() {
           <AuthWrapper>
             <AdminGuard>
               <AdminInvitations />
+            </AdminGuard>
+          </AuthWrapper>
+        </Route>
+
+        <Route path="/admin/users">
+          <AuthWrapper>
+            <AdminGuard>
+              <AdminUsers />
             </AdminGuard>
           </AuthWrapper>
         </Route>

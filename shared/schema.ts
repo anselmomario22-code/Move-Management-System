@@ -8,6 +8,7 @@ import { users } from "./models/auth";
 
 export const roleEnum = pgEnum("role", ["customer", "driver", "admin"]);
 export const accountTypeEnum = pgEnum("account_type", ["person", "company"]);
+export const adminLevelEnum = pgEnum("admin_level", ["master", "restricted"]);
 export const moveStatusEnum = pgEnum("move_status", ["pending", "accepted", "in_progress", "completed", "cancelled"]);
 export const vehicleTypeEnum = pgEnum("vehicle_type", ["motorcycle", "sedan", "minivan", "panelvan", "light_truck", "medium_truck", "heavy_truck"]);
 export const verificationStatusEnum = pgEnum("verification_status", ["pending", "approved", "rejected"]);
@@ -142,6 +143,8 @@ export const profiles = pgTable("profiles", {
   companyAddress: text("company_address"),
   companyPhone: text("company_phone"),
   companyEmail: text("company_email"),
+  adminLevel: adminLevelEnum("admin_level"),
+  adminPermissions: jsonb("admin_permissions").$type<string[]>().default([]),
 });
 
 export const moves = pgTable("moves", {
