@@ -34,8 +34,8 @@ export default function Login() {
 
     if (!email || !password) {
       toast({
-        title: "Campos obrigatórios",
-        description: "Preencha o email e a senha.",
+        title: t("login.requiredFields"),
+        description: t("login.fillEmailPassword"),
         variant: "destructive",
       });
       return;
@@ -54,8 +54,8 @@ export default function Login() {
 
       if (!res.ok) {
         toast({
-          title: "Erro ao entrar",
-          description: data.message || "Email ou senha incorretos.",
+          title: t("login.error"),
+          description: data.message || t("login.invalidCredentials"),
           variant: "destructive",
         });
         return;
@@ -65,15 +65,15 @@ export default function Login() {
       await queryClient.invalidateQueries({ queryKey: ["/api/profiles/me"] });
 
       toast({
-        title: "Bem-vindo(a)!",
-        description: "Login realizado com sucesso.",
+        title: t("login.welcome"),
+        description: t("login.success"),
       });
 
       setLocation("/dashboard");
     } catch (err) {
       toast({
-        title: "Erro",
-        description: "Não foi possível conectar ao servidor.",
+        title: t("common.error"),
+        description: t("login.connectionError"),
         variant: "destructive",
       });
     } finally {
@@ -95,10 +95,10 @@ export default function Login() {
           </Link>
           <div className="text-center">
             <h1 className="text-2xl font-bold text-foreground" data-testid="text-login-title">
-              Entrar na sua conta
+              {t("login.title")}
             </h1>
             <p className="text-sm text-muted-foreground mt-1">
-              Acesse sua conta para gerenciar seus envios
+              {t("login.subtitle")}
             </p>
           </div>
         </div>
@@ -106,11 +106,11 @@ export default function Login() {
         <Card className="p-6">
           <form onSubmit={handleLogin} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
+              <Label htmlFor="email">{t("login.email")}</Label>
               <Input
                 id="email"
                 type="email"
-                placeholder="seu@email.com"
+                placeholder={t("login.emailPlaceholder")}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 data-testid="input-login-email"
@@ -120,12 +120,12 @@ export default function Login() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="password">Senha</Label>
+              <Label htmlFor="password">{t("login.password")}</Label>
               <div className="relative">
                 <Input
                   id="password"
                   type={showPassword ? "text" : "password"}
-                  placeholder="Sua senha"
+                  placeholder={t("login.passwordPlaceholder")}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   data-testid="input-login-password"
@@ -155,21 +155,21 @@ export default function Login() {
               {isLoading ? (
                 <>
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Entrando...
+                  {t("login.signingIn")}
                 </>
               ) : (
-                "Entrar"
+                t("login.submit")
               )}
             </Button>
           </form>
 
           <div className="mt-6 pt-4 border-t border-border text-center">
             <p className="text-sm text-muted-foreground">
-              Não tem uma conta? Não tem problema,{" "}
+              {t("login.noAccount")}{" "}
               <Link href="/book" className="text-primary font-medium hover:underline" data-testid="link-register">
-                siga com a sua reserva
+                {t("login.proceedBooking")}
               </Link>{" "}
-              e cadastre-se depois.
+              {t("login.registerLater")}
             </p>
           </div>
         </Card>
@@ -178,7 +178,7 @@ export default function Login() {
           <Link href="/">
             <Button variant="ghost" size="sm" data-testid="button-back-home" className="gap-1.5">
               <ArrowLeft className="w-4 h-4" />
-              Voltar ao início
+              {t("login.backHome")}
             </Button>
           </Link>
         </div>

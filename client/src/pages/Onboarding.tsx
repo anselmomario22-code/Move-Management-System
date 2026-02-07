@@ -11,27 +11,30 @@ import { Textarea } from "@/components/ui/textarea";
 import { useLocation } from "wouter";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { User, Truck } from "lucide-react";
-import { tVehicleName } from "@/lib/i18n";
+import { tVehicleName, useTranslation } from "@/lib/i18n";
 import { useToast } from "@/hooks/use-toast";
 
-const onboardingSchema = z.object({
+const onboardingSchema = (phoneMsg: string) => z.object({
   role: z.enum(["customer", "driver"]),
-  phone: z.string().min(5, "Enter a valid phone number"),
+  phone: z.string().min(5, phoneMsg),
   bio: z.string().optional(),
   vehicleTypeId: z.number().optional(),
   licensePlate: z.string().optional(),
 });
 
-type OnboardingForm = z.infer<typeof onboardingSchema>;
+type OnboardingForm = z.infer<ReturnType<typeof onboardingSchema>>;
 
 export default function Onboarding() {
   const [, setLocation] = useLocation();
   const createProfile = useCreateProfile();
   const { data: vehicleTypes, isLoading: loadingVehicles } = useVehicleTypes();
   const { toast } = useToast();
+  const { t } = useTranslation();
+
+  const schema = onboardingSchema(t("onboarding.validPhone"));
 
   const form = useForm<OnboardingForm>({
-    resolver: zodResolver(onboardingSchema),
+    resolver: zodResolver(schema),
     defaultValues: {
       role: "customer",
       phone: "",
@@ -57,16 +60,16 @@ export default function Onboarding() {
     createProfile.mutate(submitData as any, {
       onSuccess: () => {
         toast({
-          title: "Profile created!",
-          description: "Welcome to MAAV.",
+          title: t("onboarding.profileCreated"),
+          description: t("onboarding.welcomeToMaav"),
         });
         if (data.role === "customer") setLocation("/dashboard");
         else setLocation("/driver");
       },
       onError: (error: any) => {
         toast({
-          title: "Could not create profile",
-          description: error?.message || "Something went wrong. Please try again.",
+          title: t("onboarding.couldNotCreate"),
+          description: error?.message || t("onboarding.somethingWrong"),
           variant: "destructive",
         });
       },
@@ -80,8 +83,8 @@ export default function Onboarding() {
           <div className="w-12 h-12 bg-primary/10 text-primary rounded-xl flex items-center justify-center mx-auto mb-4">
             <User className="w-6 h-6" />
           </div>
-          <CardTitle className="text-2xl font-display">Complete Your Profile</CardTitle>
-          <CardDescription>Tell us how you'll be using MAAV</CardDescription>
+          <CardTitle className="text-2xl font-display">{t("onboarding.completeProfile")}</CardTitle>
+          <CardDescription>{t("onboarding.tellUs")}</CardDescription>
         </CardHeader>
         <CardContent>
           <Form {...form}>
@@ -92,7 +95,7 @@ export default function Onboarding() {
                 name="role"
                 render={({ field }) => (
                   <FormItem className="space-y-3">
-                    <FormLabel>I want to...</FormLabel>
+                    <FormLabel>{t("onboarding.iWantTo")}</FormLabel>
                     <FormControl>
                       <div className="grid grid-cols-2 gap-4">
                         <div 
@@ -104,8 +107,8 @@ export default function Onboarding() {
                           onClick={() => field.onChange('customer')}
                         >
                           <User className="w-8 h-8 text-primary" />
-                          <span className="font-semibold">Ship Cargo</span>
-                          <span className="text-xs text-muted-foreground text-center">I need to move items</span>
+                          <span className="font-semibold">{t("onboarding.shipCargo")}</span>
+                          <span className="text-xs text-muted-foreground text-center">{t("onboarding.needToMove")}</span>
                         </div>
                         <div 
                           data-testid="role-driver"
@@ -116,8 +119,8 @@ export default function Onboarding() {
                           onClick={() => field.onChange('driver')}
                         >
                           <Truck className="w-8 h-8 text-primary" />
-                          <span className="font-semibold">Drive & Earn</span>
-                          <span className="text-xs text-muted-foreground text-center">I have a vehicle</span>
+                          <span className="font-semibold">{t("onboarding.driveEarn")}</span>
+                          <span className="text-xs text-muted-foreground text-center">{t("onboarding.haveVehicle")}</span>
                         </div>
                       </div>
                     </FormControl>
@@ -131,7 +134,7 @@ export default function Onboarding() {
                 name="phone"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Phone Number</FormLabel>
+                    <FormLabel>{t("onboarding.phoneNumber")}</FormLabel>
                     <FormControl>
                       <Input data-testid="input-phone" placeholder="+1 (555) 000-0000" className="h-11" {...field} />
                     </FormControl>
@@ -147,19 +150,19 @@ export default function Onboarding() {
                     name="vehicleTypeId"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>Your Vehicle Type</FormLabel>
+                        <FormLabel>{t("onboarding.vehicleType")}</FormLabel>
                         <Select 
                           onValueChange={(val) => field.onChange(parseInt(val, 10))} 
                           value={field.value?.toString()}
                         >
                           <FormControl>
                             <SelectTrigger data-testid="select-vehicle" className="h-11">
-                              <SelectValue placeholder="Select your vehicle" />
+                              <SelectValue placeholder={t("onboarding.selectVehicle")} />
                             </SelectTrigger>
                           </FormControl>
                           <SelectContent>
                             {loadingVehicles ? (
-                              <SelectItem value="-1" disabled>Loading...</SelectItem>
+                              <SelectItem value="-1" disabled>{t("onboarding.loading")}</SelectItem>
                             ) : (
                               vehicleTypes?.map((vt) => (
                                 <SelectItem key={vt.id} value={vt.id.toString()}>
@@ -179,7 +182,7 @@ export default function Onboarding() {
                     name="licensePlate"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>License Plate</FormLabel>
+                        <FormLabel>{t("onboarding.licensePlate")}</FormLabel>
                         <FormControl>
                           <Input data-testid="input-license" placeholder="ABC-1234" className="h-11" {...field} />
                         </FormControl>
@@ -193,11 +196,11 @@ export default function Onboarding() {
                     name="bio"
                     render={({ field }) => (
                       <FormItem>
-                        <FormLabel>About You (optional)</FormLabel>
+                        <FormLabel>{t("onboarding.aboutYou")}</FormLabel>
                         <FormControl>
                           <Textarea 
                             data-testid="input-bio"
-                            placeholder="Tell customers about your experience..." 
+                            placeholder={t("onboarding.tellCustomers")} 
                             className="resize-none h-20"
                             {...field} 
                             value={field.value || ""} 
@@ -216,7 +219,7 @@ export default function Onboarding() {
                 disabled={createProfile.isPending}
                 data-testid="button-submit"
               >
-                {createProfile.isPending ? "Creating Profile..." : "Get Started"}
+                {createProfile.isPending ? t("onboarding.creatingProfile") : t("onboarding.getStarted")}
               </Button>
             </form>
           </Form>

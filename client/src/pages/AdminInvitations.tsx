@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { useToast } from "@/hooks/use-toast";
 import { Mail, Plus, Trash2, Loader2, UserPlus, Clock, CheckCircle, XCircle } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
+import { useTranslation } from "@/lib/i18n";
 
 interface Invitation {
   id: number;
@@ -19,13 +20,14 @@ interface Invitation {
   createdAt: string;
 }
 
-const statusConfig: Record<string, { label: string; icon: typeof Clock; variant: "default" | "secondary" | "destructive" | "outline" }> = {
-  pending: { label: "Pending", icon: Clock, variant: "outline" },
-  accepted: { label: "Accepted", icon: CheckCircle, variant: "default" },
-  revoked: { label: "Revoked", icon: XCircle, variant: "destructive" },
+const statusConfig: Record<string, { icon: typeof Clock; variant: "default" | "secondary" | "destructive" | "outline" }> = {
+  pending: { icon: Clock, variant: "outline" },
+  accepted: { icon: CheckCircle, variant: "default" },
+  revoked: { icon: XCircle, variant: "destructive" },
 };
 
 export default function AdminInvitations() {
+  const { t } = useTranslation();
   const { toast } = useToast();
   const queryClient = useQueryClient();
   const [email, setEmail] = useState("");
@@ -43,14 +45,14 @@ export default function AdminInvitations() {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/invitations"] });
       setEmail("");
       toast({
-        title: "Invitation sent",
-        description: `Invitation sent to ${email}`,
+        title: t("adminInvitations.sent"),
+        description: `${t("adminInvitations.sentTo")} ${email}`,
       });
     },
     onError: (error: Error) => {
       toast({
-        title: "Could not send invitation",
-        description: error.message || "Please try again.",
+        title: t("adminInvitations.couldNotSend"),
+        description: error.message || t("common.tryAgain"),
         variant: "destructive",
       });
     },
@@ -62,7 +64,7 @@ export default function AdminInvitations() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/invitations"] });
-      toast({ title: "Invitation removed" });
+      toast({ title: t("adminInvitations.removed") });
     },
   });
 
@@ -72,7 +74,7 @@ export default function AdminInvitations() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/invitations"] });
-      toast({ title: "Invitation revoked" });
+      toast({ title: t("adminInvitations.invitationRevoked") });
     },
   });
 
@@ -80,8 +82,8 @@ export default function AdminInvitations() {
     e.preventDefault();
     if (!email.trim() || !email.includes("@")) {
       toast({
-        title: "Invalid email",
-        description: "Please enter a valid email address.",
+        title: t("adminInvitations.invalidEmail"),
+        description: t("adminInvitations.enterValidEmail"),
         variant: "destructive",
       });
       return;
@@ -95,9 +97,9 @@ export default function AdminInvitations() {
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
       <div>
-        <h1 className="text-2xl sm:text-3xl font-display font-bold">User Invitations</h1>
+        <h1 className="text-2xl sm:text-3xl font-display font-bold">{t("adminInvitations.title")}</h1>
         <p className="text-muted-foreground text-sm mt-1">
-          Invite users to join the platform by email
+          {t("adminInvitations.subtitle")}
         </p>
       </div>
 
@@ -109,7 +111,7 @@ export default function AdminInvitations() {
             </div>
             <div>
               <p className="text-2xl font-bold" data-testid="text-total-invitations">{invitations?.length || 0}</p>
-              <p className="text-xs text-muted-foreground">Total Invitations</p>
+              <p className="text-xs text-muted-foreground">{t("adminInvitations.totalInvitations")}</p>
             </div>
           </CardContent>
         </Card>
@@ -120,7 +122,7 @@ export default function AdminInvitations() {
             </div>
             <div>
               <p className="text-2xl font-bold" data-testid="text-pending-invitations">{pendingCount}</p>
-              <p className="text-xs text-muted-foreground">Pending</p>
+              <p className="text-xs text-muted-foreground">{t("adminInvitations.pending")}</p>
             </div>
           </CardContent>
         </Card>
@@ -131,7 +133,7 @@ export default function AdminInvitations() {
             </div>
             <div>
               <p className="text-2xl font-bold" data-testid="text-accepted-invitations">{acceptedCount}</p>
-              <p className="text-xs text-muted-foreground">Accepted</p>
+              <p className="text-xs text-muted-foreground">{t("adminInvitations.accepted")}</p>
             </div>
           </CardContent>
         </Card>
@@ -141,16 +143,16 @@ export default function AdminInvitations() {
         <CardHeader>
           <CardTitle className="text-lg flex items-center gap-2">
             <UserPlus className="w-5 h-5" />
-            Send New Invitation
+            {t("adminInvitations.sendNew")}
           </CardTitle>
           <CardDescription>
-            Enter an email address to invite a new user to the platform
+            {t("adminInvitations.sendNewDesc")}
           </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row items-end gap-3">
             <div className="flex-1 space-y-2 w-full">
-              <Label htmlFor="invite-email">Email Address</Label>
+              <Label htmlFor="invite-email">{t("adminInvitations.emailAddress")}</Label>
               <Input
                 id="invite-email"
                 type="email"
@@ -161,15 +163,15 @@ export default function AdminInvitations() {
               />
             </div>
             <div className="space-y-2 w-full sm:w-40">
-              <Label htmlFor="invite-role">Role</Label>
+              <Label htmlFor="invite-role">{t("adminInvitations.role")}</Label>
               <Select value={role} onValueChange={setRole}>
                 <SelectTrigger data-testid="select-invite-role">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="customer">Customer</SelectItem>
-                  <SelectItem value="driver">Driver</SelectItem>
-                  <SelectItem value="admin">Admin</SelectItem>
+                  <SelectItem value="customer">{t("adminInvitations.customer")}</SelectItem>
+                  <SelectItem value="driver">{t("adminInvitations.driver")}</SelectItem>
+                  <SelectItem value="admin">{t("adminInvitations.admin")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
@@ -183,7 +185,7 @@ export default function AdminInvitations() {
               ) : (
                 <Plus className="w-4 h-4 mr-2" />
               )}
-              Invite
+              {t("adminInvitations.invite")}
             </Button>
           </form>
         </CardContent>
@@ -191,9 +193,9 @@ export default function AdminInvitations() {
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">All Invitations</CardTitle>
+          <CardTitle className="text-lg">{t("adminInvitations.allInvitations")}</CardTitle>
           <CardDescription>
-            Manage pending and past invitations
+            {t("adminInvitations.manageInvitations")}
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -204,7 +206,7 @@ export default function AdminInvitations() {
           ) : !invitations?.length ? (
             <div className="text-center py-8 text-muted-foreground">
               <Mail className="w-10 h-10 mx-auto mb-2 opacity-50" />
-              <p>No invitations yet. Send your first invitation above.</p>
+              <p>{t("adminInvitations.noInvitations")}</p>
             </div>
           ) : (
             <div className="space-y-2">
@@ -231,7 +233,7 @@ export default function AdminInvitations() {
                     <div className="flex items-center gap-2">
                       <Badge variant={config.variant} className="text-xs">
                         <StatusIcon className="w-3 h-3 mr-1" />
-                        {config.label}
+                        {inv.status === 'pending' ? t("adminInvitations.pending") : inv.status === 'accepted' ? t("adminInvitations.accepted") : t("adminInvitations.revoked")}
                       </Badge>
                       {inv.status === "pending" && (
                         <Button

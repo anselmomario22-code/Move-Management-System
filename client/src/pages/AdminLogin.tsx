@@ -8,6 +8,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import { useProfile } from "@/hooks/use-profiles";
+import { useTranslation } from "@/lib/i18n";
 import { Loader2, Eye, EyeOff, ArrowLeft, Shield } from "lucide-react";
 import maavLogo from "@assets/05-maav-logo-site-01_1770369362820.png";
 
@@ -15,6 +16,7 @@ export default function AdminLogin() {
   const [, setLocation] = useLocation();
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { t } = useTranslation();
   const { user } = useAuth();
   const { data: profile } = useProfile();
 
@@ -34,8 +36,8 @@ export default function AdminLogin() {
 
     if (!email || !password) {
       toast({
-        title: "Campos obrigatórios",
-        description: "Preencha o email e a senha.",
+        title: t("login.requiredFields"),
+        description: t("login.fillEmailPassword"),
         variant: "destructive",
       });
       return;
@@ -54,8 +56,8 @@ export default function AdminLogin() {
 
       if (!res.ok) {
         toast({
-          title: "Erro ao entrar",
-          description: data.message || "Email ou senha incorretos.",
+          title: t("login.error"),
+          description: data.message || t("login.invalidCredentials"),
           variant: "destructive",
         });
         return;
@@ -65,15 +67,15 @@ export default function AdminLogin() {
       await queryClient.invalidateQueries({ queryKey: ["/api/profiles/me"] });
 
       toast({
-        title: "Bem-vindo(a), Admin!",
-        description: "Login administrativo realizado com sucesso.",
+        title: t("login.adminWelcome"),
+        description: t("login.adminSuccess"),
       });
 
       setLocation("/admin");
     } catch (err) {
       toast({
-        title: "Erro",
-        description: "Não foi possível conectar ao servidor.",
+        title: t("common.error"),
+        description: t("login.connectionError"),
         variant: "destructive",
       });
     } finally {
@@ -97,11 +99,11 @@ export default function AdminLogin() {
             <div className="flex items-center justify-center gap-2 mb-1">
               <Shield className="w-5 h-5 text-primary" />
               <h1 className="text-2xl font-bold text-foreground" data-testid="text-admin-login-title">
-                Painel Administrativo
+                {t("login.adminPanel")}
               </h1>
             </div>
             <p className="text-sm text-muted-foreground">
-              Acesse o painel de administração do sistema
+              {t("login.adminSubtitle")}
             </p>
           </div>
         </div>
@@ -109,7 +111,7 @@ export default function AdminLogin() {
         <Card className="p-6">
           <form onSubmit={handleLogin} className="space-y-4">
             <div className="space-y-2">
-              <Label htmlFor="admin-email">Email</Label>
+              <Label htmlFor="admin-email">{t("login.email")}</Label>
               <Input
                 id="admin-email"
                 type="email"
@@ -123,12 +125,12 @@ export default function AdminLogin() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="admin-password">Senha</Label>
+              <Label htmlFor="admin-password">{t("login.password")}</Label>
               <div className="relative">
                 <Input
                   id="admin-password"
                   type={showPassword ? "text" : "password"}
-                  placeholder="Sua senha"
+                  placeholder={t("login.passwordPlaceholder")}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   data-testid="input-admin-password"
@@ -158,12 +160,12 @@ export default function AdminLogin() {
               {isLoading ? (
                 <>
                   <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                  Entrando...
+                  {t("login.signingIn")}
                 </>
               ) : (
                 <>
                   <Shield className="w-4 h-4 mr-2" />
-                  Entrar como Administrador
+                  {t("login.signInAsAdmin")}
                 </>
               )}
             </Button>
@@ -174,7 +176,7 @@ export default function AdminLogin() {
           <Link href="/">
             <Button variant="ghost" size="sm" data-testid="button-back-home-admin" className="gap-1.5">
               <ArrowLeft className="w-4 h-4" />
-              Voltar ao início
+              {t("login.backHome")}
             </Button>
           </Link>
         </div>

@@ -13,12 +13,14 @@ import { apiRequest } from "@/lib/queryClient";
 import { api } from "@shared/routes";
 import { Loader2, User, Building2, Camera, Save, ArrowLeft } from "lucide-react";
 import { Link } from "wouter";
+import { useTranslation } from "@/lib/i18n";
 
 export default function ProfileSettings() {
   const { user } = useAuth();
   const { data: profile, isLoading: profileLoading } = useProfile();
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { t } = useTranslation();
 
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -81,13 +83,13 @@ export default function ProfileSettings() {
       await updateUserMutation.mutateAsync({ firstName, lastName, email });
       await updateProfileMutation.mutateAsync({ phone, bio });
       toast({
-        title: "Dados atualizados",
-        description: "Suas informações pessoais foram salvas com sucesso.",
+        title: t("profile.dataUpdated"),
+        description: t("profile.personalSaved"),
       });
     } catch (err: any) {
       toast({
-        title: "Erro ao salvar",
-        description: err.message || "Não foi possível atualizar seus dados.",
+        title: t("profile.saveError"),
+        description: err.message || t("profile.couldNotUpdate"),
         variant: "destructive",
       });
     }
@@ -106,13 +108,13 @@ export default function ProfileSettings() {
         companyEmail,
       });
       toast({
-        title: "Dados da empresa atualizados",
-        description: "As informações da empresa foram salvas com sucesso.",
+        title: t("profile.companyUpdated"),
+        description: t("profile.companySaved"),
       });
     } catch (err: any) {
       toast({
-        title: "Erro ao salvar",
-        description: err.message || "Não foi possível atualizar os dados da empresa.",
+        title: t("profile.saveError"),
+        description: err.message || t("profile.couldNotUpdateCompany"),
         variant: "destructive",
       });
     }
@@ -138,7 +140,7 @@ export default function ProfileSettings() {
   const isSavingPersonal = updateUserMutation.isPending || updateProfileMutation.isPending;
   const isSavingCompany = updateProfileMutation.isPending;
 
-  const roleLabel = profile?.role === "admin" ? "Administrador" : profile?.role === "driver" ? "Motorista" : "Cliente";
+  const roleLabel = profile?.role === "admin" ? t("profile.roleAdmin") : profile?.role === "driver" ? t("profile.roleDriver") : t("profile.roleCustomer");
 
   return (
     <div className="max-w-3xl mx-auto px-4 py-8">
@@ -146,14 +148,14 @@ export default function ProfileSettings() {
         <Link href="/dashboard">
           <Button variant="ghost" size="sm" className="gap-1.5 mb-4" data-testid="button-back-dashboard">
             <ArrowLeft className="w-4 h-4" />
-            Voltar
+            {t("profile.back")}
           </Button>
         </Link>
         <h1 className="text-2xl font-bold text-foreground" data-testid="text-profile-title">
-          Meu Perfil
+          {t("profile.myProfile")}
         </h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Gerencie suas informações pessoais e configurações da conta
+          {t("profile.manageInfo")}
         </p>
       </div>
 
@@ -185,43 +187,43 @@ export default function ProfileSettings() {
         <TabsList className="grid w-full grid-cols-2">
           <TabsTrigger value="personal" className="gap-1.5" data-testid="tab-personal">
             <User className="w-4 h-4" />
-            Dados Pessoais
+            {t("profile.personalData")}
           </TabsTrigger>
           <TabsTrigger value="company" className="gap-1.5" data-testid="tab-company">
             <Building2 className="w-4 h-4" />
-            Dados da Empresa
+            {t("profile.companyData")}
           </TabsTrigger>
         </TabsList>
 
         <TabsContent value="personal">
           <Card className="p-6">
-            <h3 className="text-lg font-semibold mb-4">Informações Pessoais</h3>
+            <h3 className="text-lg font-semibold mb-4">{t("profile.personalInfo")}</h3>
             <div className="space-y-4">
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label htmlFor="firstName">Nome</Label>
+                  <Label htmlFor="firstName">{t("profile.firstName")}</Label>
                   <Input
                     id="firstName"
                     value={firstName}
                     onChange={(e) => setFirstName(e.target.value)}
-                    placeholder="Seu nome"
+                    placeholder={t("profile.firstNamePlaceholder")}
                     data-testid="input-profile-firstname"
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label htmlFor="lastName">Sobrenome</Label>
+                  <Label htmlFor="lastName">{t("profile.lastName")}</Label>
                   <Input
                     id="lastName"
                     value={lastName}
                     onChange={(e) => setLastName(e.target.value)}
-                    placeholder="Seu sobrenome"
+                    placeholder={t("profile.lastNamePlaceholder")}
                     data-testid="input-profile-lastname"
                   />
                 </div>
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="email">Email</Label>
+                <Label htmlFor="email">{t("profile.email")}</Label>
                 <Input
                   id="email"
                   type="email"
@@ -233,23 +235,23 @@ export default function ProfileSettings() {
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="phone">Telefone</Label>
+                <Label htmlFor="phone">{t("profile.phone")}</Label>
                 <Input
                   id="phone"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  placeholder="(11) 98765-4321"
+                  placeholder={t("profile.phonePlaceholder")}
                   data-testid="input-profile-phone"
                 />
               </div>
 
               <div className="space-y-2">
-                <Label htmlFor="bio">Sobre você</Label>
+                <Label htmlFor="bio">{t("profile.aboutYou")}</Label>
                 <Input
                   id="bio"
                   value={bio}
                   onChange={(e) => setBio(e.target.value)}
-                  placeholder="Uma breve descrição"
+                  placeholder={t("profile.aboutPlaceholder")}
                   data-testid="input-profile-bio"
                 />
               </div>
@@ -263,12 +265,12 @@ export default function ProfileSettings() {
                 {isSavingPersonal ? (
                   <>
                     <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    Salvando...
+                    {t("profile.saving")}
                   </>
                 ) : (
                   <>
                     <Save className="w-4 h-4 mr-2" />
-                    Salvar Dados Pessoais
+                    {t("profile.savePersonal")}
                   </>
                 )}
               </Button>
@@ -278,14 +280,14 @@ export default function ProfileSettings() {
 
         <TabsContent value="company">
           <Card className="p-6">
-            <h3 className="text-lg font-semibold mb-2">Dados da Empresa</h3>
+            <h3 className="text-lg font-semibold mb-2">{t("profile.companyInfo")}</h3>
             <p className="text-sm text-muted-foreground mb-4">
-              Preencha os dados abaixo se você representa uma empresa (B2B). Esses dados são opcionais para pessoas físicas.
+              {t("profile.companyInfoDesc")}
             </p>
 
             <div className="space-y-4">
               <div className="space-y-2">
-                <Label>Tipo de Conta</Label>
+                <Label>{t("profile.accountType")}</Label>
                 <div className="flex gap-2">
                   <Button
                     type="button"
@@ -295,7 +297,7 @@ export default function ProfileSettings() {
                     data-testid="button-account-person"
                   >
                     <User className="w-4 h-4 mr-2" />
-                    Pessoa Física
+                    {t("profile.individual")}
                   </Button>
                   <Button
                     type="button"
@@ -305,7 +307,7 @@ export default function ProfileSettings() {
                     data-testid="button-account-company"
                   >
                     <Building2 className="w-4 h-4 mr-2" />
-                    Pessoa Jurídica
+                    {t("profile.company")}
                   </Button>
                 </div>
               </div>
@@ -313,30 +315,30 @@ export default function ProfileSettings() {
               {accountType === "company" && (
                 <div className="space-y-4 pt-2">
                   <div className="space-y-2">
-                    <Label htmlFor="companyName">Razão Social</Label>
+                    <Label htmlFor="companyName">{t("profile.companyName")}</Label>
                     <Input
                       id="companyName"
                       value={companyName}
                       onChange={(e) => setCompanyName(e.target.value)}
-                      placeholder="Nome da empresa"
+                      placeholder={t("profile.companyNamePlaceholder")}
                       data-testid="input-company-name"
                     />
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="tradingName">Nome Fantasia</Label>
+                    <Label htmlFor="tradingName">{t("profile.tradingName")}</Label>
                     <Input
                       id="tradingName"
                       value={tradingName}
                       onChange={(e) => setTradingName(e.target.value)}
-                      placeholder="Nome fantasia"
+                      placeholder={t("profile.tradingNamePlaceholder")}
                       data-testid="input-trading-name"
                     />
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <Label htmlFor="cnpj">CNPJ</Label>
+                      <Label htmlFor="cnpj">{t("profile.cnpj")}</Label>
                       <Input
                         id="cnpj"
                         value={cnpj}
@@ -346,31 +348,31 @@ export default function ProfileSettings() {
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="stateRegistration">Inscrição Estadual</Label>
+                      <Label htmlFor="stateRegistration">{t("profile.stateRegistration")}</Label>
                       <Input
                         id="stateRegistration"
                         value={stateRegistration}
                         onChange={(e) => setStateRegistration(e.target.value)}
-                        placeholder="Inscrição estadual"
+                        placeholder={t("profile.stateRegistrationPlaceholder")}
                         data-testid="input-state-registration"
                       />
                     </div>
                   </div>
 
                   <div className="space-y-2">
-                    <Label htmlFor="companyAddress">Endereço da Empresa</Label>
+                    <Label htmlFor="companyAddress">{t("profile.companyAddress")}</Label>
                     <Input
                       id="companyAddress"
                       value={companyAddress}
                       onChange={(e) => setCompanyAddress(e.target.value)}
-                      placeholder="Endereço completo"
+                      placeholder={t("profile.companyAddressPlaceholder")}
                       data-testid="input-company-address"
                     />
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-2">
-                      <Label htmlFor="companyPhone">Telefone da Empresa</Label>
+                      <Label htmlFor="companyPhone">{t("profile.companyPhone")}</Label>
                       <Input
                         id="companyPhone"
                         value={companyPhone}
@@ -380,13 +382,13 @@ export default function ProfileSettings() {
                       />
                     </div>
                     <div className="space-y-2">
-                      <Label htmlFor="companyEmail">Email Corporativo</Label>
+                      <Label htmlFor="companyEmail">{t("profile.companyEmail")}</Label>
                       <Input
                         id="companyEmail"
                         type="email"
                         value={companyEmail}
                         onChange={(e) => setCompanyEmail(e.target.value)}
-                        placeholder="empresa@email.com"
+                        placeholder={t("profile.companyEmailPlaceholder")}
                         data-testid="input-company-email"
                       />
                     </div>
@@ -403,12 +405,12 @@ export default function ProfileSettings() {
                 {isSavingCompany ? (
                   <>
                     <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    Salvando...
+                    {t("profile.saving")}
                   </>
                 ) : (
                   <>
                     <Save className="w-4 h-4 mr-2" />
-                    Salvar Dados da Empresa
+                    {t("profile.saveCompany")}
                   </>
                 )}
               </Button>

@@ -13,9 +13,10 @@ import { Truck, FileText, CheckCircle, Clock, ArrowLeft, AlertCircle } from "luc
 import { Link, useLocation } from "wouter";
 import { apiRequest } from "@/lib/queryClient";
 import { api } from "@shared/routes";
-import { tVehicleName, tVehicleDesc } from "@/lib/i18n";
+import { tVehicleName, tVehicleDesc, useTranslation } from "@/lib/i18n";
 
 export default function BecomeDriver() {
+  const { t } = useTranslation();
   const { data: profile, isLoading: profileLoading } = useProfile();
   const { data: vehicleTypes } = useVehicleTypes();
   const queryClient = useQueryClient();
@@ -42,15 +43,15 @@ export default function BecomeDriver() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: [api.profiles.me.path] });
       toast({
-        title: "Application Submitted!",
-        description: "Your driver application is pending review. We'll notify you once approved.",
+        title: t("becomeDriver.submitted"),
+        description: t("becomeDriver.submittedDesc"),
       });
       setLocation("/dashboard");
     },
     onError: (error: Error) => {
       toast({
-        title: "Application Failed",
-        description: error.message || "Please try again.",
+        title: t("becomeDriver.failed"),
+        description: error.message || t("common.tryAgain"),
         variant: "destructive",
       });
     },
@@ -67,19 +68,18 @@ export default function BecomeDriver() {
     );
   }
 
-  // Already a driver
   if (profile?.role === 'driver') {
     return (
       <div className="max-w-2xl mx-auto px-4 py-16 text-center">
         <Card>
           <CardContent className="p-8">
             <CheckCircle className="w-12 h-12 text-green-500 mx-auto mb-4" />
-            <h2 className="text-xl font-bold mb-2">You're Already a Driver!</h2>
+            <h2 className="text-xl font-bold mb-2">{t("becomeDriver.alreadyDriver")}</h2>
             <p className="text-muted-foreground mb-4">
-              You registered as a driver when you first signed up.
+              {t("becomeDriver.alreadyDriverDesc")}
             </p>
             <Link href="/driver">
-              <Button data-testid="button-go-driver">Go to Driver Dashboard</Button>
+              <Button data-testid="button-go-driver">{t("becomeDriver.goToDriverDashboard")}</Button>
             </Link>
           </CardContent>
         </Card>
@@ -87,19 +87,18 @@ export default function BecomeDriver() {
     );
   }
 
-  // Already has pending application
   if (profile?.driverApplicationDate && profile?.verificationStatus === 'pending') {
     return (
       <div className="max-w-2xl mx-auto px-4 py-16 text-center">
         <Card>
           <CardContent className="p-8">
             <Clock className="w-12 h-12 text-amber-500 mx-auto mb-4" />
-            <h2 className="text-xl font-bold mb-2">Application Under Review</h2>
+            <h2 className="text-xl font-bold mb-2">{t("becomeDriver.underReview")}</h2>
             <p className="text-muted-foreground mb-4">
-              Your driver application is being reviewed. This usually takes 24-48 hours.
+              {t("becomeDriver.underReviewDesc")}
             </p>
             <Link href="/dashboard">
-              <Button variant="outline" data-testid="button-go-dashboard">Back to Dashboard</Button>
+              <Button variant="outline" data-testid="button-go-dashboard">{t("becomeDriver.backToDashboard")}</Button>
             </Link>
           </CardContent>
         </Card>
@@ -107,19 +106,18 @@ export default function BecomeDriver() {
     );
   }
 
-  // Already approved as driver
   if (profile?.canBeDriver && profile?.verificationStatus === 'approved') {
     return (
       <div className="max-w-2xl mx-auto px-4 py-16 text-center">
         <Card>
           <CardContent className="p-8">
             <CheckCircle className="w-12 h-12 text-green-500 mx-auto mb-4" />
-            <h2 className="text-xl font-bold mb-2">You're Approved as a Driver!</h2>
+            <h2 className="text-xl font-bold mb-2">{t("becomeDriver.approved")}</h2>
             <p className="text-muted-foreground mb-4">
-              You can now switch to driver mode from the navigation menu.
+              {t("becomeDriver.approvedDesc")}
             </p>
             <Link href="/dashboard">
-              <Button data-testid="button-go-dashboard">Back to Dashboard</Button>
+              <Button data-testid="button-go-dashboard">{t("becomeDriver.backToDashboard")}</Button>
             </Link>
           </CardContent>
         </Card>
@@ -127,19 +125,18 @@ export default function BecomeDriver() {
     );
   }
 
-  // Application was rejected
   if (profile?.driverApplicationDate && profile?.verificationStatus === 'rejected') {
     return (
       <div className="max-w-2xl mx-auto px-4 py-16 text-center">
         <Card>
           <CardContent className="p-8">
             <AlertCircle className="w-12 h-12 text-red-500 mx-auto mb-4" />
-            <h2 className="text-xl font-bold mb-2">Application Not Approved</h2>
+            <h2 className="text-xl font-bold mb-2">{t("becomeDriver.notApproved")}</h2>
             <p className="text-muted-foreground mb-4">
-              {profile?.verificationNotes || "Your driver application was not approved. Please contact support for more information."}
+              {profile?.verificationNotes || t("becomeDriver.notApprovedDesc")}
             </p>
             <Link href="/dashboard">
-              <Button variant="outline" data-testid="button-go-dashboard">Back to Dashboard</Button>
+              <Button variant="outline" data-testid="button-go-dashboard">{t("becomeDriver.backToDashboard")}</Button>
             </Link>
           </CardContent>
         </Card>
@@ -152,8 +149,8 @@ export default function BecomeDriver() {
     
     if (!formData.vehicleTypeId || !formData.licensePlate) {
       toast({
-        title: "Missing Information",
-        description: "Please select a vehicle type and enter your license plate.",
+        title: t("becomeDriver.missingInfo"),
+        description: t("becomeDriver.missingInfoDesc"),
         variant: "destructive",
       });
       return;
@@ -171,8 +168,8 @@ export default function BecomeDriver() {
           </Button>
         </Link>
         <div>
-          <h1 className="text-2xl sm:text-3xl font-display font-bold">Become a Driver</h1>
-          <p className="text-muted-foreground text-sm">Start earning by completing moves</p>
+          <h1 className="text-2xl sm:text-3xl font-display font-bold">{t("becomeDriver.title")}</h1>
+          <p className="text-muted-foreground text-sm">{t("becomeDriver.subtitle")}</p>
         </div>
       </div>
 
@@ -180,22 +177,22 @@ export default function BecomeDriver() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Truck className="w-5 h-5 text-primary" />
-            Driver Application
+            {t("becomeDriver.driverApplication")}
           </CardTitle>
           <CardDescription>
-            Fill out the form below to apply as a driver. Once approved, you can switch between customer and driver modes.
+            {t("becomeDriver.applicationDesc")}
           </CardDescription>
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-6">
             <div className="space-y-2">
-              <Label>Vehicle Type *</Label>
+              <Label>{t("becomeDriver.vehicleType")} *</Label>
               <Select 
                 value={formData.vehicleTypeId} 
                 onValueChange={(v) => setFormData(prev => ({ ...prev, vehicleTypeId: v }))}
               >
                 <SelectTrigger data-testid="select-vehicle-type">
-                  <SelectValue placeholder="Select your vehicle type" />
+                  <SelectValue placeholder={t("becomeDriver.selectVehicle")} />
                 </SelectTrigger>
                 <SelectContent>
                   {vehicleTypes?.map((vt) => (
@@ -208,9 +205,9 @@ export default function BecomeDriver() {
             </div>
 
             <div className="space-y-2">
-              <Label>License Plate *</Label>
+              <Label>{t("becomeDriver.licensePlate")} *</Label>
               <Input
-                placeholder="Enter your vehicle license plate"
+                placeholder={t("becomeDriver.licensePlatePlaceholder")}
                 value={formData.licensePlate}
                 onChange={(e) => setFormData(prev => ({ ...prev, licensePlate: e.target.value }))}
                 data-testid="input-license-plate"
@@ -220,12 +217,12 @@ export default function BecomeDriver() {
             <div className="border-t pt-6">
               <h3 className="font-medium mb-4 flex items-center gap-2">
                 <FileText className="w-4 h-4" />
-                Documents (Optional - can be uploaded later)
+                {t("becomeDriver.documents")}
               </h3>
               
               <div className="space-y-4">
                 <div className="space-y-2">
-                  <Label>Driver's License URL</Label>
+                  <Label>{t("becomeDriver.driverLicenseUrl")}</Label>
                   <Input
                     placeholder="https://..."
                     value={formData.driverLicenseUrl}
@@ -235,7 +232,7 @@ export default function BecomeDriver() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label>Vehicle Registration URL</Label>
+                  <Label>{t("becomeDriver.vehicleRegistrationUrl")}</Label>
                   <Input
                     placeholder="https://..."
                     value={formData.vehicleRegistrationUrl}
@@ -245,7 +242,7 @@ export default function BecomeDriver() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label>Insurance Certificate URL</Label>
+                  <Label>{t("becomeDriver.insuranceUrl")}</Label>
                   <Input
                     placeholder="https://..."
                     value={formData.insuranceUrl}
@@ -255,7 +252,7 @@ export default function BecomeDriver() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label>Profile Photo URL</Label>
+                  <Label>{t("becomeDriver.profilePhotoUrl")}</Label>
                   <Input
                     placeholder="https://..."
                     value={formData.profilePhotoUrl}
@@ -272,7 +269,7 @@ export default function BecomeDriver() {
               disabled={applyAsDriver.isPending}
               data-testid="button-submit-application"
             >
-              {applyAsDriver.isPending ? "Submitting..." : "Submit Application"}
+              {applyAsDriver.isPending ? t("becomeDriver.submitting") : t("becomeDriver.submitApplication")}
             </Button>
           </form>
         </CardContent>

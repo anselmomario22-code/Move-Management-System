@@ -7,8 +7,10 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import Onboarding from "./Onboarding";
 import { useEffect } from "react";
+import { useTranslation } from "@/lib/i18n";
 
 export function AuthWrapper({ children }: { children: React.ReactNode }) {
+  const { t } = useTranslation();
   const { user, isLoading: authLoading, logout } = useAuth();
   const { data: profile, isLoading: profileLoading } = useProfile();
   const [location, setLocation] = useLocation();
@@ -53,12 +55,12 @@ export function AuthWrapper({ children }: { children: React.ReactNode }) {
               <div className="w-16 h-16 bg-amber-100 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400 rounded-full flex items-center justify-center mx-auto">
                 <Mail className="w-8 h-8" />
               </div>
-              <h2 className="text-xl font-bold" data-testid="text-invitation-required">Invitation Required</h2>
+              <h2 className="text-xl font-bold" data-testid="text-invitation-required">{t("auth.invitationRequired")}</h2>
               <p className="text-muted-foreground text-sm">
-                MAAV is currently invite-only. You need an invitation from an administrator to join the platform.
+                {t("auth.inviteOnly")}
               </p>
               <p className="text-muted-foreground text-xs">
-                Logged in as: <span className="font-medium">{user.email}</span>
+                {t("auth.loggedInAs")} <span className="font-medium">{user.email}</span>
               </p>
               <div className="flex flex-col gap-2 pt-2">
                 <Button
@@ -67,7 +69,7 @@ export function AuthWrapper({ children }: { children: React.ReactNode }) {
                   data-testid="button-logout-invitation"
                 >
                   <LogOut className="w-4 h-4 mr-2" />
-                  Log Out
+                  {t("auth.logOut")}
                 </Button>
               </div>
             </CardContent>

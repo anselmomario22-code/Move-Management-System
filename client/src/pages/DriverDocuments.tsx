@@ -11,14 +11,15 @@ import { FileText, Upload, CheckCircle, Clock, XCircle, ArrowLeft, Camera, Car, 
 import { Link } from "wouter";
 import { apiRequest } from "@/lib/queryClient";
 import { api } from "@shared/routes";
+import { useTranslation } from "@/lib/i18n";
 
 const MAX_FILE_SIZE = 5 * 1024 * 1024;
 const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
 
 const verificationStatusConfig = {
-  pending: { label: "Pending Review", color: "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400", icon: Clock },
-  approved: { label: "Verified", color: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400", icon: CheckCircle },
-  rejected: { label: "Rejected", color: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400", icon: XCircle },
+  pending: { color: "bg-amber-100 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400", icon: Clock },
+  approved: { color: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400", icon: CheckCircle },
+  rejected: { color: "bg-red-100 text-red-700 dark:bg-red-900/30 dark:text-red-400", icon: XCircle },
 };
 
 interface OcrResult {
@@ -74,18 +75,19 @@ function DocumentUploadCard({
   showOcr?: boolean;
   testIdPrefix: string;
 }) {
+  const { t } = useTranslation();
   const inputRef = useRef<HTMLInputElement>(null);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
     if (!ACCEPTED_TYPES.includes(file.type)) {
-      onValidationError("Please select an image file (JPEG, PNG, WebP, or GIF).");
+      onValidationError(t("driverDocs.invalidFileType"));
       if (inputRef.current) inputRef.current.value = "";
       return;
     }
     if (file.size > MAX_FILE_SIZE) {
-      onValidationError("File is too large. Maximum size is 5 MB.");
+      onValidationError(t("driverDocs.fileTooLarge"));
       if (inputRef.current) inputRef.current.value = "";
       return;
     }
@@ -106,13 +108,13 @@ function DocumentUploadCard({
           {currentUrl && !hasNewFile && (
             <Badge variant="outline" className="text-xs">
               <CheckCircle className="w-3 h-3 mr-1" />
-              Uploaded
+              {t("driverDocs.uploaded")}
             </Badge>
           )}
           {hasNewFile && (
             <Badge variant="outline" className="text-xs">
               <ImageIcon className="w-3 h-3 mr-1" />
-              New File
+              {t("driverDocs.newFile")}
             </Badge>
           )}
         </div>
@@ -163,7 +165,7 @@ function DocumentUploadCard({
           ) : (
             <Upload className="w-4 h-4 mr-2" />
           )}
-          {hasNewFile ? "Change File" : "Choose File"}
+          {hasNewFile ? t("driverDocs.changeFile") : t("driverDocs.chooseFile")}
         </Button>
 
         {showOcr && hasNewFile && onRunOcr && (
@@ -179,7 +181,7 @@ function DocumentUploadCard({
             ) : (
               <Sparkles className="w-4 h-4 mr-2" />
             )}
-            {state.isProcessingOcr ? "Extracting..." : "Auto-Extract Info"}
+            {state.isProcessingOcr ? t("driverDocs.extracting") : t("driverDocs.autoExtract")}
           </Button>
         )}
       </div>
@@ -188,7 +190,7 @@ function DocumentUploadCard({
         <div className="bg-muted/50 rounded-md p-3 space-y-1 text-xs">
           <p className="font-medium text-sm flex items-center gap-1">
             <Sparkles className="w-3 h-3" />
-            Extracted Information
+            {t("driverDocs.extractedInfo")}
           </p>
           {state.ocrResult.extracted.licenseNumber && (
             <p>License #: <span className="font-mono font-medium">{state.ocrResult.extracted.licenseNumber}</span></p>
@@ -200,7 +202,7 @@ function DocumentUploadCard({
             <p>Name: <span className="font-medium">{state.ocrResult.extracted.driverName}</span></p>
           )}
           {!state.ocrResult.extracted.licenseNumber && !state.ocrResult.extracted.plateNumber && !state.ocrResult.extracted.driverName && (
-            <p className="text-muted-foreground">No structured data could be auto-extracted. You can enter the info manually below.</p>
+            <p className="text-muted-foreground">{t("driverDocs.noDataExtracted")}</p>
           )}
         </div>
       )}
@@ -212,6 +214,7 @@ export default function DriverDocuments() {
   const { data: profile, isLoading } = useProfile();
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { t } = useTranslation();
 
   const [docStates, setDocStates] = useState<Record<string, DocumentUploadState>>({
     driverLicense: { ...initialDocState },
@@ -245,8 +248,8 @@ export default function DriverDocuments() {
   };
 
   const handleValidationError = useCallback((msg: string) => {
-    toast({ title: "Invalid file", description: msg, variant: "destructive" });
-  }, [toast]);
+    toast({ title: t("driverDocs.invalidFile"), description: msg, variant: "destructive" });
+  }, [toast, t]);
 
   const runOcr = async (key: string) => {
     const state = docStates[key];
@@ -278,20 +281,20 @@ export default function DriverDocuments() {
           driverName: result.extracted.driverName || prev.driverName,
         }));
         toast({
-          title: "Information extracted",
-          description: "We found some data in your document. Review the auto-filled fields below.",
+          title: t("driverDocs.infoExtracted"),
+          description: t("driverDocs.reviewFields"),
         });
       } else {
         toast({
-          title: "No data found",
-          description: "We couldn't automatically extract information. Please fill in the fields manually.",
+          title: t("driverDocs.noDataFound"),
+          description: t("driverDocs.noDataFoundDesc"),
         });
       }
     } catch (err) {
       updateDocState(key, { isProcessingOcr: false });
       toast({
-        title: "Extraction failed",
-        description: "Could not process the document. Please try a clearer photo or fill in manually.",
+        title: t("driverDocs.extractionFailed"),
+        description: t("driverDocs.extractionFailedDesc"),
         variant: "destructive",
       });
     }
@@ -352,8 +355,8 @@ export default function DriverDocuments() {
 
       if (Object.keys(updates).length === 0) {
         toast({
-          title: "No changes",
-          description: "Please select at least one document to upload.",
+          title: t("driverDocs.noChanges"),
+          description: t("driverDocs.selectDocument"),
           variant: "destructive",
         });
         return;
@@ -362,8 +365,8 @@ export default function DriverDocuments() {
       updateDocuments.mutate(updates, {
         onSuccess: () => {
           toast({
-            title: "Documents saved",
-            description: "Your documents have been submitted for review.",
+            title: t("driverDocs.documentsSaved"),
+            description: t("driverDocs.submittedForReview"),
           });
           setDocStates({
             driverLicense: { ...initialDocState },
@@ -374,8 +377,8 @@ export default function DriverDocuments() {
         },
         onError: (error) => {
           toast({
-            title: "Failed to save",
-            description: error instanceof Error ? error.message : "Please try again.",
+            title: t("driverDocs.failedToSave"),
+            description: error instanceof Error ? error.message : t("common.tryAgain"),
             variant: "destructive",
           });
         },
@@ -383,8 +386,8 @@ export default function DriverDocuments() {
     } catch {
       Object.keys(docStates).forEach(key => updateDocState(key, { isUploading: false }));
       toast({
-        title: "Upload failed",
-        description: "Could not upload one or more files. Please try again.",
+        title: t("driverDocs.uploadFailed"),
+        description: t("driverDocs.uploadFailedDesc"),
         variant: "destructive",
       });
     }
@@ -401,12 +404,12 @@ export default function DriverDocuments() {
         <Card>
           <CardContent className="p-8">
             <AlertCircle className="w-12 h-12 text-amber-500 mx-auto mb-4" />
-            <h2 className="text-xl font-bold mb-2">Driver Access Only</h2>
+            <h2 className="text-xl font-bold mb-2">{t("driverDocs.driverAccessOnly")}</h2>
             <p className="text-muted-foreground mb-4">
-              Document verification is only available for drivers.
+              {t("driverDocs.driverAccessDesc")}
             </p>
             <Link href={effectiveRole === 'customer' ? '/dashboard' : '/'}>
-              <Button data-testid="button-go-back">Go to Dashboard</Button>
+              <Button data-testid="button-go-back">{t("driverDocs.goToDashboard")}</Button>
             </Link>
           </CardContent>
         </Card>
@@ -442,39 +445,39 @@ export default function DriverDocuments() {
           </Button>
         </Link>
         <div>
-          <h1 className="text-2xl sm:text-3xl font-display font-bold">Driver Verification</h1>
-          <p className="text-muted-foreground text-sm">Upload your documents to start accepting jobs</p>
+          <h1 className="text-2xl sm:text-3xl font-display font-bold">{t("driverDocs.title")}</h1>
+          <p className="text-muted-foreground text-sm">{t("driverDocs.subtitle")}</p>
         </div>
       </div>
 
       <Card>
         <CardHeader>
           <div className="flex items-center justify-between gap-2 flex-wrap">
-            <CardTitle className="text-lg">Verification Status</CardTitle>
+            <CardTitle className="text-lg">{t("driverDocs.verificationStatus")}</CardTitle>
             <Badge className={statusConfig.color}>
               <StatusIcon className="w-3 h-3 mr-1" />
-              {statusConfig.label}
+              {status === "pending" ? t("driverDocs.pendingReview") : status === "approved" ? t("driverDocs.verified") : t("driverDocs.rejected")}
             </Badge>
           </div>
           <CardDescription>
-            {status === "pending" && "Submit your documents below. Verification usually takes 24-48 hours."}
-            {status === "approved" && "You're verified and can accept jobs!"}
-            {status === "rejected" && (profile?.verificationNotes || "Please resubmit your documents.")}
+            {status === "pending" && t("driverDocs.pendingDesc")}
+            {status === "approved" && t("driverDocs.approvedDesc")}
+            {status === "rejected" && (profile?.verificationNotes || t("driverDocs.resubmit"))}
           </CardDescription>
         </CardHeader>
       </Card>
 
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg">Upload Documents</CardTitle>
+          <CardTitle className="text-lg">{t("driverDocs.uploadDocuments")}</CardTitle>
           <CardDescription>
-            Take a clear photo or upload an image of each document. Our system can auto-extract license and plate numbers from your driver's license and vehicle registration.
+            {t("driverDocs.uploadDesc")}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <DocumentUploadCard
-            label="Driver's License"
-            description="Clear photo of your valid driver's license (front). We'll try to auto-extract your license number and name."
+            label={t("driverDocs.driverLicense")}
+            description={t("driverDocs.driverLicenseDesc")}
             icon={FileText}
             currentUrl={profile?.driverLicenseUrl}
             state={docStates.driverLicense}
@@ -487,8 +490,8 @@ export default function DriverDocuments() {
           />
 
           <DocumentUploadCard
-            label="Vehicle Registration"
-            description="Vehicle registration document or certificate. We'll try to auto-extract the plate number."
+            label={t("driverDocs.vehicleRegistration")}
+            description={t("driverDocs.vehicleRegistrationDesc")}
             icon={Car}
             currentUrl={profile?.vehicleRegistrationUrl}
             state={docStates.vehicleRegistration}
@@ -501,8 +504,8 @@ export default function DriverDocuments() {
           />
 
           <DocumentUploadCard
-            label="Insurance Certificate"
-            description="Valid vehicle insurance document"
+            label={t("driverDocs.insurance")}
+            description={t("driverDocs.insuranceDesc")}
             icon={Shield}
             currentUrl={profile?.insuranceUrl}
             state={docStates.insurance}
@@ -513,8 +516,8 @@ export default function DriverDocuments() {
           />
 
           <DocumentUploadCard
-            label="Profile Photo"
-            description="Clear headshot photo for your driver profile"
+            label={t("driverDocs.profilePhoto")}
+            description={t("driverDocs.profilePhotoDesc")}
             icon={Camera}
             currentUrl={profile?.profilePhotoUrl}
             state={docStates.profilePhoto}
@@ -530,38 +533,38 @@ export default function DriverDocuments() {
         <CardHeader>
           <CardTitle className="text-lg flex items-center gap-2">
             <Pencil className="w-4 h-4 text-primary" />
-            Document Information
+            {t("driverDocs.documentInfo")}
           </CardTitle>
           <CardDescription>
-            Type your document details below. You can also use the "Auto-Extract" button above to fill these from a photo.
+            {t("driverDocs.documentInfoDesc")}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="licenseNumber">License Number (CNH)</Label>
+            <Label htmlFor="licenseNumber">{t("driverDocs.licenseNumber")}</Label>
             <Input
               id="licenseNumber"
-              placeholder="Type your license number here..."
+              placeholder={t("driverDocs.licenseNumberPlaceholder")}
               value={extractedFields.licenseNumber}
               onChange={(e) => setExtractedFields(prev => ({ ...prev, licenseNumber: e.target.value }))}
               data-testid="input-license-number"
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="plateNumber">Vehicle Plate Number</Label>
+            <Label htmlFor="plateNumber">{t("driverDocs.plateNumber")}</Label>
             <Input
               id="plateNumber"
-              placeholder="e.g. ABC-1234 or ABC1D23"
+              placeholder={t("driverDocs.plateNumberPlaceholder")}
               value={extractedFields.plateNumber}
               onChange={(e) => setExtractedFields(prev => ({ ...prev, plateNumber: e.target.value }))}
               data-testid="input-plate-number"
             />
           </div>
           <div className="space-y-2">
-            <Label htmlFor="driverName">Driver Name (as on license)</Label>
+            <Label htmlFor="driverName">{t("driverDocs.driverName")}</Label>
             <Input
               id="driverName"
-              placeholder="Full name as it appears on your license"
+              placeholder={t("driverDocs.driverNamePlaceholder")}
               value={extractedFields.driverName}
               onChange={(e) => setExtractedFields(prev => ({ ...prev, driverName: e.target.value }))}
               data-testid="input-driver-name"
@@ -581,7 +584,7 @@ export default function DriverDocuments() {
         ) : (
           <Upload className="w-4 h-4 mr-2" />
         )}
-        {anyUploading ? "Uploading..." : updateDocuments.isPending ? "Saving..." : "Save & Submit for Review"}
+        {anyUploading ? t("driverDocs.uploading") : updateDocuments.isPending ? t("driverDocs.savingDocuments") : t("driverDocs.saveSubmit")}
       </Button>
     </div>
   );

@@ -7,8 +7,10 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import { Shield, Loader2, ArrowLeft } from "lucide-react";
 import { Link, useLocation } from "wouter";
+import { useTranslation } from "@/lib/i18n";
 
 export default function AdminSetup() {
+  const { t } = useTranslation();
   const { user } = useAuth();
   const { toast } = useToast();
   const [, setLocation] = useLocation();
@@ -18,8 +20,8 @@ export default function AdminSetup() {
   const handleBootstrap = async () => {
     if (!secret.trim()) {
       toast({
-        title: "Secret required",
-        description: "Please enter the admin bootstrap secret.",
+        title: t("adminSetup.secretRequired"),
+        description: t("adminSetup.enterSecret"),
         variant: "destructive",
       });
       return;
@@ -41,8 +43,8 @@ export default function AdminSetup() {
       }
 
       toast({
-        title: "Admin access granted",
-        description: "You now have admin privileges. Redirecting to admin dashboard...",
+        title: t("adminSetup.granted"),
+        description: t("adminSetup.grantedDesc"),
       });
 
       setTimeout(() => {
@@ -50,8 +52,8 @@ export default function AdminSetup() {
       }, 1000);
     } catch (err) {
       toast({
-        title: "Access denied",
-        description: err instanceof Error ? err.message : "Invalid secret or admin already exists.",
+        title: t("adminSetup.denied"),
+        description: err instanceof Error ? err.message : t("adminSetup.invalidSecret"),
         variant: "destructive",
       });
     } finally {
@@ -65,15 +67,15 @@ export default function AdminSetup() {
         <Card>
           <CardContent className="p-8">
             <Shield className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-            <h2 className="text-xl font-bold mb-2">Login Required</h2>
+            <h2 className="text-xl font-bold mb-2">{t("adminSetup.loginRequired")}</h2>
             <p className="text-muted-foreground mb-4">
-              You need to be logged in to set up admin access.
+              {t("adminSetup.loginRequiredDesc")}
             </p>
             <Button
               onClick={() => { window.location.href = "/api/login"; }}
               data-testid="button-login-admin"
             >
-              Log In
+              {t("adminSetup.logIn")}
             </Button>
           </CardContent>
         </Card>
@@ -90,8 +92,8 @@ export default function AdminSetup() {
           </Button>
         </Link>
         <div>
-          <h1 className="text-2xl font-bold">Admin Setup</h1>
-          <p className="text-sm text-muted-foreground">Enter the bootstrap secret to gain admin access</p>
+          <h1 className="text-2xl font-bold">{t("adminSetup.title")}</h1>
+          <p className="text-sm text-muted-foreground">{t("adminSetup.subtitle")}</p>
         </div>
       </div>
 
@@ -99,19 +101,19 @@ export default function AdminSetup() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Shield className="w-5 h-5" />
-            Bootstrap Admin Access
+            {t("adminSetup.bootstrapAccess")}
           </CardTitle>
           <CardDescription>
-            This is a one-time setup. Enter the admin bootstrap secret to create the first admin account.
+            {t("adminSetup.bootstrapDesc")}
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="admin-secret">Admin Bootstrap Secret</Label>
+            <Label htmlFor="admin-secret">{t("adminSetup.secretLabel")}</Label>
             <Input
               id="admin-secret"
               type="password"
-              placeholder="Enter the secret..."
+              placeholder={t("adminSetup.secretPlaceholder")}
               value={secret}
               onChange={(e) => setSecret(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && handleBootstrap()}
@@ -129,7 +131,7 @@ export default function AdminSetup() {
             ) : (
               <Shield className="w-4 h-4 mr-2" />
             )}
-            {isSubmitting ? "Setting up..." : "Activate Admin Access"}
+            {isSubmitting ? t("adminSetup.settingUp") : t("adminSetup.activate")}
           </Button>
         </CardContent>
       </Card>

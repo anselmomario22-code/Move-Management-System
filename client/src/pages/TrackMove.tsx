@@ -5,16 +5,18 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, MapPin, Navigation, Phone, Clock, Package, CheckCircle, Truck, User } from "lucide-react";
 import type { MoveWithDetails } from "@shared/schema";
+import { useTranslation } from "@/lib/i18n";
 
 const STATUS_CONFIG = {
-  pending: { label: "Waiting for Driver", color: "bg-yellow-500", icon: Clock },
-  accepted: { label: "Driver Assigned", color: "bg-blue-500", icon: User },
-  in_progress: { label: "On the Way", color: "bg-primary", icon: Truck },
-  completed: { label: "Delivered", color: "bg-green-500", icon: CheckCircle },
-  cancelled: { label: "Cancelled", color: "bg-destructive", icon: Package },
+  pending: { color: "bg-yellow-500", icon: Clock },
+  accepted: { color: "bg-blue-500", icon: User },
+  in_progress: { color: "bg-primary", icon: Truck },
+  completed: { color: "bg-green-500", icon: CheckCircle },
+  cancelled: { color: "bg-destructive", icon: Package },
 };
 
 export default function TrackMove() {
+  const { t } = useTranslation();
   const [, params] = useRoute("/track/:id");
   const [, setLocation] = useLocation();
   const moveId = params?.id;
@@ -30,7 +32,7 @@ export default function TrackMove() {
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center space-y-4">
           <Truck className="w-12 h-12 animate-pulse text-primary mx-auto" />
-          <p className="text-muted-foreground">Loading tracking info...</p>
+          <p className="text-muted-foreground">{t("track.loading")}</p>
         </div>
       </div>
     );
@@ -42,9 +44,9 @@ export default function TrackMove() {
         <Card className="max-w-md">
           <CardContent className="p-6 text-center">
             <Package className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-            <h2 className="text-xl font-bold mb-2">Move Not Found</h2>
-            <p className="text-muted-foreground mb-4">This move doesn't exist or you don't have access to it.</p>
-            <Button onClick={() => setLocation("/dashboard")}>Back to Dashboard</Button>
+            <h2 className="text-xl font-bold mb-2">{t("track.notFound")}</h2>
+            <p className="text-muted-foreground mb-4">{t("track.notFoundDesc")}</p>
+            <Button onClick={() => setLocation("/dashboard")}>{t("track.backToDashboard")}</Button>
           </CardContent>
         </Card>
       </div>
@@ -69,19 +71,19 @@ export default function TrackMove() {
           data-testid="button-back"
         >
           <ArrowLeft className="w-4 h-4 mr-2" />
-          Back
+          {t("track.back")}
         </Button>
 
-        <h1 className="text-2xl font-bold mb-6">Track Your Move</h1>
+        <h1 className="text-2xl font-bold mb-6">{t("track.title")}</h1>
 
         <div className="space-y-4">
           <Card>
             <CardHeader className="pb-2">
               <div className="flex items-center justify-between">
-                <CardTitle className="text-lg">Status</CardTitle>
+                <CardTitle className="text-lg">{t("track.status")}</CardTitle>
                 <Badge className={`${statusConfig.color} text-white`} data-testid="badge-status">
                   <StatusIcon className="w-3 h-3 mr-1" />
-                  {statusConfig.label}
+                  {move.status === 'pending' ? t("track.pending") : move.status === 'accepted' ? t("track.accepted") : move.status === 'in_progress' ? t("track.inProgress") : move.status === 'completed' ? t("track.completed") : t("track.cancelled")}
                 </Badge>
               </div>
             </CardHeader>
@@ -98,7 +100,7 @@ export default function TrackMove() {
                         } ${isCurrent ? 'animate-pulse' : ''}`}
                       />
                       <p className={`text-xs mt-1 text-center ${isActive ? 'text-primary font-medium' : 'text-muted-foreground'}`}>
-                        {status === 'in_progress' ? 'Moving' : status.charAt(0).toUpperCase() + status.slice(1)}
+                        {status === 'pending' ? t("track.pending") : status === 'accepted' ? t("track.accepted") : status === 'in_progress' ? t("track.moving") : t("track.completed")}
                       </p>
                     </div>
                   );
@@ -112,7 +114,7 @@ export default function TrackMove() {
               <CardHeader className="pb-2">
                 <CardTitle className="text-lg flex items-center gap-2">
                   <Navigation className="w-5 h-5 text-primary" />
-                  Driver Location
+                  {t("track.driverLocation")}
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -125,9 +127,9 @@ export default function TrackMove() {
                           <Truck className="w-6 h-6 text-primary" />
                         </div>
                         <div>
-                          <p className="font-semibold">Driver is moving</p>
+                          <p className="font-semibold">{t("track.driverMoving")}</p>
                           <p className="text-sm text-muted-foreground">
-                            Last updated: {locationUpdatedAt}
+                            {t("track.lastUpdated")}: {locationUpdatedAt}
                           </p>
                         </div>
                       </div>
@@ -135,11 +137,11 @@ export default function TrackMove() {
                     
                     <div className="grid grid-cols-2 gap-2 text-sm">
                       <div className="p-3 bg-muted/30 rounded-lg">
-                        <p className="text-muted-foreground">Latitude</p>
+                        <p className="text-muted-foreground">{t("track.latitude")}</p>
                         <p className="font-mono font-medium" data-testid="text-driver-lat">{move.driverLat?.toFixed(6)}</p>
                       </div>
                       <div className="p-3 bg-muted/30 rounded-lg">
-                        <p className="text-muted-foreground">Longitude</p>
+                        <p className="text-muted-foreground">{t("track.longitude")}</p>
                         <p className="font-mono font-medium" data-testid="text-driver-lng">{move.driverLng?.toFixed(6)}</p>
                       </div>
                     </div>
@@ -151,14 +153,14 @@ export default function TrackMove() {
                       data-testid="button-open-map"
                     >
                       <MapPin className="w-4 h-4 mr-2" />
-                      Open in Maps
+                      {t("track.openInMaps")}
                     </Button>
                   </div>
                 ) : (
                   <div className="text-center py-6 text-muted-foreground">
                     <Navigation className="w-10 h-10 mx-auto mb-2 opacity-50" />
-                    <p>Waiting for driver location update...</p>
-                    <p className="text-xs mt-1">Location updates every few seconds</p>
+                    <p>{t("track.waitingLocation")}</p>
+                    <p className="text-xs mt-1">{t("track.locationUpdates")}</p>
                   </div>
                 )}
               </CardContent>
@@ -169,7 +171,7 @@ export default function TrackMove() {
             <CardHeader className="pb-2">
               <CardTitle className="text-lg flex items-center gap-2">
                 <MapPin className="w-5 h-5 text-primary" />
-                Route Details
+                {t("track.routeDetails")}
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-3">
@@ -181,14 +183,14 @@ export default function TrackMove() {
                 </div>
                 <div className="flex-1 space-y-3">
                   <div>
-                    <p className="text-xs text-muted-foreground uppercase font-medium">Pickup</p>
+                    <p className="text-xs text-muted-foreground uppercase font-medium">{t("track.pickup")}</p>
                     <p className="font-medium text-sm">{move.pickupAddress}</p>
                     {move.pickupDetails && (
                       <p className="text-xs text-muted-foreground">{move.pickupDetails}</p>
                     )}
                   </div>
                   <div>
-                    <p className="text-xs text-muted-foreground uppercase font-medium">Dropoff</p>
+                    <p className="text-xs text-muted-foreground uppercase font-medium">{t("track.dropoff")}</p>
                     <p className="font-medium text-sm">{move.dropoffAddress}</p>
                     {move.dropoffDetails && (
                       <p className="text-xs text-muted-foreground">{move.dropoffDetails}</p>
@@ -204,7 +206,7 @@ export default function TrackMove() {
               <CardHeader className="pb-2">
                 <CardTitle className="text-lg flex items-center gap-2">
                   <User className="w-5 h-5 text-primary" />
-                  Your Driver
+                  {t("track.yourDriver")}
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -251,13 +253,13 @@ export default function TrackMove() {
               <CardHeader className="pb-2">
                 <CardTitle className="text-lg flex items-center gap-2">
                   <CheckCircle className="w-5 h-5 text-green-500" />
-                  Proof of Delivery
+                  {t("track.proofOfDelivery")}
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-3">
                 {move.proofPhotoUrl && (
                   <div>
-                    <p className="text-sm text-muted-foreground mb-2">Delivery Photo</p>
+                    <p className="text-sm text-muted-foreground mb-2">{t("track.deliveryPhoto")}</p>
                     <img 
                       src={move.proofPhotoUrl} 
                       alt="Proof of delivery" 
@@ -267,7 +269,7 @@ export default function TrackMove() {
                 )}
                 {move.signatureUrl && (
                   <div>
-                    <p className="text-sm text-muted-foreground mb-2">Customer Signature</p>
+                    <p className="text-sm text-muted-foreground mb-2">{t("track.customerSignature")}</p>
                     <img 
                       src={move.signatureUrl} 
                       alt="Signature" 
@@ -277,7 +279,7 @@ export default function TrackMove() {
                 )}
                 {move.deliveryNotes && (
                   <div>
-                    <p className="text-sm text-muted-foreground mb-1">Delivery Notes</p>
+                    <p className="text-sm text-muted-foreground mb-1">{t("track.deliveryNotes")}</p>
                     <p className="text-sm">{move.deliveryNotes}</p>
                   </div>
                 )}
@@ -291,7 +293,7 @@ export default function TrackMove() {
             onClick={() => refetch()}
             data-testid="button-refresh"
           >
-            Refresh Status
+            {t("track.refreshStatus")}
           </Button>
         </div>
       </div>
