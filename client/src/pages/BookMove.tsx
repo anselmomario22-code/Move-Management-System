@@ -11,12 +11,14 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { LocationInput } from "@/components/LocationInput";
-import { ArrowLeft, MapPin, Calendar as CalendarIcon, Package, Bike, Car, Truck, Check, Loader2 } from "lucide-react";
+import { ArrowLeft, MapPin, Calendar as CalendarIcon, Package, Bike, Car, Truck, Check, Loader2, LogIn } from "lucide-react";
 import { z } from "zod";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { formatCurrency } from "@/lib/currency";
 import { useTranslation, tVehicleName, tVehicleDesc } from "@/lib/i18n";
+import { useAuth } from "@/hooks/use-auth";
+import { useProfile } from "@/hooks/use-profiles";
 
 function createFormSchema(t: (key: any) => string) {
   return z.object({
@@ -63,6 +65,8 @@ export default function BookMove() {
   const createMove = useCreateMove();
   const { data: vehicleTypes, isLoading: loadingVehicles } = useVehicleTypes();
   const { t } = useTranslation();
+  const { user } = useAuth();
+  const { data: profile } = useProfile();
 
   const STEPS = [t("booking.stepVehicle"), t("booking.stepLocations"), t("booking.stepDetails"), t("booking.stepReview")];
 
@@ -169,7 +173,7 @@ export default function BookMove() {
     <div className="min-h-screen bg-muted/20 py-8 pb-20">
       <div className="max-w-3xl mx-auto px-4">
         <div className="mb-6">
-          <Button variant="ghost" className="mb-2 pl-0 hover:bg-transparent hover:text-primary" onClick={() => setLocation("/dashboard")}>
+          <Button variant="ghost" className="mb-2 pl-0 hover:bg-transparent hover:text-primary" onClick={() => setLocation("/")}>
             <ArrowLeft className="w-4 h-4 mr-2" />
             {t("common.back")}
           </Button>
@@ -485,6 +489,17 @@ export default function BookMove() {
                   {step < 3 ? (
                     <Button type="button" onClick={nextStep} data-testid="button-next">
                       {t("common.next")}
+                    </Button>
+                  ) : !user || !profile ? (
+                    <Button 
+                      type="button" 
+                      size="lg" 
+                      className="px-8"
+                      data-testid="button-login-to-book"
+                      onClick={() => { window.location.href = "/api/login"; }}
+                    >
+                      <LogIn className="w-4 h-4 mr-2" />
+                      {t("nav.login")} & {t("booking.confirmBooking")}
                     </Button>
                   ) : (
                     <Button 

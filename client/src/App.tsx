@@ -35,17 +35,9 @@ function Router() {
       <Switch>
         <Route path="/" component={Landing} />
         
-        <Route path="/dashboard">
-          <AuthWrapper>
-            <CustomerDashboard />
-          </AuthWrapper>
-        </Route>
+        <Route path="/dashboard" component={CustomerDashboard} />
         
-        <Route path="/book">
-          <AuthWrapper>
-            <BookMove />
-          </AuthWrapper>
-        </Route>
+        <Route path="/book" component={BookMove} />
 
         <Route path="/driver-dashboard">
           <AuthWrapper>
@@ -77,11 +69,7 @@ function Router() {
           </AuthWrapper>
         </Route>
 
-        <Route path="/track/:id">
-          <AuthWrapper>
-            <TrackMove />
-          </AuthWrapper>
-        </Route>
+        <Route path="/track/:id" component={TrackMove} />
 
         <Route path="/become-driver">
           <AuthWrapper>

@@ -57,20 +57,12 @@ export default function Landing() {
   const { t, locale, setLocale, availableLocales } = useTranslation();
 
   const handleShipNow = () => {
-    if (user && profile) {
-      setLocation("/book");
-    } else if (user && !profile) {
-      setLocation("/dashboard");
-    } else {
-      window.location.href = "/api/login";
-    }
+    setLocation("/book");
   };
 
   const handleBecomeDriver = () => {
     if (user && profile) {
       setLocation("/driver");
-    } else if (user && !profile) {
-      setLocation("/become-driver");
     } else {
       window.location.href = "/api/login";
     }
@@ -165,10 +157,10 @@ export default function Landing() {
               <div className="flex items-center gap-2">
                 <Button
                   className="shadow-lg shadow-primary/25"
-                  onClick={() => setLocation("/dashboard")}
+                  onClick={() => setLocation("/book")}
                   data-testid="button-complete-profile"
                 >
-                  {t("landing.getStarted")}
+                  {t("landing.shipNow")}
                 </Button>
               </div>
             ) : (
@@ -183,7 +175,7 @@ export default function Landing() {
                 </Button>
                 <Button
                   className="shadow-lg shadow-primary/25"
-                  onClick={() => (window.location.href = "/api/login")}
+                  onClick={() => setLocation("/book")}
                   data-testid="button-get-started"
                 >
                   {t("landing.getStarted")}

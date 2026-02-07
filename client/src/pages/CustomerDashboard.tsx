@@ -1,14 +1,51 @@
 import { useMoves } from "@/hooks/use-moves";
 import { MoveCard } from "@/components/MoveCard";
 import { Button } from "@/components/ui/button";
-import { Plus, PackageOpen } from "lucide-react";
+import { Plus, PackageOpen, LogIn } from "lucide-react";
 import { Link } from "wouter";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useTranslation } from "@/lib/i18n";
+import { useAuth } from "@/hooks/use-auth";
+import { useProfile } from "@/hooks/use-profiles";
+import { Card, CardContent } from "@/components/ui/card";
 
 export default function CustomerDashboard() {
+  const { user } = useAuth();
+  const { data: profile } = useProfile();
   const { data: moves, isLoading } = useMoves();
   const { t } = useTranslation();
+
+  if (!user || !profile) {
+    return (
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+        <Card className="max-w-lg mx-auto">
+          <CardContent className="p-8 text-center space-y-4">
+            <div className="w-16 h-16 bg-primary/10 text-primary rounded-full flex items-center justify-center mx-auto">
+              <PackageOpen className="w-8 h-8" />
+            </div>
+            <h2 className="text-xl font-bold" data-testid="text-login-prompt">{t("customer.myMoves")}</h2>
+            <p className="text-muted-foreground text-sm">
+              {t("customer.loginToViewMoves")}
+            </p>
+            <div className="flex flex-col gap-2 pt-2">
+              <Button
+                onClick={() => { window.location.href = "/api/login"; }}
+                data-testid="button-login-dashboard"
+              >
+                <LogIn className="w-4 h-4 mr-2" />
+                {t("nav.login")}
+              </Button>
+              <Link href="/book">
+                <Button variant="outline" className="w-full" data-testid="button-browse-booking">
+                  {t("customer.bookAMove")}
+                </Button>
+              </Link>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
 
   if (isLoading) {
     return (
