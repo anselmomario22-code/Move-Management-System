@@ -1,8 +1,18 @@
+import { useState, useRef } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { useProfile } from "@/hooks/use-profiles";
 import { useVehicleTypes } from "@/hooks/use-vehicle-types";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Truck,
   ShieldCheck,
@@ -24,6 +34,7 @@ import {
   Send,
   Shield,
   User,
+  FileText,
 } from "lucide-react";
 import { useLocation, Link } from "wouter";
 import maavLogo from "@assets/05-maav-logo-site-01_1770369362820.png";
@@ -39,6 +50,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
 
 const vehicleIcons: Record<string, any> = {
   motorcycle: Bike,
@@ -56,6 +69,21 @@ export default function Landing() {
   const { data: vehicleTypes } = useVehicleTypes();
   const [, setLocation] = useLocation();
   const { t, locale, setLocale, availableLocales } = useTranslation();
+  const { toast } = useToast();
+
+  const [showQuoteForm, setShowQuoteForm] = useState(false);
+  const [quoteSending, setQuoteSending] = useState(false);
+  const [quoteSuccess, setQuoteSuccess] = useState(false);
+  const [quoteForm, setQuoteForm] = useState({
+    name: "",
+    email: "",
+    whatsapp: "",
+    clientType: "",
+    hasInvoice: "",
+    pickupLocation: "",
+    deliveryLocation: "",
+  });
+  const quoteFormRef = useRef<HTMLDivElement>(null);
 
   const handleShipNow = () => {
     setLocation("/book");
@@ -63,6 +91,31 @@ export default function Landing() {
 
   const handleBecomeDriver = () => {
     setLocation("/register-driver");
+  };
+
+  const handleQuoteSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!quoteForm.name || !quoteForm.email || !quoteForm.whatsapp || !quoteForm.clientType || !quoteForm.hasInvoice || !quoteForm.pickupLocation || !quoteForm.deliveryLocation) {
+      toast({ title: t("landing.quoteError"), variant: "destructive" });
+      return;
+    }
+    setQuoteSending(true);
+    try {
+      await apiRequest("POST", "/api/quote-request", quoteForm);
+      setQuoteSuccess(true);
+      toast({ title: t("landing.quoteSuccess") });
+    } catch {
+      toast({ title: t("landing.quoteError"), variant: "destructive" });
+    } finally {
+      setQuoteSending(false);
+    }
+  };
+
+  const handleShowQuoteForm = () => {
+    setShowQuoteForm(true);
+    setTimeout(() => {
+      quoteFormRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    }, 100);
   };
 
   if (isLoading || profileLoading) {
@@ -525,6 +578,159 @@ export default function Landing() {
               {t("landing.driveAndEarn")}
             </Button>
           </div>
+        </div>
+      </section>
+
+      <section className="py-16 bg-muted/30" data-testid="section-quote-request">
+        <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center mb-8">
+            <div className="w-14 h-14 mx-auto mb-4 bg-primary/10 rounded-2xl flex items-center justify-center">
+              <FileText className="w-7 h-7 text-primary" />
+            </div>
+            <h2 className="text-3xl font-display font-bold mb-3" data-testid="text-quote-title">
+              {t("landing.quoteTitle")}
+            </h2>
+            <p className="text-muted-foreground max-w-xl mx-auto mb-6">
+              {t("landing.quoteDesc")}
+            </p>
+            {!showQuoteForm && !quoteSuccess && (
+              <Button
+                size="lg"
+                variant="outline"
+                className="text-base rounded-xl"
+                onClick={handleShowQuoteForm}
+                data-testid="button-request-quote"
+              >
+                <FileText className="mr-2 w-5 h-5" />
+                {t("landing.quoteButton")}
+              </Button>
+            )}
+          </div>
+
+          {quoteSuccess ? (
+            <Card className="p-8 text-center" data-testid="quote-success-card">
+              <CheckCircle2 className="w-12 h-12 text-green-500 mx-auto mb-4" />
+              <p className="text-lg font-semibold text-green-700 dark:text-green-400">
+                {t("landing.quoteSuccess")}
+              </p>
+            </Card>
+          ) : showQuoteForm ? (
+            <Card className="p-6 sm:p-8" ref={quoteFormRef} data-testid="quote-form-card">
+              <form onSubmit={handleQuoteSubmit} className="space-y-4">
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="quote-name">{t("landing.quoteName")}</Label>
+                    <Input
+                      id="quote-name"
+                      value={quoteForm.name}
+                      onChange={(e) => setQuoteForm({ ...quoteForm, name: e.target.value })}
+                      required
+                      data-testid="input-quote-name"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="quote-email">{t("landing.quoteEmail")}</Label>
+                    <Input
+                      id="quote-email"
+                      type="email"
+                      value={quoteForm.email}
+                      onChange={(e) => setQuoteForm({ ...quoteForm, email: e.target.value })}
+                      required
+                      data-testid="input-quote-email"
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <Label htmlFor="quote-whatsapp">{t("landing.quoteWhatsApp")}</Label>
+                  <Input
+                    id="quote-whatsapp"
+                    value={quoteForm.whatsapp}
+                    onChange={(e) => setQuoteForm({ ...quoteForm, whatsapp: e.target.value })}
+                    placeholder="+55 (11) 99999-9999"
+                    required
+                    data-testid="input-quote-whatsapp"
+                  />
+                </div>
+
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label>{t("landing.quoteClientType")}</Label>
+                    <Select
+                      value={quoteForm.clientType}
+                      onValueChange={(v) => setQuoteForm({ ...quoteForm, clientType: v })}
+                    >
+                      <SelectTrigger data-testid="select-quote-client-type">
+                        <SelectValue placeholder={t("landing.quoteSelectType")} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="business">{t("landing.quoteBusiness")}</SelectItem>
+                        <SelectItem value="individual">{t("landing.quoteIndividual")}</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-2">
+                    <Label>{t("landing.quoteHasInvoice")}</Label>
+                    <Select
+                      value={quoteForm.hasInvoice}
+                      onValueChange={(v) => setQuoteForm({ ...quoteForm, hasInvoice: v })}
+                    >
+                      <SelectTrigger data-testid="select-quote-invoice">
+                        <SelectValue placeholder={t("landing.quoteSelectInvoice")} />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="yes">{t("landing.quoteInvoiceYes")}</SelectItem>
+                        <SelectItem value="no">{t("landing.quoteInvoiceNo")}</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+
+                <div className="grid sm:grid-cols-2 gap-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="quote-pickup">{t("landing.quotePickup")}</Label>
+                    <Input
+                      id="quote-pickup"
+                      value={quoteForm.pickupLocation}
+                      onChange={(e) => setQuoteForm({ ...quoteForm, pickupLocation: e.target.value })}
+                      required
+                      data-testid="input-quote-pickup"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="quote-delivery">{t("landing.quoteDelivery")}</Label>
+                    <Input
+                      id="quote-delivery"
+                      value={quoteForm.deliveryLocation}
+                      onChange={(e) => setQuoteForm({ ...quoteForm, deliveryLocation: e.target.value })}
+                      required
+                      data-testid="input-quote-delivery"
+                    />
+                  </div>
+                </div>
+
+                <Button
+                  type="submit"
+                  className="w-full"
+                  size="lg"
+                  disabled={quoteSending}
+                  data-testid="button-send-quote"
+                >
+                  {quoteSending ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      {t("landing.quoteSending")}
+                    </>
+                  ) : (
+                    <>
+                      <Send className="w-4 h-4 mr-2" />
+                      {t("landing.quoteSend")}
+                    </>
+                  )}
+                </Button>
+              </form>
+            </Card>
+          ) : null}
         </div>
       </section>
 

@@ -69,6 +69,99 @@ export async function sendVerificationEmail(
   }
 }
 
+export async function sendQuoteRequestEmail(data: {
+  name: string;
+  email: string;
+  whatsapp: string;
+  clientType: string;
+  hasInvoice: string;
+  pickupLocation: string;
+  deliveryLocation: string;
+}): Promise<boolean> {
+  const recipients = [
+    "comercial@maavlog.com.br",
+    "eder@maavlog.com.br",
+    "leonardo@maavlog.com.br",
+  ];
+
+  const clientTypeLabel = data.clientType === "business" ? "Empresa (PJ)" : "Pessoa Física (PF)";
+  const invoiceLabel = data.hasInvoice === "yes" ? "Sim" : "Não";
+
+  if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {
+    console.log(`[email] SMTP not configured. Quote request from ${data.name} (${data.email}):`);
+    console.log(`  WhatsApp: ${data.whatsapp}`);
+    console.log(`  Tipo: ${clientTypeLabel}`);
+    console.log(`  Nota Fiscal: ${invoiceLabel}`);
+    console.log(`  Coleta: ${data.pickupLocation}`);
+    console.log(`  Entrega: ${data.deliveryLocation}`);
+    return false;
+  }
+
+  try {
+    await transporter.sendMail({
+      from: `"${APP_NAME}" <${FROM_EMAIL}>`,
+      to: recipients.join(", "),
+      replyTo: data.email,
+      subject: `${APP_NAME} - Nova Solicitação de Orçamento - ${data.name}`,
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+          <div style="text-align: center; padding: 20px 0; border-bottom: 2px solid #2bb5a0;">
+            <h1 style="color: #333; margin: 0; font-size: 28px;">MAAV</h1>
+            <p style="color: #2bb5a0; margin: 4px 0 0; font-size: 14px;">Part of Your Business</p>
+          </div>
+          
+          <div style="padding: 30px 0;">
+            <h2 style="color: #333; font-size: 20px;">Nova Solicitação de Orçamento</h2>
+            <p style="color: #555; font-size: 14px;">Um cliente solicitou um orçamento personalizado através do site.</p>
+            
+            <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
+              <tr style="border-bottom: 1px solid #eee;">
+                <td style="padding: 12px 8px; font-weight: bold; color: #333; width: 40%;">Nome</td>
+                <td style="padding: 12px 8px; color: #555;">${data.name}</td>
+              </tr>
+              <tr style="border-bottom: 1px solid #eee; background: #f9f9f9;">
+                <td style="padding: 12px 8px; font-weight: bold; color: #333;">E-mail</td>
+                <td style="padding: 12px 8px; color: #555;"><a href="mailto:${data.email}" style="color: #2bb5a0;">${data.email}</a></td>
+              </tr>
+              <tr style="border-bottom: 1px solid #eee;">
+                <td style="padding: 12px 8px; font-weight: bold; color: #333;">WhatsApp</td>
+                <td style="padding: 12px 8px; color: #555;">${data.whatsapp}</td>
+              </tr>
+              <tr style="border-bottom: 1px solid #eee; background: #f9f9f9;">
+                <td style="padding: 12px 8px; font-weight: bold; color: #333;">Tipo de Cliente</td>
+                <td style="padding: 12px 8px; color: #555;">${clientTypeLabel}</td>
+              </tr>
+              <tr style="border-bottom: 1px solid #eee;">
+                <td style="padding: 12px 8px; font-weight: bold; color: #333;">Nota Fiscal</td>
+                <td style="padding: 12px 8px; color: #555;">${invoiceLabel}</td>
+              </tr>
+              <tr style="border-bottom: 1px solid #eee; background: #f9f9f9;">
+                <td style="padding: 12px 8px; font-weight: bold; color: #333;">Local de Coleta</td>
+                <td style="padding: 12px 8px; color: #555;">${data.pickupLocation}</td>
+              </tr>
+              <tr style="border-bottom: 1px solid #eee;">
+                <td style="padding: 12px 8px; font-weight: bold; color: #333;">Local de Entrega</td>
+                <td style="padding: 12px 8px; color: #555;">${data.deliveryLocation}</td>
+              </tr>
+            </table>
+          </div>
+          
+          <div style="border-top: 1px solid #eee; padding: 16px 0; text-align: center;">
+            <p style="color: #aaa; font-size: 12px; margin: 0;">
+              MAAV Logistics &copy; ${new Date().getFullYear()} - Seu parceiro logístico
+            </p>
+          </div>
+        </div>
+      `,
+    });
+    console.log(`[email] Quote request email sent for ${data.name} (${data.email})`);
+    return true;
+  } catch (error) {
+    console.error(`[email] Failed to send quote request email:`, error);
+    return false;
+  }
+}
+
 export async function sendWelcomeEmail(
   to: string,
   firstName: string,

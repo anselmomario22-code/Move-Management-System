@@ -14,7 +14,7 @@ import multer from "multer";
 import path from "path";
 import { randomUUID } from "crypto";
 import bcrypt from "bcryptjs";
-import { sendVerificationEmail, sendWelcomeEmail } from "./email";
+import { sendVerificationEmail, sendWelcomeEmail, sendQuoteRequestEmail } from "./email";
 
 const uploadStorage = multer.diskStorage({
   destination: 'uploads/',
@@ -2232,6 +2232,36 @@ export async function registerRoutes(
     IL: { currency: "ILS", locale: "he-IL" },
     VN: { currency: "VND", locale: "vi-VN" },
   };
+
+  app.post('/api/quote-request', async (req, res) => {
+    try {
+      const { name, email, whatsapp, clientType, hasInvoice, pickupLocation, deliveryLocation } = req.body;
+
+      if (!name || !email || !whatsapp || !clientType || !hasInvoice || !pickupLocation || !deliveryLocation) {
+        return res.status(400).json({ message: "All fields are required" });
+      }
+
+      const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+      if (!emailRegex.test(email)) {
+        return res.status(400).json({ message: "Invalid email address" });
+      }
+
+      const sent = await sendQuoteRequestEmail({
+        name,
+        email,
+        whatsapp,
+        clientType,
+        hasInvoice,
+        pickupLocation,
+        deliveryLocation,
+      });
+
+      res.json({ success: true, emailSent: sent });
+    } catch (error) {
+      console.error("Quote request error:", error);
+      res.status(500).json({ message: "Failed to process quote request" });
+    }
+  });
 
   app.get('/api/geo/currency', async (req, res) => {
     try {
