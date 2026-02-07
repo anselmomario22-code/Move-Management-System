@@ -227,8 +227,9 @@ export async function registerRoutes(
         if (!invitation) {
           return res.status(403).json({ message: "You need an invitation to join. Please contact the administrator." });
         }
-        // Mark invitation as accepted
-        await storage.updateInvitationStatus(invitation.id, 'accepted');
+        if (invitation.status === 'pending') {
+          await storage.updateInvitationStatus(invitation.id, 'accepted');
+        }
       }
 
       const profile = await storage.createProfile(userId, input);

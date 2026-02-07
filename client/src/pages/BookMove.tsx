@@ -231,8 +231,14 @@ export default function BookMove() {
       try {
         await apiRequest("POST", "/api/profiles", { role: "customer" });
         await queryClient.invalidateQueries({ queryKey: ["/api/profiles/me"] });
-      } catch (e) {
-        // profile may already exist
+      } catch (e: any) {
+        const msg = e?.message || "";
+        if (msg.includes("already exists")) {
+          // Profile exists, continue
+        } else {
+          alert(msg || t("booking.errorCreatingProfile"));
+          return;
+        }
       }
     }
 
@@ -256,8 +262,10 @@ export default function BookMove() {
       customerId: 0,
     }, {
       onSuccess: () => {
-        console.log("✅ Reserva criada - redirecionando para dashboard");
         setLocation("/dashboard");
+      },
+      onError: (error: any) => {
+        alert(error?.message || t("booking.errorBooking"));
       },
     });
   };
