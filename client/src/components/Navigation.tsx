@@ -58,7 +58,7 @@ export function Navigation() {
 
   return (
     <>
-      <nav className={`border-b sticky top-0 z-50 backdrop-blur-md ${isAdmin ? 'border-primary/20 bg-slate-900/95 dark:bg-slate-950/95' : 'border-border bg-white/80 dark:bg-background/80'}`}>
+      <nav className={`border-b sticky top-0 z-50 backdrop-blur-md ${isAdmin ? 'border-primary bg-white/95 dark:bg-background/95 border-t-[3px] border-t-primary' : 'border-border bg-white/80 dark:bg-background/80'}`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between h-16 items-center">
             <div className="flex items-center gap-8">
@@ -84,7 +84,7 @@ export function Navigation() {
                 {isAdmin && (
                   <>
                     <AdminNavLink href="/admin" active={location === "/admin"} icon={Shield}>
-                      Dashboard
+                      {t("nav.dashboard")}
                     </AdminNavLink>
                     <AdminNavLink href="/admin/shipments" active={location === "/admin/shipments"} icon={Package}>
                       {t("nav.shipments")}
@@ -187,10 +187,10 @@ export function Navigation() {
               </DropdownMenu>
 
               <div className="hidden sm:flex flex-col items-end">
-                <span className={`text-sm font-medium ${isAdmin ? 'text-white' : 'text-foreground'}`} data-testid="text-nav-username">
+                <span className="text-sm font-medium text-foreground" data-testid="text-nav-username">
                   {user.firstName} {user.lastName}
                 </span>
-                <span className={`text-xs capitalize ${isAdmin ? 'text-slate-300' : 'text-muted-foreground'}`} data-testid="text-nav-role">
+                <span className="text-xs capitalize text-muted-foreground" data-testid="text-nav-role">
                   {isAdmin ? t("nav.admin") : isActingAsDriver ? t("nav.driver") : t("nav.customer")}
                 </span>
               </div>
@@ -215,14 +215,14 @@ export function Navigation() {
                     data-testid="menu-item-profile"
                   >
                     <User className="w-4 h-4 mr-2" />
-                    Meu Perfil
+                    {t("nav.myProfile")}
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     onClick={() => setLocation("/profile")}
                     data-testid="menu-item-settings"
                   >
                     <Settings className="w-4 h-4 mr-2" />
-                    Configurações
+                    {t("nav.settings")}
                   </DropdownMenuItem>
                   <DropdownMenuSeparator />
                   <DropdownMenuItem
@@ -231,7 +231,7 @@ export function Navigation() {
                     data-testid="menu-item-logout"
                   >
                     <LogOut className="w-4 h-4 mr-2" />
-                    Sair
+                    {t("nav.logout")}
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
@@ -244,9 +244,9 @@ export function Navigation() {
         <div className="flex items-center justify-around h-14">
           {isAdmin && (
             <>
-              <MobileNavLink href="/admin" active={location === "/admin"} icon={Shield} label="Admin" />
+              <MobileNavLink href="/admin" active={location === "/admin"} icon={Shield} label={t("nav.admin")} />
               <MobileNavLink href="/admin/shipments" active={location === "/admin/shipments"} icon={Package} label={t("nav.shipments")} />
-              <MobileNavLink href="/admin/users" active={location === "/admin/users"} icon={User} label="Usuários" />
+              <MobileNavLink href="/admin/users" active={location === "/admin/users"} icon={User} label={t("admin.users")} />
               <MobileNavLink href="/admin/countries" active={location === "/admin/countries"} icon={Globe} label={t("nav.countries")} />
             </>
           )}
@@ -299,7 +299,7 @@ function AdminNavLink({ href, children, active, icon: Icon }: { href: string; ch
         flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200
         ${active 
           ? "bg-primary/20 text-primary" 
-          : "text-slate-300 hover:text-white hover:bg-white/10"
+          : "text-muted-foreground hover:text-foreground hover:bg-muted"
         }
       `}
     >

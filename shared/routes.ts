@@ -331,8 +331,18 @@ export const api = {
           status: z.string().optional(),
           driverId: z.number().optional(),
           cancellationReason: z.string().optional(),
+          pickupAddress: z.string().optional(),
+          dropoffAddress: z.string().optional(),
+          price: z.number().optional(),
+          deliveryNotes: z.string().optional(),
+          description: z.string().optional(),
         }),
         responses: { 200: z.any() },
+      },
+      delete: {
+        method: 'DELETE' as const,
+        path: '/api/admin/shipments/:id',
+        responses: { 200: z.object({ message: z.string() }) },
       },
     },
     profiles: {

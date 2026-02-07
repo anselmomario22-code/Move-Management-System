@@ -3,6 +3,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { useTranslation } from "@/lib/i18n";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -141,6 +142,7 @@ const defaultCityValues: CityFormValues = {
 
 export default function AdminCountries() {
   const { toast } = useToast();
+  const { t } = useTranslation();
   const [countryDialogOpen, setCountryDialogOpen] = useState(false);
   const [editingCountry, setEditingCountry] = useState<CountryWithCities | null>(null);
   const [cityDialogOpen, setCityDialogOpen] = useState(false);
@@ -169,11 +171,11 @@ export default function AdminCountries() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/countries"] });
-      toast({ title: "País criado com sucesso" });
+      toast({ title: t("admin.countryCreated") });
       closeCountryDialog();
     },
     onError: (error: Error) => {
-      toast({ title: "Erro ao criar país", description: error.message, variant: "destructive" });
+      toast({ title: t("admin.createCountryFailed"), description: error.message, variant: "destructive" });
     },
   });
 
@@ -184,11 +186,11 @@ export default function AdminCountries() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/countries"] });
-      toast({ title: "País atualizado com sucesso" });
+      toast({ title: t("admin.countryUpdated") });
       closeCountryDialog();
     },
     onError: (error: Error) => {
-      toast({ title: "Erro ao atualizar país", description: error.message, variant: "destructive" });
+      toast({ title: t("admin.updateCountryFailed"), description: error.message, variant: "destructive" });
     },
   });
 
@@ -199,11 +201,11 @@ export default function AdminCountries() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/countries"] });
-      toast({ title: "País apagado com sucesso" });
+      toast({ title: t("admin.countryDeleted") });
       setDeleteCountryId(null);
     },
     onError: (error: Error) => {
-      toast({ title: "Erro ao apagar país", description: error.message, variant: "destructive" });
+      toast({ title: t("admin.deleteCountryFailed"), description: error.message, variant: "destructive" });
     },
   });
 
@@ -214,11 +216,11 @@ export default function AdminCountries() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/countries"] });
-      toast({ title: "Cidade criada com sucesso" });
+      toast({ title: t("admin.cityCreated") });
       closeCityDialog();
     },
     onError: (error: Error) => {
-      toast({ title: "Erro ao criar cidade", description: error.message, variant: "destructive" });
+      toast({ title: t("admin.createCityFailed"), description: error.message, variant: "destructive" });
     },
   });
 
@@ -229,11 +231,11 @@ export default function AdminCountries() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/countries"] });
-      toast({ title: "Cidade atualizada com sucesso" });
+      toast({ title: t("admin.cityUpdated") });
       closeCityDialog();
     },
     onError: (error: Error) => {
-      toast({ title: "Erro ao atualizar cidade", description: error.message, variant: "destructive" });
+      toast({ title: t("admin.updateCityFailed"), description: error.message, variant: "destructive" });
     },
   });
 
@@ -360,15 +362,15 @@ export default function AdminCountries() {
       <div className="flex flex-row flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold text-foreground" data-testid="text-countries-title">
-            Países e Cidades
+            {t("admin.countriesTitle")}
           </h1>
           <p className="text-muted-foreground mt-1">
-            Gerencie os países e suas cidades para a plataforma de logística.
+            {t("admin.countriesDesc")}
           </p>
         </div>
         <Button onClick={openCreateCountry} data-testid="button-create-country">
           <Plus className="h-4 w-4 mr-2" />
-          Novo País
+          {t("admin.newCountry")}
         </Button>
       </div>
 
@@ -397,23 +399,23 @@ export default function AdminCountries() {
                           variant={country.isEnabled ? "default" : "secondary"}
                           data-testid={`badge-country-status-${country.id}`}
                         >
-                          {country.isEnabled ? "Ativo" : "Desativado"}
+                          {country.isEnabled ? t("admin.active") : t("admin.disabled")}
                         </Badge>
                       </div>
                       <div className="flex flex-row flex-wrap items-center gap-4 text-sm text-muted-foreground">
                         <span data-testid={`text-country-currency-${country.id}`}>
-                          Moeda: {country.currency}
+                          {t("admin.currency")}: {country.currency}
                         </span>
                         <span data-testid={`text-country-timezone-${country.id}`}>
-                          Fuso: {country.timezone}
+                          {t("admin.timezone")}: {country.timezone}
                         </span>
                         <span data-testid={`text-country-language-${country.id}`}>
-                          Idioma: {country.defaultLanguage}
+                          {t("admin.language")}: {country.defaultLanguage}
                         </span>
                       </div>
                       {country.paymentProviders && (country.paymentProviders as string[]).length > 0 && (
                         <div className="flex flex-row flex-wrap items-center gap-1">
-                          <span className="text-sm text-muted-foreground mr-1">Pagamentos:</span>
+                          <span className="text-sm text-muted-foreground mr-1">{t("admin.payments")}:</span>
                           {(country.paymentProviders as string[]).map((provider) => (
                             <Badge
                               key={provider}
@@ -470,7 +472,7 @@ export default function AdminCountries() {
                       <div className="flex flex-row flex-wrap items-center justify-between gap-2">
                         <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
                           <MapPin className="h-4 w-4" />
-                          Cidades
+                          {t("admin.cities")}
                         </h3>
                         <Button
                           size="sm"
@@ -479,7 +481,7 @@ export default function AdminCountries() {
                           data-testid={`button-add-city-${country.id}`}
                         >
                           <Plus className="h-3 w-3 mr-1" />
-                          Adicionar Cidade
+                          {t("admin.addCity")}
                         </Button>
                       </div>
                       {country.cities && country.cities.length > 0 ? (
@@ -504,7 +506,7 @@ export default function AdminCountries() {
                                   variant={city.isEnabled ? "default" : "secondary"}
                                   data-testid={`badge-city-status-${city.id}`}
                                 >
-                                  {city.isEnabled ? "Ativo" : "Desativado"}
+                                  {city.isEnabled ? t("admin.active") : t("admin.disabled")}
                                 </Badge>
                               </div>
                               <Button
@@ -520,7 +522,7 @@ export default function AdminCountries() {
                         </div>
                       ) : (
                         <p className="text-sm text-muted-foreground py-4 text-center" data-testid={`text-no-cities-${country.id}`}>
-                          Nenhuma cidade adicionada.
+                          {t("admin.noCitiesAdded")}
                         </p>
                       )}
                     </CardContent>
@@ -534,7 +536,7 @@ export default function AdminCountries() {
         <Card>
           <CardContent className="py-12">
             <p className="text-center text-muted-foreground" data-testid="text-no-countries">
-              Nenhum país encontrado. Crie um para começar.
+              {t("admin.noCountriesFound")}
             </p>
           </CardContent>
         </Card>
@@ -544,20 +546,20 @@ export default function AdminCountries() {
         <DialogContent className="max-w-lg" data-testid="dialog-country">
           <DialogHeader>
             <DialogTitle data-testid="text-country-dialog-title">
-              {editingCountry ? "Editar País" : "Criar País"}
+              {editingCountry ? t("admin.editCountry") : t("admin.createCountry")}
             </DialogTitle>
             <DialogDescription>
-              {editingCountry ? "Atualize as informações do país" : "Selecione o país e as informações serão preenchidas automaticamente"}
+              {editingCountry ? t("admin.editCountryDesc") : t("admin.createCountryDesc")}
             </DialogDescription>
           </DialogHeader>
           <Form {...countryForm}>
             <form onSubmit={countryForm.handleSubmit(onCountrySubmit)} className="space-y-4">
               {!editingCountry && (
                 <div className="space-y-1.5">
-                  <FormLabel>Selecionar País</FormLabel>
+                  <FormLabel>{t("admin.selectCountryLabel")}</FormLabel>
                   <Select onValueChange={handleCountrySelect}>
                     <SelectTrigger data-testid="select-country-picker">
-                      <SelectValue placeholder="Escolha um país..." />
+                      <SelectValue placeholder={t("admin.selectCountryPicker")} />
                     </SelectTrigger>
                     <SelectContent>
                       {COUNTRY_DATA.map((c) => (
@@ -573,10 +575,10 @@ export default function AdminCountries() {
                 <FormField
                   control={countryForm.control}
                   name="code"
-                  rules={{ required: "Código é obrigatório" }}
+                  rules={{ required: t("admin.codeRequired") }}
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Código</FormLabel>
+                      <FormLabel>{t("admin.code")}</FormLabel>
                       <FormControl>
                         <Input
                           placeholder="BR"
@@ -591,10 +593,10 @@ export default function AdminCountries() {
                 <FormField
                   control={countryForm.control}
                   name="name"
-                  rules={{ required: "Nome é obrigatório" }}
+                  rules={{ required: t("admin.nameRequired") }}
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Nome</FormLabel>
+                      <FormLabel>{t("admin.nameField")}</FormLabel>
                       <FormControl>
                         <Input
                           placeholder="Brasil"
@@ -611,10 +613,10 @@ export default function AdminCountries() {
                 <FormField
                   control={countryForm.control}
                   name="currency"
-                  rules={{ required: "Moeda é obrigatória" }}
+                  rules={{ required: t("admin.currencyRequired") }}
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Moeda</FormLabel>
+                      <FormLabel>{t("admin.currency")}</FormLabel>
                       <FormControl>
                         <Input
                           placeholder="BRL"
@@ -631,14 +633,14 @@ export default function AdminCountries() {
                 <FormField
                   control={countryForm.control}
                   name="timezone"
-                  rules={{ required: "Fuso horário é obrigatório" }}
+                  rules={{ required: t("admin.timezoneRequired") }}
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Fuso Horário</FormLabel>
+                      <FormLabel>{t("admin.timezone")}</FormLabel>
                       <Select onValueChange={field.onChange} value={field.value}>
                         <FormControl>
                           <SelectTrigger data-testid="select-country-timezone">
-                            <SelectValue placeholder="Selecione..." />
+                            <SelectValue placeholder="..." />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
@@ -659,11 +661,11 @@ export default function AdminCountries() {
                 name="defaultLanguage"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Idioma Padrão</FormLabel>
+                    <FormLabel>{t("admin.defaultLanguage")}</FormLabel>
                     <Select onValueChange={field.onChange} value={field.value}>
                       <FormControl>
                         <SelectTrigger data-testid="select-country-language">
-                          <SelectValue placeholder="Selecione..." />
+                          <SelectValue placeholder="..." />
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
@@ -683,7 +685,7 @@ export default function AdminCountries() {
                 name="paymentProviders"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Provedores de Pagamento</FormLabel>
+                    <FormLabel>{t("admin.paymentProviders")}</FormLabel>
                     <FormControl>
                       <Input
                         placeholder="stripe, pix, cash"
@@ -707,7 +709,7 @@ export default function AdminCountries() {
                         data-testid="switch-country-enabled"
                       />
                     </FormControl>
-                    <FormLabel className="!mt-0">Ativo</FormLabel>
+                    <FormLabel className="!mt-0">{t("admin.active")}</FormLabel>
                   </FormItem>
                 )}
               />
@@ -718,7 +720,7 @@ export default function AdminCountries() {
                   onClick={closeCountryDialog}
                   data-testid="button-cancel-country"
                 >
-                  Cancelar
+                  {t("common.cancel")}
                 </Button>
                 <Button
                   type="submit"
@@ -726,7 +728,7 @@ export default function AdminCountries() {
                   data-testid="button-save-country"
                 >
                   {isCountrySaving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-                  {editingCountry ? "Atualizar" : "Criar"}
+                  {editingCountry ? t("admin.update") : t("common.create")}
                 </Button>
               </div>
             </form>
@@ -738,10 +740,10 @@ export default function AdminCountries() {
         <DialogContent className="max-w-md" data-testid="dialog-city">
           <DialogHeader>
             <DialogTitle data-testid="text-city-dialog-title">
-              {editingCity ? "Editar Cidade" : "Adicionar Cidade"}
+              {editingCity ? t("admin.editCity") : t("admin.addCity")}
             </DialogTitle>
             <DialogDescription>
-              {editingCity ? "Atualize as informações da cidade" : "Preencha os dados da nova cidade"}
+              {editingCity ? t("admin.editCityDesc") : t("admin.createCityDesc")}
             </DialogDescription>
           </DialogHeader>
           <Form {...cityForm}>
@@ -749,10 +751,10 @@ export default function AdminCountries() {
               <FormField
                 control={cityForm.control}
                 name="name"
-                rules={{ required: "Nome da cidade é obrigatório" }}
+                rules={{ required: t("admin.cityNameRequired") }}
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Nome</FormLabel>
+                    <FormLabel>{t("admin.nameField")}</FormLabel>
                     <FormControl>
                       <Input
                         placeholder="São Paulo"
@@ -769,7 +771,7 @@ export default function AdminCountries() {
                 name="state"
                 render={({ field }) => (
                   <FormItem>
-                    <FormLabel>Estado / Região</FormLabel>
+                    <FormLabel>{t("admin.state")}</FormLabel>
                     <FormControl>
                       <Input
                         placeholder="SP"
@@ -793,7 +795,7 @@ export default function AdminCountries() {
                         data-testid="switch-city-enabled"
                       />
                     </FormControl>
-                    <FormLabel className="!mt-0">Ativo</FormLabel>
+                    <FormLabel className="!mt-0">{t("admin.active")}</FormLabel>
                   </FormItem>
                 )}
               />
@@ -804,7 +806,7 @@ export default function AdminCountries() {
                   onClick={closeCityDialog}
                   data-testid="button-cancel-city"
                 >
-                  Cancelar
+                  {t("common.cancel")}
                 </Button>
                 <Button
                   type="submit"
@@ -812,7 +814,7 @@ export default function AdminCountries() {
                   data-testid="button-save-city"
                 >
                   {isCitySaving && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-                  {editingCity ? "Atualizar" : "Adicionar"}
+                  {editingCity ? t("admin.update") : t("admin.add")}
                 </Button>
               </div>
             </form>
@@ -823,13 +825,13 @@ export default function AdminCountries() {
       <AlertDialog open={!!deleteCountryId} onOpenChange={(open) => { if (!open) setDeleteCountryId(null); }}>
         <AlertDialogContent data-testid="dialog-delete-country">
           <AlertDialogHeader>
-            <AlertDialogTitle>Apagar País</AlertDialogTitle>
+            <AlertDialogTitle>{t("admin.deleteCountryTitle")}</AlertDialogTitle>
             <AlertDialogDescription>
-              Tem certeza que deseja apagar o país <strong>{deleteCountryName}</strong>? Esta ação irá remover também todas as cidades e regras de preço associadas. Esta ação não pode ser desfeita.
+              {t("admin.deleteCountryDesc").replace("{name}", deleteCountryName)}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel data-testid="button-cancel-delete-country">Cancelar</AlertDialogCancel>
+            <AlertDialogCancel data-testid="button-cancel-delete-country">{t("common.cancel")}</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => {
                 if (deleteCountryId) deleteCountryMutation.mutate(deleteCountryId);
@@ -838,7 +840,7 @@ export default function AdminCountries() {
               data-testid="button-confirm-delete-country"
             >
               {deleteCountryMutation.isPending ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Trash2 className="h-4 w-4 mr-2" />}
-              Apagar
+              {t("common.delete")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

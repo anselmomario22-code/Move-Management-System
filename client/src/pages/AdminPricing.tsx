@@ -3,6 +3,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { useTranslation } from "@/lib/i18n";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -152,6 +153,7 @@ const defaultFormValues: PricingFormValues = {
 
 export default function AdminPricing() {
   const { toast } = useToast();
+  const { t } = useTranslation();
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingRule, setEditingRule] = useState<PricingRule | null>(null);
   const [simulationResult, setSimulationResult] =
@@ -189,12 +191,12 @@ export default function AdminPricing() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/pricing-rules"] });
-      toast({ title: "Pricing rule created" });
+      toast({ title: t("admin.pricingRuleCreated") });
       closeDialog();
     },
     onError: (error: Error) => {
       toast({
-        title: "Failed to create rule",
+        title: t("admin.createRuleFailed"),
         description: error.message,
         variant: "destructive",
       });
@@ -218,12 +220,12 @@ export default function AdminPricing() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/pricing-rules"] });
-      toast({ title: "Pricing rule updated" });
+      toast({ title: t("admin.pricingRuleUpdated") });
       closeDialog();
     },
     onError: (error: Error) => {
       toast({
-        title: "Failed to update rule",
+        title: t("admin.updateRuleFailed"),
         description: error.message,
         variant: "destructive",
       });
@@ -236,11 +238,11 @@ export default function AdminPricing() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/pricing-rules"] });
-      toast({ title: "Pricing rule deleted" });
+      toast({ title: t("admin.pricingRuleDeleted") });
     },
     onError: (error: Error) => {
       toast({
-        title: "Failed to delete rule",
+        title: t("admin.deleteRuleFailed"),
         description: error.message,
         variant: "destructive",
       });
@@ -261,7 +263,7 @@ export default function AdminPricing() {
     },
     onError: (error: Error) => {
       toast({
-        title: "Simulation failed",
+        title: t("admin.simulationFailed"),
         description: error.message,
         variant: "destructive",
       });
@@ -374,10 +376,10 @@ export default function AdminPricing() {
             className="text-3xl font-bold text-foreground"
             data-testid="text-pricing-title"
           >
-            Pricing Rules
+            {t("admin.pricingRules")}
           </h1>
           <p className="text-muted-foreground mt-1">
-            Manage pricing rules and test with the simulator.
+            {t("admin.pricingSimulator")}
           </p>
         </div>
         <Button
@@ -385,13 +387,13 @@ export default function AdminPricing() {
           data-testid="button-create-pricing-rule"
         >
           <Plus className="h-4 w-4 mr-2" />
-          New Rule
+          {t("admin.newRule")}
         </Button>
       </div>
 
       <Card data-testid="card-pricing-rules-table">
         <CardHeader>
-          <CardTitle className="text-lg">All Pricing Rules</CardTitle>
+          <CardTitle className="text-lg">{t("admin.allPricingRules")}</CardTitle>
         </CardHeader>
         <CardContent>
           {rulesLoading ? (
@@ -406,14 +408,14 @@ export default function AdminPricing() {
               <Table data-testid="table-pricing-rules">
                 <TableHeader>
                   <TableRow>
-                    <TableHead>Country</TableHead>
-                    <TableHead>City</TableHead>
-                    <TableHead>Vehicle Type</TableHead>
-                    <TableHead>Base Fare</TableHead>
-                    <TableHead>Per KM</TableHead>
-                    <TableHead>Per Min</TableHead>
-                    <TableHead>Min Fare</TableHead>
-                    <TableHead>Actions</TableHead>
+                    <TableHead>{t("admin.country")}</TableHead>
+                    <TableHead>{t("admin.city")}</TableHead>
+                    <TableHead>{t("admin.vehicleType")}</TableHead>
+                    <TableHead>{t("admin.baseFare")}</TableHead>
+                    <TableHead>{t("admin.perKm")}</TableHead>
+                    <TableHead>{t("admin.perMin")}</TableHead>
+                    <TableHead>{t("admin.minFare")}</TableHead>
+                    <TableHead>{t("common.actions")}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
@@ -476,7 +478,7 @@ export default function AdminPricing() {
               className="text-center py-12 text-muted-foreground"
               data-testid="text-no-pricing-rules"
             >
-              No pricing rules found. Create one to get started.
+              {t("admin.noPricingRules")}
             </div>
           )}
         </CardContent>
@@ -486,19 +488,19 @@ export default function AdminPricing() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2 flex-wrap text-lg">
             <Calculator className="h-5 w-5" />
-            Pricing Simulator
+            {t("admin.pricingSimulator")}
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-6">
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="space-y-2">
-              <Label htmlFor="sim-rule">Pricing Rule</Label>
+              <Label htmlFor="sim-rule">{t("admin.pricingRule")}</Label>
               <Select
                 value={simRuleId}
                 onValueChange={setSimRuleId}
               >
                 <SelectTrigger data-testid="select-sim-rule">
-                  <SelectValue placeholder="Select rule" />
+                  <SelectValue placeholder={t("admin.selectRule")} />
                 </SelectTrigger>
                 <SelectContent>
                   {rules?.map((rule) => (
@@ -515,7 +517,7 @@ export default function AdminPricing() {
               </Select>
             </div>
             <div className="space-y-2">
-              <Label htmlFor="sim-distance">Distance (km)</Label>
+              <Label htmlFor="sim-distance">{t("admin.distance")}</Label>
               <Input
                 id="sim-distance"
                 type="number"
@@ -525,7 +527,7 @@ export default function AdminPricing() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="sim-duration">Duration (min)</Label>
+              <Label htmlFor="sim-duration">{t("admin.duration")}</Label>
               <Input
                 id="sim-duration"
                 type="number"
@@ -535,7 +537,7 @@ export default function AdminPricing() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="sim-helpers">Helpers</Label>
+              <Label htmlFor="sim-helpers">{t("admin.helpers")}</Label>
               <Input
                 id="sim-helpers"
                 type="number"
@@ -545,7 +547,7 @@ export default function AdminPricing() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="sim-floors">Floors</Label>
+              <Label htmlFor="sim-floors">{t("admin.floors")}</Label>
               <Input
                 id="sim-floors"
                 type="number"
@@ -555,7 +557,7 @@ export default function AdminPricing() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="sim-extra-stops">Extra Stops</Label>
+              <Label htmlFor="sim-extra-stops">{t("admin.extraStops")}</Label>
               <Input
                 id="sim-extra-stops"
                 type="number"
@@ -565,7 +567,7 @@ export default function AdminPricing() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="sim-waiting">Waiting (min)</Label>
+              <Label htmlFor="sim-waiting">{t("admin.waiting")}</Label>
               <Input
                 id="sim-waiting"
                 type="number"
@@ -575,7 +577,7 @@ export default function AdminPricing() {
               />
             </div>
             <div className="space-y-2">
-              <Label htmlFor="sim-scheduled">Scheduled Time</Label>
+              <Label htmlFor="sim-scheduled">{t("admin.scheduledTime")}</Label>
               <Input
                 id="sim-scheduled"
                 type="datetime-local"
@@ -595,7 +597,7 @@ export default function AdminPricing() {
             ) : (
               <Calculator className="h-4 w-4 mr-2" />
             )}
-            Simulate
+            {t("admin.simulate")}
           </Button>
 
           {simulationResult && (
@@ -603,14 +605,14 @@ export default function AdminPricing() {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 flex-wrap text-base">
                   <DollarSign className="h-4 w-4" />
-                  Price Breakdown
+                  {t("admin.priceBreakdown")}
                 </CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div className="flex flex-row flex-wrap items-center justify-between gap-1">
                     <span className="text-sm text-muted-foreground">
-                      Base Fare
+                      {t("admin.baseFare")}
                     </span>
                     <span
                       className="text-sm font-medium text-foreground"
@@ -621,7 +623,7 @@ export default function AdminPricing() {
                   </div>
                   <div className="flex flex-row flex-wrap items-center justify-between gap-1">
                     <span className="text-sm text-muted-foreground">
-                      Distance Cost
+                      {t("admin.distanceCost")}
                     </span>
                     <span
                       className="text-sm font-medium text-foreground"
@@ -632,7 +634,7 @@ export default function AdminPricing() {
                   </div>
                   <div className="flex flex-row flex-wrap items-center justify-between gap-1">
                     <span className="text-sm text-muted-foreground">
-                      Time Cost
+                      {t("admin.timeCost")}
                     </span>
                     <span
                       className="text-sm font-medium text-foreground"
@@ -643,7 +645,7 @@ export default function AdminPricing() {
                   </div>
                   <div className="flex flex-row flex-wrap items-center justify-between gap-1">
                     <span className="text-sm text-muted-foreground">
-                      Helpers Cost
+                      {t("admin.helpersCost")}
                     </span>
                     <span
                       className="text-sm font-medium text-foreground"
@@ -654,7 +656,7 @@ export default function AdminPricing() {
                   </div>
                   <div className="flex flex-row flex-wrap items-center justify-between gap-1">
                     <span className="text-sm text-muted-foreground">
-                      Stairs Cost
+                      {t("admin.stairsCost")}
                     </span>
                     <span
                       className="text-sm font-medium text-foreground"
@@ -665,7 +667,7 @@ export default function AdminPricing() {
                   </div>
                   <div className="flex flex-row flex-wrap items-center justify-between gap-1">
                     <span className="text-sm text-muted-foreground">
-                      Extra Stops Cost
+                      {t("admin.extraStopsCost")}
                     </span>
                     <span
                       className="text-sm font-medium text-foreground"
@@ -676,7 +678,7 @@ export default function AdminPricing() {
                   </div>
                   <div className="flex flex-row flex-wrap items-center justify-between gap-1">
                     <span className="text-sm text-muted-foreground">
-                      Waiting Cost
+                      {t("admin.waitingCost")}
                     </span>
                     <span
                       className="text-sm font-medium text-foreground"
@@ -687,7 +689,7 @@ export default function AdminPricing() {
                   </div>
                   <div className="flex flex-row flex-wrap items-center justify-between gap-1">
                     <span className="text-sm text-muted-foreground">
-                      Subtotal
+                      {t("admin.subtotal")}
                     </span>
                     <span
                       className="text-sm font-medium text-foreground"
@@ -698,7 +700,7 @@ export default function AdminPricing() {
                   </div>
                   <div className="flex flex-row flex-wrap items-center justify-between gap-1">
                     <span className="text-sm text-muted-foreground">
-                      Peak Multiplier
+                      {t("admin.peakMultiplier")}
                     </span>
                     <span
                       className="text-sm font-medium text-foreground"
@@ -709,7 +711,7 @@ export default function AdminPricing() {
                   </div>
                   <div className="flex flex-row flex-wrap items-center justify-between gap-1">
                     <span className="text-sm text-muted-foreground">
-                      Night Multiplier
+                      {t("admin.nightMultiplier")}
                     </span>
                     <span
                       className="text-sm font-medium text-foreground"
@@ -722,14 +724,14 @@ export default function AdminPricing() {
                 <div className="mt-4 pt-4 border-t flex flex-row flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-2 flex-wrap">
                     <span className="text-base font-semibold text-foreground">
-                      Total
+                      {t("admin.totalPrice")}
                     </span>
                     {simulationResult.minFareApplied && (
                       <Badge
                         variant="secondary"
                         data-testid="badge-min-fare-applied"
                       >
-                        Min fare applied
+                        {t("admin.minFareApplied")}
                       </Badge>
                     )}
                   </div>
@@ -754,7 +756,7 @@ export default function AdminPricing() {
         >
           <DialogHeader>
             <DialogTitle>
-              {editingRule ? "Edit Pricing Rule" : "Create Pricing Rule"}
+              {editingRule ? t("admin.editRule") : t("admin.createRuleTitle")}
             </DialogTitle>
           </DialogHeader>
           <Form {...form}>
@@ -766,14 +768,14 @@ export default function AdminPricing() {
                   rules={{ required: "Country is required" }}
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Country</FormLabel>
+                      <FormLabel>{t("admin.country")}</FormLabel>
                       <Select
                         onValueChange={field.onChange}
                         value={field.value}
                       >
                         <FormControl>
                           <SelectTrigger data-testid="select-country">
-                            <SelectValue placeholder="Select country" />
+                            <SelectValue placeholder={t("admin.selectCountry")} />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
@@ -793,18 +795,18 @@ export default function AdminPricing() {
                   name="cityId"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>City (optional)</FormLabel>
+                      <FormLabel>{t("admin.selectCity")}</FormLabel>
                       <Select
                         onValueChange={field.onChange}
                         value={field.value}
                       >
                         <FormControl>
                           <SelectTrigger data-testid="select-city">
-                            <SelectValue placeholder="All cities" />
+                            <SelectValue placeholder={t("admin.noCities")} />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          <SelectItem value="none">All cities</SelectItem>
+                          <SelectItem value="none">{t("admin.noCities")}</SelectItem>
                           {filteredCities?.map((c) => (
                             <SelectItem key={c.id} value={String(c.id)}>
                               {c.name}
@@ -823,14 +825,14 @@ export default function AdminPricing() {
                   rules={{ required: "Vehicle type is required" }}
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Vehicle Type</FormLabel>
+                      <FormLabel>{t("admin.vehicleType")}</FormLabel>
                       <Select
                         onValueChange={field.onChange}
                         value={field.value}
                       >
                         <FormControl>
                           <SelectTrigger data-testid="select-vehicle-type">
-                            <SelectValue placeholder="Select vehicle" />
+                            <SelectValue placeholder={t("admin.selectVehicle")} />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
@@ -851,7 +853,7 @@ export default function AdminPricing() {
                   rules={{ required: "Currency is required" }}
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Currency</FormLabel>
+                      <FormLabel>{t("admin.currency")}</FormLabel>
                       <FormControl>
                         <Input
                           {...field}
@@ -871,7 +873,7 @@ export default function AdminPricing() {
                   rules={{ required: "Required" }}
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Base Fare (cents)</FormLabel>
+                      <FormLabel>{t("admin.baseFare")} (cents)</FormLabel>
                       <FormControl>
                         <Input
                           type="number"
@@ -889,7 +891,7 @@ export default function AdminPricing() {
                   rules={{ required: "Required" }}
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Per KM (cents)</FormLabel>
+                      <FormLabel>{t("admin.perKm")} (cents)</FormLabel>
                       <FormControl>
                         <Input
                           type="number"
@@ -907,7 +909,7 @@ export default function AdminPricing() {
                   rules={{ required: "Required" }}
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Per Min (cents)</FormLabel>
+                      <FormLabel>{t("admin.perMin")} (cents)</FormLabel>
                       <FormControl>
                         <Input
                           type="number"
@@ -925,7 +927,7 @@ export default function AdminPricing() {
                   rules={{ required: "Required" }}
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Min Fare (cents)</FormLabel>
+                      <FormLabel>{t("admin.minFare")} (cents)</FormLabel>
                       <FormControl>
                         <Input
                           type="number"
@@ -945,7 +947,7 @@ export default function AdminPricing() {
                   name="peakMultiplier"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Peak Multiplier</FormLabel>
+                      <FormLabel>{t("admin.peakMultiplier")}</FormLabel>
                       <FormControl>
                         <Input
                           type="number"
@@ -963,7 +965,7 @@ export default function AdminPricing() {
                   name="nightMultiplier"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Night Multiplier</FormLabel>
+                      <FormLabel>{t("admin.nightMultiplier")}</FormLabel>
                       <FormControl>
                         <Input
                           type="number"
@@ -981,7 +983,7 @@ export default function AdminPricing() {
                   name="gracePeriodMinutes"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Grace Period (min)</FormLabel>
+                      <FormLabel>{t("admin.gracePeriod")}</FormLabel>
                       <FormControl>
                         <Input
                           type="number"
@@ -1001,7 +1003,7 @@ export default function AdminPricing() {
                   name="waitingFeePer10min"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Waiting/10min</FormLabel>
+                      <FormLabel>{t("admin.waitingFee")}</FormLabel>
                       <FormControl>
                         <Input
                           type="number"
@@ -1018,7 +1020,7 @@ export default function AdminPricing() {
                   name="helpersFeeEach"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Helpers Fee Each</FormLabel>
+                      <FormLabel>{t("admin.helpersFee")}</FormLabel>
                       <FormControl>
                         <Input
                           type="number"
@@ -1035,7 +1037,7 @@ export default function AdminPricing() {
                   name="extraStopFee"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Extra Stop Fee</FormLabel>
+                      <FormLabel>{t("admin.extraStopFee")}</FormLabel>
                       <FormControl>
                         <Input
                           type="number"
@@ -1052,7 +1054,7 @@ export default function AdminPricing() {
                   name="stairsFeePerFloor"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Stairs/Floor</FormLabel>
+                      <FormLabel>{t("admin.stairsFee")}</FormLabel>
                       <FormControl>
                         <Input
                           type="number"
@@ -1073,7 +1075,7 @@ export default function AdminPricing() {
                   onClick={closeDialog}
                   data-testid="button-cancel-form"
                 >
-                  Cancel
+                  {t("common.cancel")}
                 </Button>
                 <Button
                   type="submit"
@@ -1083,7 +1085,7 @@ export default function AdminPricing() {
                   {isSaving && (
                     <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                   )}
-                  {editingRule ? "Update" : "Create"}
+                  {editingRule ? t("admin.updateRule") : t("admin.createRule")}
                 </Button>
               </DialogFooter>
             </form>

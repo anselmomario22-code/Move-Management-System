@@ -3,6 +3,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useProfile } from "@/hooks/use-profiles";
+import { useTranslation } from "@/lib/i18n";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -41,18 +42,19 @@ import {
 } from "lucide-react";
 import type { ProfileWithUser } from "@shared/schema";
 
-const ADMIN_PERMISSIONS = [
-  { value: "shipments", label: "Envios" },
-  { value: "pricing", label: "Preços" },
-  { value: "countries", label: "Países" },
-  { value: "invitations", label: "Convites" },
-  { value: "users", label: "Usuários" },
-];
-
 export default function AdminUsers() {
   const { toast } = useToast();
   const { data: myProfile } = useProfile();
+  const { t } = useTranslation();
   const isMaster = myProfile?.adminLevel === 'master';
+
+  const ADMIN_PERMISSIONS = [
+    { value: "shipments", label: t("admin.permShipments") },
+    { value: "pricing", label: t("admin.permPricing") },
+    { value: "countries", label: t("admin.permCountries") },
+    { value: "invitations", label: t("admin.permInvitations") },
+    { value: "users", label: t("admin.permUsers") },
+  ];
 
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState<string>("all");
@@ -80,12 +82,12 @@ export default function AdminUsers() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/profiles"] });
-      toast({ title: "Administrador criado com sucesso" });
+      toast({ title: t("admin.adminCreated") });
       setCreateAdminOpen(false);
       setNewAdmin({ email: "", password: "", firstName: "", lastName: "", adminLevel: "restricted", adminPermissions: [] });
     },
     onError: (error: Error) => {
-      toast({ title: "Erro ao criar administrador", description: error.message, variant: "destructive" });
+      toast({ title: t("admin.adminCreateError"), description: error.message, variant: "destructive" });
     },
   });
 
@@ -109,14 +111,14 @@ export default function AdminUsers() {
   const getRoleBadge = (profile: ProfileWithUser) => {
     if (profile.role === 'admin') {
       if (profile.adminLevel === 'master') {
-        return <Badge variant="default" data-testid={`badge-role-${profile.id}`}>Admin Master</Badge>;
+        return <Badge variant="default" data-testid={`badge-role-${profile.id}`}>{t("admin.masterLevel")}</Badge>;
       }
       return <Badge variant="secondary" data-testid={`badge-role-${profile.id}`}>Admin</Badge>;
     }
     if (profile.role === 'driver') {
-      return <Badge variant="outline" data-testid={`badge-role-${profile.id}`}>Motorista</Badge>;
+      return <Badge variant="outline" data-testid={`badge-role-${profile.id}`}>{t("admin.driverBadge")}</Badge>;
     }
-    return <Badge variant="outline" data-testid={`badge-role-${profile.id}`}>Cliente</Badge>;
+    return <Badge variant="outline" data-testid={`badge-role-${profile.id}`}>{t("admin.customerBadge")}</Badge>;
   };
 
   return (
@@ -124,16 +126,16 @@ export default function AdminUsers() {
       <div className="flex flex-row flex-wrap items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold text-foreground" data-testid="text-users-title">
-            Usuários
+            {t("admin.usersTitle")}
           </h1>
           <p className="text-muted-foreground mt-1">
-            Visualize todos os usuários registrados na plataforma
+            {t("admin.usersDesc")}
           </p>
         </div>
         {isMaster && (
           <Button onClick={() => setCreateAdminOpen(true)} data-testid="button-create-admin">
             <Plus className="h-4 w-4 mr-2" />
-            Novo Administrador
+            {t("admin.newAdmin")}
           </Button>
         )}
       </div>
@@ -142,7 +144,7 @@ export default function AdminUsers() {
         <div className="relative flex-1 min-w-[200px]">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Buscar por nome ou email..."
+            placeholder={t("admin.searchUsers")}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             className="pl-10"
@@ -151,13 +153,13 @@ export default function AdminUsers() {
         </div>
         <Select value={roleFilter} onValueChange={setRoleFilter}>
           <SelectTrigger className="w-[160px]" data-testid="select-role-filter">
-            <SelectValue placeholder="Filtrar por tipo" />
+            <SelectValue placeholder={t("admin.filterByRole")} />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">Todos</SelectItem>
-            <SelectItem value="customer">Clientes</SelectItem>
-            <SelectItem value="driver">Motoristas</SelectItem>
-            <SelectItem value="admin">Administradores</SelectItem>
+            <SelectItem value="all">{t("admin.allRoles")}</SelectItem>
+            <SelectItem value="customer">{t("admin.customersRole")}</SelectItem>
+            <SelectItem value="driver">{t("admin.driversRole")}</SelectItem>
+            <SelectItem value="admin">{t("admin.administratorsRole")}</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -193,18 +195,18 @@ export default function AdminUsers() {
                     {profile.user?.emailVerified ? (
                       <Badge variant="outline" className="text-green-600 border-green-300 dark:text-green-400 dark:border-green-700" data-testid={`badge-verified-${profile.id}`}>
                         <MailCheck className="h-3 w-3 mr-1" />
-                        Verificado
+                        {t("admin.verified")}
                       </Badge>
                     ) : (
                       <Badge variant="outline" className="text-amber-600 border-amber-300 dark:text-amber-400 dark:border-amber-700" data-testid={`badge-unverified-${profile.id}`}>
                         <MailX className="h-3 w-3 mr-1" />
-                        Não verificado
+                        {t("admin.unverified")}
                       </Badge>
                     )}
                     {profile.accountType === 'company' && (
                       <Badge variant="outline" data-testid={`badge-company-${profile.id}`}>
                         <Building2 className="h-3 w-3 mr-1" />
-                        Empresa
+                        {t("admin.companyBadge")}
                       </Badge>
                     )}
                     <Button
@@ -213,7 +215,7 @@ export default function AdminUsers() {
                       onClick={() => setViewProfile(profile)}
                       data-testid={`button-view-user-${profile.id}`}
                     >
-                      Ver detalhes
+                      {t("admin.viewDetails")}
                     </Button>
                   </div>
                 </div>
@@ -225,21 +227,21 @@ export default function AdminUsers() {
         <Card>
           <CardContent className="py-12">
             <p className="text-center text-muted-foreground">
-              Nenhum usuário encontrado.
+              {t("admin.noUsersFound")}
             </p>
           </CardContent>
         </Card>
       )}
 
       <p className="text-sm text-muted-foreground">
-        Total: {filteredProfiles.length} usuário(s)
+        {t("admin.totalUsers").replace("{count}", String(filteredProfiles.length))}
       </p>
 
       <Dialog open={!!viewProfile} onOpenChange={(open) => { if (!open) setViewProfile(null); }}>
         <DialogContent className="max-w-lg" data-testid="dialog-user-details">
           <DialogHeader>
-            <DialogTitle>Detalhes do Usuário</DialogTitle>
-            <DialogDescription>Informações completas do usuário selecionado</DialogDescription>
+            <DialogTitle>{t("admin.userDetailsTitle")}</DialogTitle>
+            <DialogDescription>{t("admin.userDetailsDesc")}</DialogDescription>
           </DialogHeader>
           {viewProfile && (
             <div className="space-y-4">
@@ -272,11 +274,11 @@ export default function AdminUsers() {
                 </div>
                 <div className="flex items-center gap-2">
                   <Users className="h-4 w-4 text-muted-foreground" />
-                  <span>{viewProfile.accountType === 'company' ? 'Pessoa Jurídica' : 'Pessoa Física'}</span>
+                  <span>{viewProfile.accountType === 'company' ? t("admin.legalEntity") : t("admin.individual")}</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <Calendar className="h-4 w-4 text-muted-foreground" />
-                  <span>Envios: {viewProfile.totalMoves || 0}</span>
+                  <span>{t("admin.shipmentsCount")}: {viewProfile.totalMoves || 0}</span>
                 </div>
               </div>
 
@@ -284,13 +286,13 @@ export default function AdminUsers() {
                 <div className="border-t pt-3 space-y-2">
                   <h4 className="font-medium flex items-center gap-2">
                     <Building2 className="h-4 w-4" />
-                    Dados da Empresa
+                    {t("admin.companyData")}
                   </h4>
                   <div className="grid grid-cols-2 gap-2 text-sm">
-                    <div><span className="text-muted-foreground">Razão Social:</span> {viewProfile.companyName || "—"}</div>
-                    <div><span className="text-muted-foreground">CNPJ:</span> {viewProfile.cnpj || "—"}</div>
-                    <div><span className="text-muted-foreground">Nome Fantasia:</span> {viewProfile.tradingName || "—"}</div>
-                    <div><span className="text-muted-foreground">Inscrição Estadual:</span> {viewProfile.stateRegistration || "—"}</div>
+                    <div><span className="text-muted-foreground">{t("admin.legalName")}:</span> {viewProfile.companyName || "—"}</div>
+                    <div><span className="text-muted-foreground">{t("admin.cnpj")}:</span> {viewProfile.cnpj || "—"}</div>
+                    <div><span className="text-muted-foreground">{t("admin.tradeName")}:</span> {viewProfile.tradingName || "—"}</div>
+                    <div><span className="text-muted-foreground">{t("admin.stateRegistration")}:</span> {viewProfile.stateRegistration || "—"}</div>
                   </div>
                 </div>
               )}
@@ -305,16 +307,16 @@ export default function AdminUsers() {
                 <div className="border-t pt-3 space-y-2">
                   <h4 className="font-medium flex items-center gap-2">
                     <Shield className="h-4 w-4" />
-                    Informações de Admin
+                    {t("admin.adminInfoTitle")}
                   </h4>
                   <div className="text-sm space-y-1">
                     <div>
-                      <span className="text-muted-foreground">Nível: </span>
-                      {viewProfile.adminLevel === 'master' ? 'Admin Master' : 'Admin Restrito'}
+                      <span className="text-muted-foreground">{t("admin.levelLabel")}: </span>
+                      {viewProfile.adminLevel === 'master' ? t("admin.masterLevel") : t("admin.restrictedLevel")}
                     </div>
                     {viewProfile.adminLevel === 'restricted' && viewProfile.adminPermissions && (viewProfile.adminPermissions as string[]).length > 0 && (
                       <div className="flex flex-wrap gap-1 mt-1">
-                        <span className="text-muted-foreground">Permissões: </span>
+                        <span className="text-muted-foreground">{t("admin.permissionsLabel")}: </span>
                         {(viewProfile.adminPermissions as string[]).map(p => (
                           <Badge key={p} variant="outline">{ADMIN_PERMISSIONS.find(ap => ap.value === p)?.label || p}</Badge>
                         ))}
@@ -333,25 +335,25 @@ export default function AdminUsers() {
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               <ShieldCheck className="w-5 h-5" />
-              Criar Novo Administrador
+              {t("admin.createAdminTitle")}
             </DialogTitle>
-            <DialogDescription>Preencha os dados do novo administrador</DialogDescription>
+            <DialogDescription>{t("admin.createAdminDesc")}</DialogDescription>
           </DialogHeader>
           <div className="space-y-4">
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
-                <Label>Nome</Label>
+                <Label>{t("admin.firstName")}</Label>
                 <Input
-                  placeholder="Nome"
+                  placeholder={t("admin.firstName")}
                   value={newAdmin.firstName}
                   onChange={(e) => setNewAdmin({ ...newAdmin, firstName: e.target.value })}
                   data-testid="input-admin-firstname"
                 />
               </div>
               <div className="space-y-1.5">
-                <Label>Sobrenome</Label>
+                <Label>{t("admin.lastName")}</Label>
                 <Input
-                  placeholder="Sobrenome"
+                  placeholder={t("admin.lastName")}
                   value={newAdmin.lastName}
                   onChange={(e) => setNewAdmin({ ...newAdmin, lastName: e.target.value })}
                   data-testid="input-admin-lastname"
@@ -359,7 +361,7 @@ export default function AdminUsers() {
               </div>
             </div>
             <div className="space-y-1.5">
-              <Label>Email</Label>
+              <Label>{t("admin.email")}</Label>
               <Input
                 type="email"
                 placeholder="admin@maav.com"
@@ -369,11 +371,11 @@ export default function AdminUsers() {
               />
             </div>
             <div className="space-y-1.5">
-              <Label>Senha</Label>
+              <Label>{t("admin.passwordField")}</Label>
               <div className="relative">
                 <Input
                   type={showPassword ? "text" : "password"}
-                  placeholder="Senha (mínimo 6 caracteres)"
+                  placeholder={t("admin.passwordPlaceholder")}
                   value={newAdmin.password}
                   onChange={(e) => setNewAdmin({ ...newAdmin, password: e.target.value })}
                   className="pr-10"
@@ -392,7 +394,7 @@ export default function AdminUsers() {
               </div>
             </div>
             <div className="space-y-1.5">
-              <Label>Nível de Acesso</Label>
+              <Label>{t("admin.accessLevel")}</Label>
               <Select
                 value={newAdmin.adminLevel}
                 onValueChange={(v) => setNewAdmin({ ...newAdmin, adminLevel: v as "master" | "restricted" })}
@@ -401,14 +403,14 @@ export default function AdminUsers() {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="master">Admin Master - Acesso total</SelectItem>
-                  <SelectItem value="restricted">Admin Restrito - Permissões limitadas</SelectItem>
+                  <SelectItem value="master">{t("admin.masterOption")}</SelectItem>
+                  <SelectItem value="restricted">{t("admin.restrictedOption")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             {newAdmin.adminLevel === 'restricted' && (
               <div className="space-y-2">
-                <Label>Permissões</Label>
+                <Label>{t("admin.permissionsTitle")}</Label>
                 <div className="flex flex-wrap gap-2">
                   {ADMIN_PERMISSIONS.map((perm) => (
                     <Badge
@@ -422,12 +424,12 @@ export default function AdminUsers() {
                     </Badge>
                   ))}
                 </div>
-                <p className="text-xs text-muted-foreground">Clique para selecionar/deselecionar permissões</p>
+                <p className="text-xs text-muted-foreground">{t("admin.clickPermissions")}</p>
               </div>
             )}
             <div className="flex flex-row flex-wrap justify-end gap-2 pt-2">
               <Button variant="outline" onClick={() => setCreateAdminOpen(false)}>
-                Cancelar
+                {t("common.cancel")}
               </Button>
               <Button
                 onClick={() => createAdminMutation.mutate(newAdmin)}
@@ -435,7 +437,7 @@ export default function AdminUsers() {
                 data-testid="button-submit-create-admin"
               >
                 {createAdminMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
-                Criar Administrador
+                {t("admin.createAdminBtn")}
               </Button>
             </div>
           </div>

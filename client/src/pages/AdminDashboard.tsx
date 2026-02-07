@@ -4,6 +4,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useProfile } from "@/hooks/use-profiles";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useTranslation } from "@/lib/i18n";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -44,6 +45,7 @@ export default function AdminDashboard() {
   const { user } = useAuth();
   const { data: profile, isLoading: profileLoading } = useProfile();
   const { toast } = useToast();
+  const { t } = useTranslation();
   const [bootstrapSecret, setBootstrapSecret] = useState("");
 
   const isAdmin = profile?.role === "admin";
@@ -66,14 +68,14 @@ export default function AdminDashboard() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/profiles/me"] });
       toast({
-        title: "Bootstrap successful",
-        description: "Your account has been upgraded to admin.",
+        title: t("admin.bootstrap"),
+        description: t("admin.bootstrapDescription"),
       });
       setBootstrapSecret("");
     },
     onError: (error: Error) => {
       toast({
-        title: "Bootstrap failed",
+        title: t("common.error"),
         description: error.message,
         variant: "destructive",
       });
@@ -94,10 +96,10 @@ export default function AdminDashboard() {
         <div className="text-center space-y-2">
           <Shield className="h-12 w-12 text-primary mx-auto" />
           <h1 className="text-2xl font-bold text-foreground" data-testid="text-admin-bootstrap-title">
-            Admin Access
+            {t("admin.adminAccess")}
           </h1>
           <p className="text-muted-foreground">
-            Enter the admin secret key to activate admin privileges for your account.
+            {t("admin.adminAccessDesc")}
           </p>
         </div>
 
@@ -114,7 +116,7 @@ export default function AdminDashboard() {
             >
               <Input
                 type="password"
-                placeholder="Admin secret key"
+                placeholder={t("admin.bootstrapSecret")}
                 value={bootstrapSecret}
                 onChange={(e) => setBootstrapSecret(e.target.value)}
                 data-testid="input-bootstrap-secret"
@@ -128,7 +130,7 @@ export default function AdminDashboard() {
                 {bootstrapMutation.isPending && (
                   <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                 )}
-                Activate Admin
+                {t("admin.activateAdmin")}
               </Button>
             </form>
           </CardContent>
@@ -138,28 +140,28 @@ export default function AdminDashboard() {
   }
 
   const kpiCards = [
-    { title: "Total Shipments", value: stats?.totalMoves ?? 0, icon: Package, testId: "kpi-total-shipments" },
-    { title: "Active Shipments", value: stats?.activeMoves ?? 0, icon: Truck, testId: "kpi-active-shipments" },
-    { title: "Completed Today", value: stats?.completedToday ?? 0, icon: CheckCircle, testId: "kpi-completed-today" },
-    { title: "Revenue", value: formatBRL(stats?.revenue ?? 0), icon: DollarSign, testId: "kpi-revenue" },
-    { title: "Drivers Online", value: stats?.driversOnline ?? 0, icon: Users, testId: "kpi-drivers-online" },
-    { title: "Failed Payments", value: stats?.failedPayments ?? 0, icon: AlertTriangle, testId: "kpi-failed-payments" },
+    { title: t("admin.totalShipments"), value: stats?.totalMoves ?? 0, icon: Package, testId: "kpi-total-shipments" },
+    { title: t("admin.activeShipments"), value: stats?.activeMoves ?? 0, icon: Truck, testId: "kpi-active-shipments" },
+    { title: t("admin.completedToday"), value: stats?.completedToday ?? 0, icon: CheckCircle, testId: "kpi-completed-today" },
+    { title: t("admin.revenue"), value: formatBRL(stats?.revenue ?? 0), icon: DollarSign, testId: "kpi-revenue" },
+    { title: t("admin.driversOnline"), value: stats?.driversOnline ?? 0, icon: Users, testId: "kpi-drivers-online" },
+    { title: t("admin.failedPayments"), value: stats?.failedPayments ?? 0, icon: AlertTriangle, testId: "kpi-failed-payments" },
   ];
 
   const quickLinks = [
-    { title: "Manage Shipments", href: "/admin/shipments", icon: Package, description: "View and manage all shipments" },
-    { title: "Pricing Rules", href: "/admin/pricing", icon: DollarSign, description: "Configure pricing and run simulations" },
-    { title: "Countries & Cities", href: "/admin/countries", icon: Users, description: "Manage supported regions" },
+    { title: t("admin.manageShipments"), href: "/admin/shipments", icon: Package, description: t("admin.manageShipmentsDesc") },
+    { title: t("admin.pricingRules"), href: "/admin/pricing", icon: DollarSign, description: t("admin.pricingSimulator") },
+    { title: t("admin.countriesAndCities"), href: "/admin/countries", icon: Users, description: t("admin.countriesAndCitiesDesc") },
   ];
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
       <div>
         <h1 className="text-3xl font-bold text-foreground" data-testid="text-admin-title">
-          Admin Dashboard
+          {t("admin.dashboard")}
         </h1>
         <p className="text-muted-foreground mt-1">
-          MAAV platform overview and management.
+          {t("admin.dashboardDesc")}
         </p>
       </div>
 
@@ -214,7 +216,7 @@ export default function AdminDashboard() {
       </div>
 
       <div className="space-y-4">
-        <h2 className="text-xl font-semibold text-foreground">Recent Shipments</h2>
+        <h2 className="text-xl font-semibold text-foreground">{t("admin.recentShipments")}</h2>
         {shipmentsLoading ? (
           <div className="space-y-3">
             {[1, 2, 3].map((i) => (
@@ -231,7 +233,7 @@ export default function AdminDashboard() {
               <Card key={shipment.id ?? index} data-testid={`card-shipment-${shipment.id ?? index}`}>
                 <CardContent className="flex flex-row flex-wrap items-center justify-between gap-3 p-4">
                   <div className="flex flex-col gap-1">
-                    <span className="font-medium text-foreground">Shipment #{shipment.id}</span>
+                    <span className="font-medium text-foreground">{t("admin.shipmentDetail")} #{shipment.id}</span>
                     <span className="text-sm text-muted-foreground">
                       {shipment.pickupAddress || "N/A"} &rarr; {shipment.dropoffAddress || "N/A"}
                     </span>
@@ -256,7 +258,7 @@ export default function AdminDashboard() {
         ) : (
           <Card>
             <CardContent className="p-6 text-center text-muted-foreground">
-              No shipments found.
+              {t("admin.noShipmentsFound")}
             </CardContent>
           </Card>
         )}

@@ -1389,7 +1389,7 @@ export async function registerRoutes(
   app.patch(api.admin.shipments.update.path, isAuthenticated, isAdmin, async (req: any, res) => {
     const userId = req.user.claims.sub;
     const id = parseInt(req.params.id);
-    const { status, driverId, cancellationReason } = req.body;
+    const { status, driverId, cancellationReason, pickupAddress, dropoffAddress, price, deliveryNotes, description } = req.body;
     
     const updates: any = {};
     if (status) {
@@ -1399,12 +1399,19 @@ export async function registerRoutes(
         updates.cancelledAt = new Date();
         updates.cancellationReason = cancellationReason || 'Cancelled by admin';
       }
+      if (status === 'in_progress') updates.inTransitAt = new Date();
+      if (status === 'accepted') updates.acceptedAt = new Date();
     }
     if (driverId !== undefined) {
       updates.driverId = driverId;
       if (!updates.status) updates.status = 'accepted';
       updates.acceptedAt = new Date();
     }
+    if (pickupAddress !== undefined) updates.pickupAddress = pickupAddress;
+    if (dropoffAddress !== undefined) updates.dropoffAddress = dropoffAddress;
+    if (price !== undefined) updates.price = price;
+    if (deliveryNotes !== undefined) updates.deliveryNotes = deliveryNotes;
+    if (description !== undefined) updates.description = description;
     
     const updated = await storage.updateMove(id, updates);
     
@@ -1417,6 +1424,26 @@ export async function registerRoutes(
     });
     
     res.json(stripBase64FromMove(updated));
+  });
+
+  app.delete(api.admin.shipments.delete.path, isAuthenticated, isAdmin, async (req: any, res) => {
+    const userId = req.user.claims.sub;
+    const id = parseInt(req.params.id);
+    
+    const move = await storage.getMove(id);
+    if (!move) return res.status(404).json({ message: "Shipment not found" });
+    
+    await storage.deleteMove(id);
+    
+    await storage.createAuditLog({
+      userId,
+      action: 'shipment_delete',
+      entityType: 'move',
+      entityId: String(id),
+      details: { deletedShipment: { id, status: move.status } } as any,
+    });
+    
+    res.json({ message: "Shipment deleted successfully" });
   });
 
   // Admin Profiles

@@ -27,6 +27,7 @@ export interface IStorage {
   getAllMoves(filters?: { status?: string; city?: string; dateFrom?: Date; dateTo?: Date }): Promise<MoveWithDetails[]>;
   getCompletedDriverMoves(driverId: number): Promise<MoveWithDetails[]>;
   updateMove(id: number, updates: Partial<Move>): Promise<Move>;
+  deleteMove(id: number): Promise<void>;
   getCountries(): Promise<CountryWithCities[]>;
   getCountry(id: number): Promise<CountryWithCities | undefined>;
   createCountry(country: InsertCountry): Promise<Country>;
@@ -239,6 +240,12 @@ export class DatabaseStorage implements IStorage {
       .where(eq(moves.id, id))
       .returning();
     return updated;
+  }
+
+  async deleteMove(id: number): Promise<void> {
+    await db.delete(payments).where(eq(payments.moveId, id));
+    await db.delete(reviews).where(eq(reviews.moveId, id));
+    await db.delete(moves).where(eq(moves.id, id));
   }
 
   async getCompletedDriverMoves(driverId: number): Promise<MoveWithDetails[]> {
