@@ -444,28 +444,26 @@ export async function registerRoutes(
   app.post("/api/moves/guest-booking", async (req: any, res) => {
     try {
       const guestSchema = z.object({
-        // Guest info
         firstName: z.string().min(2, "Nome é obrigatório"),
         lastName: z.string().min(2, "Sobrenome é obrigatório"),
         email: z.string().email("Email inválido"),
         phone: z.string().min(8, "Telefone é obrigatório"),
-        whatsapp: z.string().optional(),
-        // Booking info
+        whatsapp: z.string().nullish(),
         vehicleTypeId: z.number().min(1),
         pickupAddress: z.string().min(5),
-        pickupDetails: z.string().optional(),
-        pickupLat: z.number().optional(),
-        pickupLng: z.number().optional(),
+        pickupDetails: z.string().nullish(),
+        pickupLat: z.number().nullish(),
+        pickupLng: z.number().nullish(),
         dropoffAddress: z.string().min(5),
-        dropoffDetails: z.string().optional(),
-        dropoffLat: z.number().optional(),
-        dropoffLng: z.number().optional(),
-        scheduledDate: z.string().optional(),
+        dropoffDetails: z.string().nullish(),
+        dropoffLat: z.number().nullish(),
+        dropoffLng: z.number().nullish(),
+        scheduledDate: z.string().nullish(),
         isImmediate: z.boolean().default(true),
-        description: z.string().optional(),
+        description: z.string().nullish(),
         itemCount: z.number().min(1).default(1),
         requiresHelper: z.boolean().default(false),
-        distanceKm: z.number().optional(),
+        distanceKm: z.number().nullish(),
         price: z.number(),
       });
 
