@@ -489,7 +489,7 @@ export async function registerRoutes(
         return res.status(201).json({
           success: true,
           userId: existingByEmail.id,
-          verificationCode,
+          ...(process.env.NODE_ENV !== 'production' && { verificationCode }),
           message: "Conta atualizada. Verifique seu email.",
         });
       }
@@ -517,7 +517,7 @@ export async function registerRoutes(
       res.status(201).json({
         success: true,
         userId: newUser.id,
-        verificationCode,
+        ...(process.env.NODE_ENV !== 'production' && { verificationCode }),
         message: "Conta criada. Verifique seu email.",
       });
     } catch (err) {
@@ -657,7 +657,7 @@ export async function registerRoutes(
         updatedAt: new Date(),
       }).where(eq(users.id, user.id));
 
-      res.json({ success: true, verificationCode, message: "Novo código enviado" });
+      res.json({ success: true, ...(process.env.NODE_ENV !== 'production' && { verificationCode }), message: "Novo código enviado" });
     } catch (err) {
       console.error("Resend code error:", err);
       res.status(500).json({ message: "Erro ao reenviar código" });

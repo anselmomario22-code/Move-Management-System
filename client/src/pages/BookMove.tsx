@@ -79,11 +79,12 @@ export default function BookMove() {
   const { data: profile } = useProfile();
   const { toast } = useToast();
 
-  const isGuest = !user;
+  const [startedAsGuest, setStartedAsGuest] = useState(!user);
+  const isGuestFlow = startedAsGuest;
 
   const GUEST_STEPS = [t("booking.stepVehicle"), t("booking.stepLocations"), t("booking.stepDetails"), "Seus Dados", "Verificação", t("booking.stepReview"), "Pagamento"];
   const LOGGED_STEPS = [t("booking.stepVehicle"), t("booking.stepLocations"), t("booking.stepDetails"), t("booking.stepReview")];
-  const STEPS = isGuest ? GUEST_STEPS : LOGGED_STEPS;
+  const STEPS = isGuestFlow ? GUEST_STEPS : LOGGED_STEPS;
   const lastStep = STEPS.length - 1;
 
   const GUEST_DATA_STEP = 3;
@@ -422,7 +423,7 @@ export default function BookMove() {
   };
 
   const onSubmit = async (data: BookingForm) => {
-    if (isGuest) return;
+    if (isGuestFlow) return;
 
     const finalIsImmediate = !data.scheduledDate || data.scheduledDate === "";
 
@@ -480,7 +481,7 @@ export default function BookMove() {
       isValid = await form.trigger(["pickupAddress", "dropoffAddress"]);
     }
 
-    if (step === GUEST_DATA_STEP && isGuest) {
+    if (step === GUEST_DATA_STEP && isGuestFlow) {
       const registered = await handleRegister();
       if (!registered) return;
     }
@@ -762,7 +763,7 @@ export default function BookMove() {
                 )}
 
                 {/* Guest Step 3: Your Data with Password */}
-                {step === GUEST_DATA_STEP && isGuest && (
+                {step === GUEST_DATA_STEP && isGuestFlow && (
                   <div className="space-y-6 animate-in fade-in duration-300">
                     <div className="bg-gradient-to-br from-primary/10 to-accent/10 p-6 rounded-2xl border border-primary/20">
                       <h3 className="text-lg font-bold mb-2" data-testid="text-guest-data-title">Crie sua Conta</h3>
@@ -912,7 +913,7 @@ export default function BookMove() {
                 )}
 
                 {/* Guest Step 4: Email Verification */}
-                {step === GUEST_VERIFY_STEP && isGuest && (
+                {step === GUEST_VERIFY_STEP && isGuestFlow && (
                   <div className="space-y-6 animate-in fade-in duration-300">
                     <div className="flex flex-col items-center gap-4 py-4">
                       <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
@@ -966,7 +967,7 @@ export default function BookMove() {
                     <div className="text-center">
                       <Button
                         type="button"
-                        variant="link"
+                        variant="ghost"
                         className="text-sm"
                         onClick={handleResendCode}
                         disabled={resendCodeMutation.isPending}
@@ -979,7 +980,7 @@ export default function BookMove() {
                 )}
 
                 {/* Logged user Step 3: Review */}
-                {step === 3 && !isGuest && (
+                {step === 3 && !isGuestFlow && (
                   <div className="space-y-6 animate-in fade-in duration-300">
                     <div className="bg-primary/10 p-6 rounded-2xl border border-primary/20">
                       <div className="flex items-center gap-3 text-3xl font-bold text-primary mb-1">
@@ -1024,7 +1025,7 @@ export default function BookMove() {
                 )}
 
                 {/* Guest Step 5: Review (after verification and booking created) */}
-                {step === GUEST_REVIEW_STEP && isGuest && (
+                {step === GUEST_REVIEW_STEP && isGuestFlow && (
                   <div className="space-y-6 animate-in fade-in duration-300">
                     <div className="bg-green-50 dark:bg-green-900/20 p-4 rounded-xl border border-green-200 dark:border-green-800 flex items-center gap-3">
                       <CheckCircle2 className="w-6 h-6 text-green-600 dark:text-green-400 flex-shrink-0" />
@@ -1076,7 +1077,7 @@ export default function BookMove() {
                 )}
 
                 {/* Guest Step 6: Payment */}
-                {step === GUEST_PAYMENT_STEP && isGuest && (
+                {step === GUEST_PAYMENT_STEP && isGuestFlow && (
                   <div className="space-y-6 animate-in fade-in duration-300">
                     <div className="flex items-center gap-2 text-lg font-semibold border-b pb-2">
                       <CreditCard className="w-5 h-5 text-primary" />
@@ -1239,13 +1240,13 @@ export default function BookMove() {
                 {/* Navigation buttons */}
                 <div className="flex justify-between pt-4 border-t gap-4">
                   {/* Hide back button on payment success or verification/review/payment steps for guests */}
-                  {!(step === GUEST_PAYMENT_STEP && isGuest && paymentStep === "success") && (
+                  {!(step === GUEST_PAYMENT_STEP && isGuestFlow && paymentStep === "success") && (
                     <Button
                       type="button"
                       variant="outline"
                       onClick={(e) => {
                         e.preventDefault();
-                        if (isGuest && step >= GUEST_VERIFY_STEP) {
+                        if (isGuestFlow && step >= GUEST_VERIFY_STEP) {
                           return;
                         }
                         if (step > 0) {
@@ -1254,7 +1255,7 @@ export default function BookMove() {
                           setLocation("/");
                         }
                       }}
-                      disabled={isGuest && step >= GUEST_VERIFY_STEP}
+                      disabled={isGuestFlow && step >= GUEST_VERIFY_STEP}
                       data-testid="button-step-back"
                     >
                       {t("common.back")}
@@ -1262,7 +1263,7 @@ export default function BookMove() {
                   )}
 
                   {/* For guest: show Next on steps 0-2 and data step; verification has its own button; review has pay button */}
-                  {isGuest ? (
+                  {isGuestFlow ? (
                     <>
                       {step < GUEST_DATA_STEP && (
                         <Button type="button" onClick={nextStep} data-testid="button-next">
