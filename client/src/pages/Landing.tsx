@@ -59,6 +59,8 @@ export default function Landing() {
   const handleShipNow = () => {
     if (user && profile) {
       setLocation("/book");
+    } else if (user && !profile) {
+      setLocation("/dashboard");
     } else {
       window.location.href = "/api/login";
     }
@@ -67,6 +69,8 @@ export default function Landing() {
   const handleBecomeDriver = () => {
     if (user && profile) {
       setLocation("/driver");
+    } else if (user && !profile) {
+      setLocation("/become-driver");
     } else {
       window.location.href = "/api/login";
     }
@@ -158,9 +162,15 @@ export default function Landing() {
                 </Button>
               </>
             ) : user && !profile ? (
-              <span className="text-xs text-muted-foreground">
-                Logged in as {user.email}
-              </span>
+              <div className="flex items-center gap-2">
+                <Button
+                  className="shadow-lg shadow-primary/25"
+                  onClick={() => setLocation("/dashboard")}
+                  data-testid="button-complete-profile"
+                >
+                  {t("landing.getStarted")}
+                </Button>
+              </div>
             ) : (
               <>
                 <Button
