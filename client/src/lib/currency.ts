@@ -1,99 +1,100 @@
-const TIMEZONE_CURRENCY_MAP: Record<string, { currency: string; locale: string }> = {
-  "America/Sao_Paulo": { currency: "BRL", locale: "pt-BR" },
-  "America/Fortaleza": { currency: "BRL", locale: "pt-BR" },
-  "America/Recife": { currency: "BRL", locale: "pt-BR" },
-  "America/Bahia": { currency: "BRL", locale: "pt-BR" },
-  "America/Belem": { currency: "BRL", locale: "pt-BR" },
-  "America/Manaus": { currency: "BRL", locale: "pt-BR" },
-  "America/Cuiaba": { currency: "BRL", locale: "pt-BR" },
-  "America/Campo_Grande": { currency: "BRL", locale: "pt-BR" },
-  "America/Porto_Velho": { currency: "BRL", locale: "pt-BR" },
-  "America/Boa_Vista": { currency: "BRL", locale: "pt-BR" },
-  "America/Santarem": { currency: "BRL", locale: "pt-BR" },
-  "America/Araguaina": { currency: "BRL", locale: "pt-BR" },
-  "America/Maceio": { currency: "BRL", locale: "pt-BR" },
-  "America/Rio_Branco": { currency: "BRL", locale: "pt-BR" },
-  "America/New_York": { currency: "USD", locale: "en-US" },
-  "America/Chicago": { currency: "USD", locale: "en-US" },
-  "America/Denver": { currency: "USD", locale: "en-US" },
-  "America/Los_Angeles": { currency: "USD", locale: "en-US" },
-  "America/Anchorage": { currency: "USD", locale: "en-US" },
-  "Pacific/Honolulu": { currency: "USD", locale: "en-US" },
-  "America/Phoenix": { currency: "USD", locale: "en-US" },
-  "America/Detroit": { currency: "USD", locale: "en-US" },
-  "America/Indiana/Indianapolis": { currency: "USD", locale: "en-US" },
-  "Europe/London": { currency: "GBP", locale: "en-GB" },
-  "Europe/Paris": { currency: "EUR", locale: "fr-FR" },
-  "Europe/Berlin": { currency: "EUR", locale: "de-DE" },
-  "Europe/Madrid": { currency: "EUR", locale: "es-ES" },
-  "Europe/Rome": { currency: "EUR", locale: "it-IT" },
-  "Europe/Amsterdam": { currency: "EUR", locale: "nl-NL" },
-  "Europe/Brussels": { currency: "EUR", locale: "fr-BE" },
-  "Europe/Lisbon": { currency: "EUR", locale: "pt-PT" },
-  "Europe/Vienna": { currency: "EUR", locale: "de-AT" },
-  "Europe/Dublin": { currency: "EUR", locale: "en-IE" },
-  "Europe/Helsinki": { currency: "EUR", locale: "fi-FI" },
-  "Europe/Athens": { currency: "EUR", locale: "el-GR" },
-  "Asia/Dubai": { currency: "AED", locale: "ar-AE" },
-  "Asia/Muscat": { currency: "OMR", locale: "ar-OM" },
-  "Asia/Riyadh": { currency: "SAR", locale: "ar-SA" },
-  "Asia/Qatar": { currency: "QAR", locale: "ar-QA" },
-  "Asia/Bahrain": { currency: "BHD", locale: "ar-BH" },
-  "Asia/Kuwait": { currency: "KWD", locale: "ar-KW" },
-  "Asia/Tokyo": { currency: "JPY", locale: "ja-JP" },
-  "Asia/Shanghai": { currency: "CNY", locale: "zh-CN" },
-  "Asia/Hong_Kong": { currency: "HKD", locale: "zh-HK" },
-  "Asia/Seoul": { currency: "KRW", locale: "ko-KR" },
-  "Asia/Singapore": { currency: "SGD", locale: "en-SG" },
-  "Asia/Kolkata": { currency: "INR", locale: "en-IN" },
-  "Asia/Calcutta": { currency: "INR", locale: "en-IN" },
-  "Asia/Bangkok": { currency: "THB", locale: "th-TH" },
-  "Asia/Jakarta": { currency: "IDR", locale: "id-ID" },
-  "Asia/Kuala_Lumpur": { currency: "MYR", locale: "ms-MY" },
-  "Asia/Manila": { currency: "PHP", locale: "en-PH" },
-  "Asia/Taipei": { currency: "TWD", locale: "zh-TW" },
-  "Asia/Karachi": { currency: "PKR", locale: "ur-PK" },
-  "Asia/Dhaka": { currency: "BDT", locale: "bn-BD" },
-  "Asia/Colombo": { currency: "LKR", locale: "si-LK" },
-  "Asia/Amman": { currency: "JOD", locale: "ar-JO" },
-  "Asia/Beirut": { currency: "LBP", locale: "ar-LB" },
-  "Africa/Cairo": { currency: "EGP", locale: "ar-EG" },
-  "Africa/Johannesburg": { currency: "ZAR", locale: "en-ZA" },
-  "Africa/Lagos": { currency: "NGN", locale: "en-NG" },
-  "Africa/Nairobi": { currency: "KES", locale: "en-KE" },
-  "Africa/Casablanca": { currency: "MAD", locale: "ar-MA" },
-  "Australia/Sydney": { currency: "AUD", locale: "en-AU" },
-  "Australia/Melbourne": { currency: "AUD", locale: "en-AU" },
-  "Australia/Perth": { currency: "AUD", locale: "en-AU" },
-  "Australia/Brisbane": { currency: "AUD", locale: "en-AU" },
-  "Pacific/Auckland": { currency: "NZD", locale: "en-NZ" },
-  "America/Toronto": { currency: "CAD", locale: "en-CA" },
-  "America/Vancouver": { currency: "CAD", locale: "en-CA" },
-  "America/Montreal": { currency: "CAD", locale: "en-CA" },
-  "America/Mexico_City": { currency: "MXN", locale: "es-MX" },
-  "America/Cancun": { currency: "MXN", locale: "es-MX" },
-  "America/Buenos_Aires": { currency: "ARS", locale: "es-AR" },
-  "America/Santiago": { currency: "CLP", locale: "es-CL" },
-  "America/Bogota": { currency: "COP", locale: "es-CO" },
-  "America/Lima": { currency: "PEN", locale: "es-PE" },
-  "America/Caracas": { currency: "VES", locale: "es-VE" },
-  "Europe/Istanbul": { currency: "TRY", locale: "tr-TR" },
-  "Europe/Moscow": { currency: "RUB", locale: "ru-RU" },
-  "Europe/Warsaw": { currency: "PLN", locale: "pl-PL" },
-  "Europe/Prague": { currency: "CZK", locale: "cs-CZ" },
-  "Europe/Budapest": { currency: "HUF", locale: "hu-HU" },
-  "Europe/Bucharest": { currency: "RON", locale: "ro-RO" },
-  "Europe/Stockholm": { currency: "SEK", locale: "sv-SE" },
-  "Europe/Oslo": { currency: "NOK", locale: "nb-NO" },
-  "Europe/Copenhagen": { currency: "DKK", locale: "da-DK" },
-  "Europe/Zurich": { currency: "CHF", locale: "de-CH" },
-  "Asia/Jerusalem": { currency: "ILS", locale: "he-IL" },
-  "Asia/Ho_Chi_Minh": { currency: "VND", locale: "vi-VN" },
+const TIMEZONE_CURRENCY_MAP: Record<string, { currency: string; locale: string; country: string }> = {
+  "America/Sao_Paulo": { currency: "BRL", locale: "pt-BR", country: "BR" },
+  "America/Fortaleza": { currency: "BRL", locale: "pt-BR", country: "BR" },
+  "America/Recife": { currency: "BRL", locale: "pt-BR", country: "BR" },
+  "America/Bahia": { currency: "BRL", locale: "pt-BR", country: "BR" },
+  "America/Belem": { currency: "BRL", locale: "pt-BR", country: "BR" },
+  "America/Manaus": { currency: "BRL", locale: "pt-BR", country: "BR" },
+  "America/Cuiaba": { currency: "BRL", locale: "pt-BR", country: "BR" },
+  "America/Campo_Grande": { currency: "BRL", locale: "pt-BR", country: "BR" },
+  "America/Porto_Velho": { currency: "BRL", locale: "pt-BR", country: "BR" },
+  "America/Boa_Vista": { currency: "BRL", locale: "pt-BR", country: "BR" },
+  "America/Santarem": { currency: "BRL", locale: "pt-BR", country: "BR" },
+  "America/Araguaina": { currency: "BRL", locale: "pt-BR", country: "BR" },
+  "America/Maceio": { currency: "BRL", locale: "pt-BR", country: "BR" },
+  "America/Rio_Branco": { currency: "BRL", locale: "pt-BR", country: "BR" },
+  "America/New_York": { currency: "USD", locale: "en-US", country: "US" },
+  "America/Chicago": { currency: "USD", locale: "en-US", country: "US" },
+  "America/Denver": { currency: "USD", locale: "en-US", country: "US" },
+  "America/Los_Angeles": { currency: "USD", locale: "en-US", country: "US" },
+  "America/Anchorage": { currency: "USD", locale: "en-US", country: "US" },
+  "Pacific/Honolulu": { currency: "USD", locale: "en-US", country: "US" },
+  "America/Phoenix": { currency: "USD", locale: "en-US", country: "US" },
+  "America/Detroit": { currency: "USD", locale: "en-US", country: "US" },
+  "America/Indiana/Indianapolis": { currency: "USD", locale: "en-US", country: "US" },
+  "Europe/London": { currency: "GBP", locale: "en-GB", country: "GB" },
+  "Europe/Paris": { currency: "EUR", locale: "fr-FR", country: "FR" },
+  "Europe/Berlin": { currency: "EUR", locale: "de-DE", country: "DE" },
+  "Europe/Madrid": { currency: "EUR", locale: "es-ES", country: "ES" },
+  "Europe/Rome": { currency: "EUR", locale: "it-IT", country: "IT" },
+  "Europe/Amsterdam": { currency: "EUR", locale: "nl-NL", country: "NL" },
+  "Europe/Brussels": { currency: "EUR", locale: "fr-BE", country: "BE" },
+  "Europe/Lisbon": { currency: "EUR", locale: "pt-PT", country: "PT" },
+  "Europe/Vienna": { currency: "EUR", locale: "de-AT", country: "AT" },
+  "Europe/Dublin": { currency: "EUR", locale: "en-IE", country: "IE" },
+  "Europe/Helsinki": { currency: "EUR", locale: "fi-FI", country: "FI" },
+  "Europe/Athens": { currency: "EUR", locale: "el-GR", country: "GR" },
+  "Asia/Dubai": { currency: "AED", locale: "ar-AE", country: "AE" },
+  "Asia/Muscat": { currency: "OMR", locale: "ar-OM", country: "OM" },
+  "Asia/Riyadh": { currency: "SAR", locale: "ar-SA", country: "SA" },
+  "Asia/Qatar": { currency: "QAR", locale: "ar-QA", country: "QA" },
+  "Asia/Bahrain": { currency: "BHD", locale: "ar-BH", country: "BH" },
+  "Asia/Kuwait": { currency: "KWD", locale: "ar-KW", country: "KW" },
+  "Asia/Tokyo": { currency: "JPY", locale: "ja-JP", country: "JP" },
+  "Asia/Shanghai": { currency: "CNY", locale: "zh-CN", country: "CN" },
+  "Asia/Hong_Kong": { currency: "HKD", locale: "zh-HK", country: "HK" },
+  "Asia/Seoul": { currency: "KRW", locale: "ko-KR", country: "KR" },
+  "Asia/Singapore": { currency: "SGD", locale: "en-SG", country: "SG" },
+  "Asia/Kolkata": { currency: "INR", locale: "en-IN", country: "IN" },
+  "Asia/Calcutta": { currency: "INR", locale: "en-IN", country: "IN" },
+  "Asia/Bangkok": { currency: "THB", locale: "th-TH", country: "TH" },
+  "Asia/Jakarta": { currency: "IDR", locale: "id-ID", country: "ID" },
+  "Asia/Kuala_Lumpur": { currency: "MYR", locale: "ms-MY", country: "MY" },
+  "Asia/Manila": { currency: "PHP", locale: "en-PH", country: "PH" },
+  "Asia/Taipei": { currency: "TWD", locale: "zh-TW", country: "TW" },
+  "Asia/Karachi": { currency: "PKR", locale: "ur-PK", country: "PK" },
+  "Asia/Dhaka": { currency: "BDT", locale: "bn-BD", country: "BD" },
+  "Asia/Colombo": { currency: "LKR", locale: "si-LK", country: "LK" },
+  "Asia/Amman": { currency: "JOD", locale: "ar-JO", country: "JO" },
+  "Asia/Beirut": { currency: "LBP", locale: "ar-LB", country: "LB" },
+  "Africa/Cairo": { currency: "EGP", locale: "ar-EG", country: "EG" },
+  "Africa/Johannesburg": { currency: "ZAR", locale: "en-ZA", country: "ZA" },
+  "Africa/Lagos": { currency: "NGN", locale: "en-NG", country: "NG" },
+  "Africa/Nairobi": { currency: "KES", locale: "en-KE", country: "KE" },
+  "Africa/Casablanca": { currency: "MAD", locale: "ar-MA", country: "MA" },
+  "Australia/Sydney": { currency: "AUD", locale: "en-AU", country: "AU" },
+  "Australia/Melbourne": { currency: "AUD", locale: "en-AU", country: "AU" },
+  "Australia/Perth": { currency: "AUD", locale: "en-AU", country: "AU" },
+  "Australia/Brisbane": { currency: "AUD", locale: "en-AU", country: "AU" },
+  "Pacific/Auckland": { currency: "NZD", locale: "en-NZ", country: "NZ" },
+  "America/Toronto": { currency: "CAD", locale: "en-CA", country: "CA" },
+  "America/Vancouver": { currency: "CAD", locale: "en-CA", country: "CA" },
+  "America/Montreal": { currency: "CAD", locale: "en-CA", country: "CA" },
+  "America/Mexico_City": { currency: "MXN", locale: "es-MX", country: "MX" },
+  "America/Cancun": { currency: "MXN", locale: "es-MX", country: "MX" },
+  "America/Buenos_Aires": { currency: "ARS", locale: "es-AR", country: "AR" },
+  "America/Santiago": { currency: "CLP", locale: "es-CL", country: "CL" },
+  "America/Bogota": { currency: "COP", locale: "es-CO", country: "CO" },
+  "America/Lima": { currency: "PEN", locale: "es-PE", country: "PE" },
+  "America/Caracas": { currency: "VES", locale: "es-VE", country: "VE" },
+  "Europe/Istanbul": { currency: "TRY", locale: "tr-TR", country: "TR" },
+  "Europe/Moscow": { currency: "RUB", locale: "ru-RU", country: "RU" },
+  "Europe/Warsaw": { currency: "PLN", locale: "pl-PL", country: "PL" },
+  "Europe/Prague": { currency: "CZK", locale: "cs-CZ", country: "CZ" },
+  "Europe/Budapest": { currency: "HUF", locale: "hu-HU", country: "HU" },
+  "Europe/Bucharest": { currency: "RON", locale: "ro-RO", country: "RO" },
+  "Europe/Stockholm": { currency: "SEK", locale: "sv-SE", country: "SE" },
+  "Europe/Oslo": { currency: "NOK", locale: "nb-NO", country: "NO" },
+  "Europe/Copenhagen": { currency: "DKK", locale: "da-DK", country: "DK" },
+  "Europe/Zurich": { currency: "CHF", locale: "de-CH", country: "CH" },
+  "Asia/Jerusalem": { currency: "ILS", locale: "he-IL", country: "IL" },
+  "Asia/Ho_Chi_Minh": { currency: "VND", locale: "vi-VN", country: "VN" },
 };
 
 interface CurrencyInfo {
   currency: string;
   locale: string;
+  country?: string;
 }
 
 const CACHE_KEY = "maav_detected_currency";
@@ -111,7 +112,7 @@ function getCachedCurrency(): CurrencyInfo | null {
       localStorage.removeItem(CACHE_KEY);
       return null;
     }
-    return { currency: parsed.currency, locale: parsed.locale };
+    return { currency: parsed.currency, locale: parsed.locale, country: parsed.country };
   } catch {
     return null;
   }
@@ -137,15 +138,15 @@ function getTimezoneFallback(): CurrencyInfo {
   const lang = navigator.language || "en-US";
   const langLower = lang.toLowerCase();
   if (langLower.startsWith("pt-br") || langLower === "pt") {
-    return { currency: "BRL", locale: "pt-BR" };
+    return { currency: "BRL", locale: "pt-BR", country: "BR" };
   } else if (langLower.startsWith("ar")) {
-    return { currency: "AED", locale: "ar-AE" };
+    return { currency: "AED", locale: "ar-AE", country: "AE" };
   } else if (langLower.startsWith("es")) {
-    return { currency: "EUR", locale: "es-ES" };
+    return { currency: "EUR", locale: "es-ES", country: "ES" };
   } else if (langLower.startsWith("en-gb")) {
-    return { currency: "GBP", locale: "en-GB" };
+    return { currency: "GBP", locale: "en-GB", country: "GB" };
   }
-  return { currency: "USD", locale: "en-US" };
+  return { currency: "USD", locale: "en-US", country: "US" };
 }
 
 async function fetchCurrencyFromIP(): Promise<CurrencyInfo> {
@@ -154,7 +155,7 @@ async function fetchCurrencyFromIP(): Promise<CurrencyInfo> {
     if (!response.ok) throw new Error("Failed");
     const data = await response.json();
     if (data.detected && data.currency) {
-      const info = { currency: data.currency, locale: data.locale };
+      const info = { currency: data.currency, locale: data.locale, country: data.country };
       setCachedCurrency(info);
       return info;
     }
@@ -238,4 +239,8 @@ export function formatCurrency(cents: number, currency?: string): string {
 
 export function getUserCurrencyCode(): string {
   return detectUserCurrency().currency;
+}
+
+export function getUserCountryCode(): string {
+  return detectUserCurrency().country || "BR";
 }

@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useCreateMove } from "@/hooks/use-moves";
@@ -15,7 +15,8 @@ import { ArrowLeft, ArrowDown, MapPin, Calendar as CalendarIcon, Package, Bike, 
 import { z } from "zod";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { formatCurrency, getUserCurrencyCode } from "@/lib/currency";
+import { formatCurrency, getUserCurrencyCode, getUserCountryCode } from "@/lib/currency";
+import { getRegionalConfig, applyPhoneMask } from "@/lib/regional";
 import { useTranslation, tVehicleName, tVehicleDesc } from "@/lib/i18n";
 import { useAuth } from "@/hooks/use-auth";
 import { useProfile } from "@/hooks/use-profiles";
@@ -78,6 +79,8 @@ export default function BookMove() {
   const { user } = useAuth();
   const { data: profile } = useProfile();
   const { toast } = useToast();
+  const countryCode = getUserCountryCode();
+  const regional = useMemo(() => getRegionalConfig(countryCode), [countryCode]);
 
   const [startedAsGuest, setStartedAsGuest] = useState(!user);
   const isGuestFlow = startedAsGuest;
@@ -851,9 +854,19 @@ export default function BookMove() {
                       name="guestPhone"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>{t("guest.phone")}</FormLabel>
+                          <FormLabel>
+                            {t("guest.phone")}
+                            <span className="ml-1 text-xs text-muted-foreground font-normal">({regional.phoneCode})</span>
+                          </FormLabel>
                           <FormControl>
-                            <Input type="tel" placeholder={t("guest.phonePlaceholder")} {...field} data-testid="input-guest-phone" />
+                            <Input
+                              type="tel"
+                              placeholder={regional.phonePlaceholder}
+                              {...field}
+                              onChange={(e) => field.onChange(applyPhoneMask(e.target.value, regional))}
+                              maxLength={regional.phoneMaxLength}
+                              data-testid="input-guest-phone"
+                            />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -865,9 +878,19 @@ export default function BookMove() {
                       name="guestWhatsapp"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>{t("guest.whatsapp")}</FormLabel>
+                          <FormLabel>
+                            {t("guest.whatsapp")}
+                            <span className="ml-1 text-xs text-muted-foreground font-normal">({regional.phoneCode})</span>
+                          </FormLabel>
                           <FormControl>
-                            <Input type="tel" placeholder={t("guest.phonePlaceholder")} {...field} data-testid="input-guest-whatsapp" />
+                            <Input
+                              type="tel"
+                              placeholder={regional.phonePlaceholder}
+                              {...field}
+                              onChange={(e) => field.onChange(applyPhoneMask(e.target.value, regional))}
+                              maxLength={regional.phoneMaxLength}
+                              data-testid="input-guest-whatsapp"
+                            />
                           </FormControl>
                           <p className="text-xs text-muted-foreground">{t("guest.whatsappHint")}</p>
                         </FormItem>

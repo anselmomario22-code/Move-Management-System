@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useMemo } from "react";
 import { useProfile } from "@/hooks/use-profiles";
 import { useVehicleTypes } from "@/hooks/use-vehicle-types";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -32,6 +32,8 @@ import { Link, useLocation } from "wouter";
 import { apiRequest } from "@/lib/queryClient";
 import { api } from "@shared/routes";
 import { tVehicleName, tVehicleDesc, useTranslation } from "@/lib/i18n";
+import { getUserCountryCode } from "@/lib/currency";
+import { getRegionalConfig, applyPhoneMask, applyDocumentMask } from "@/lib/regional";
 
 const STEPS = [
   { id: 1, icon: User, key: "personal" },
@@ -61,6 +63,9 @@ export default function BecomeDriver() {
   const { toast } = useToast();
   const [, setLocation] = useLocation();
   const [currentStep, setCurrentStep] = useState(1);
+
+  const countryCode = getUserCountryCode();
+  const regional = useMemo(() => getRegionalConfig(countryCode), [countryCode]);
 
   const profilePhotoRef = useRef<HTMLInputElement>(null);
   const driverLicenseRef = useRef<HTMLInputElement>(null);
@@ -352,18 +357,19 @@ export default function BecomeDriver() {
         <div className="space-y-2">
           <Label>{t("driverReg.phone")} *</Label>
           <Input
-            placeholder="+55 11 99999-9999"
+            placeholder={regional.phonePlaceholder}
+            maxLength={regional.phoneMaxLength}
             value={formData.phone}
-            onChange={(e) => updateField("phone", e.target.value)}
+            onChange={(e) => updateField("phone", applyPhoneMask(e.target.value, regional))}
             data-testid="input-phone"
           />
         </div>
         <div className="space-y-2">
-          <Label>{t("driverReg.cpf")} *</Label>
+          <Label>{regional.documentLabel} *</Label>
           <Input
-            placeholder="000.000.000-00"
+            placeholder={regional.documentPlaceholder}
             value={formData.cpf}
-            onChange={(e) => updateField("cpf", e.target.value)}
+            onChange={(e) => updateField("cpf", applyDocumentMask(e.target.value, regional))}
             data-testid="input-cpf"
           />
         </div>
@@ -390,9 +396,9 @@ export default function BecomeDriver() {
           />
         </div>
         <div className="space-y-2">
-          <Label>{t("driverReg.state")} *</Label>
+          <Label>{regional.stateLabel} *</Label>
           <Input
-            placeholder={t("driverReg.statePlaceholder")}
+            placeholder={regional.statePlaceholder}
             value={formData.state}
             onChange={(e) => updateField("state", e.target.value)}
             data-testid="input-state"
@@ -401,9 +407,9 @@ export default function BecomeDriver() {
       </div>
 
       <div className="space-y-2">
-        <Label>{t("driverReg.address")} *</Label>
+        <Label>{regional.addressLabel} *</Label>
         <Input
-          placeholder={t("driverReg.addressPlaceholder")}
+          placeholder={regional.addressPlaceholder}
           value={formData.address}
           onChange={(e) => updateField("address", e.target.value)}
           data-testid="input-address"
@@ -423,9 +429,10 @@ export default function BecomeDriver() {
         <div className="space-y-2">
           <Label>{t("driverReg.emergencyContactPhone")}</Label>
           <Input
-            placeholder="+55 11 99999-9999"
+            placeholder={regional.phonePlaceholder}
+            maxLength={regional.phoneMaxLength}
             value={formData.emergencyContactPhone}
-            onChange={(e) => updateField("emergencyContactPhone", e.target.value)}
+            onChange={(e) => updateField("emergencyContactPhone", applyPhoneMask(e.target.value, regional))}
             data-testid="input-emergency-phone"
           />
         </div>
@@ -522,7 +529,7 @@ export default function BecomeDriver() {
       <div className="border-t pt-5">
         <div className="flex items-center gap-2 mb-4">
           <Shield className="w-4 h-4 text-muted-foreground" />
-          <span className="text-sm font-medium">{t("driverReg.driverLicense")}</span>
+          <span className="text-sm font-medium">{regional.driverLicenseLabel}</span>
           <Badge variant="secondary" className="text-xs">{t("driverReg.required")}</Badge>
         </div>
         {renderFileUpload("driverLicenseUrl", t("driverReg.driverLicenseFile"), driverLicenseRef)}
@@ -530,7 +537,7 @@ export default function BecomeDriver() {
           <div className="space-y-2">
             <Label>{t("driverReg.driverLicenseNumber")} *</Label>
             <Input
-              placeholder={t("driverReg.driverLicenseNumberPlaceholder")}
+              placeholder={regional.driverLicensePlaceholder}
               value={formData.driverLicenseNumber}
               onChange={(e) => updateField("driverLicenseNumber", e.target.value)}
               data-testid="input-license-number"
@@ -551,7 +558,7 @@ export default function BecomeDriver() {
       <div className="border-t pt-5">
         <div className="flex items-center gap-2 mb-4">
           <FileText className="w-4 h-4 text-muted-foreground" />
-          <span className="text-sm font-medium">{t("driverReg.vehicleRegistration")}</span>
+          <span className="text-sm font-medium">{regional.vehicleRegistrationLabel}</span>
         </div>
         {renderFileUpload("vehicleRegistrationUrl", t("driverReg.vehicleRegistrationFile"), vehicleRegRef)}
       </div>
@@ -576,15 +583,15 @@ export default function BecomeDriver() {
         <div className="grid grid-cols-2 gap-x-6 gap-y-2 text-sm">
           <div className="text-muted-foreground">{t("driverReg.phone")}</div>
           <div data-testid="review-phone">{formData.phone || "—"}</div>
-          <div className="text-muted-foreground">{t("driverReg.cpf")}</div>
+          <div className="text-muted-foreground">{regional.documentLabel}</div>
           <div data-testid="review-cpf">{formData.cpf || "—"}</div>
           <div className="text-muted-foreground">{t("driverReg.dateOfBirth")}</div>
           <div data-testid="review-dob">{formData.dateOfBirth || "—"}</div>
           <div className="text-muted-foreground">{t("driverReg.city")}</div>
           <div data-testid="review-city">{formData.city || "—"}</div>
-          <div className="text-muted-foreground">{t("driverReg.state")}</div>
+          <div className="text-muted-foreground">{regional.stateLabel}</div>
           <div data-testid="review-state">{formData.state || "—"}</div>
-          <div className="text-muted-foreground">{t("driverReg.address")}</div>
+          <div className="text-muted-foreground">{regional.addressLabel}</div>
           <div data-testid="review-address">{formData.address || "—"}</div>
           <div className="text-muted-foreground">{t("driverReg.emergencyContactName")}</div>
           <div data-testid="review-emergency-name">{formData.emergencyContactName || "—"}</div>
@@ -652,7 +659,7 @@ export default function BecomeDriver() {
               <Shield className="w-4 h-4 text-muted-foreground" />
             </div>
             <div>
-              <p className="text-sm font-medium">{t("driverReg.driverLicense")}</p>
+              <p className="text-sm font-medium">{regional.driverLicenseLabel}</p>
               <div className="flex items-center gap-2 flex-wrap">
                 {formData.driverLicenseUrl ? (
                   <Badge variant="secondary" className="text-xs">{t("driverReg.uploaded")}</Badge>
@@ -671,7 +678,7 @@ export default function BecomeDriver() {
               <FileText className="w-4 h-4 text-muted-foreground" />
             </div>
             <div>
-              <p className="text-sm font-medium">{t("driverReg.vehicleRegistration")}</p>
+              <p className="text-sm font-medium">{regional.vehicleRegistrationLabel}</p>
               <p className="text-xs">
                 {formData.vehicleRegistrationUrl ? (
                   <Badge variant="secondary" className="text-xs">{t("driverReg.uploaded")}</Badge>

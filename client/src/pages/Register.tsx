@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useLocation, Link } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -8,7 +8,9 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import { useTranslation } from "@/lib/i18n";
-import { Loader2, Eye, EyeOff, ArrowLeft, UserPlus, CheckCircle2, Mail, Phone, User, Lock } from "lucide-react";
+import { getUserCountryCode } from "@/lib/currency";
+import { getRegionalConfig, applyPhoneMask, applyDocumentMask } from "@/lib/regional";
+import { Loader2, Eye, EyeOff, ArrowLeft, UserPlus, CheckCircle2, Mail, Phone, User, Lock, FileText, Globe } from "lucide-react";
 import maavLogo from "@assets/05-maav-logo-site-01_1770369362820.png";
 
 export default function Register() {
@@ -17,6 +19,9 @@ export default function Register() {
   const { toast } = useToast();
   const { t } = useTranslation();
   const { user } = useAuth();
+
+  const countryCode = getUserCountryCode();
+  const regional = useMemo(() => getRegionalConfig(countryCode), [countryCode]);
 
   useEffect(() => {
     if (user) {
@@ -29,6 +34,7 @@ export default function Register() {
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+  const [document, setDocument] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -356,19 +362,46 @@ export default function Register() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="phone">{t("register.phone")}</Label>
+              <Label htmlFor="phone">
+                {t("register.phone")}
+                <span className="ml-1 text-xs text-muted-foreground font-normal">({regional.phoneCode})</span>
+              </Label>
               <div className="relative">
                 <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
                   id="phone"
                   type="tel"
-                  placeholder={t("register.phonePlaceholder")}
+                  placeholder={regional.phonePlaceholder}
                   value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
+                  onChange={(e) => setPhone(applyPhoneMask(e.target.value, regional))}
                   data-testid="input-register-phone"
+                  className="pl-9"
+                  maxLength={regional.phoneMaxLength}
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="document">{regional.documentLabel}</Label>
+              <div className="relative">
+                <FileText className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input
+                  id="document"
+                  type="text"
+                  placeholder={regional.documentPlaceholder}
+                  value={document}
+                  onChange={(e) => setDocument(applyDocumentMask(e.target.value, regional))}
+                  data-testid="input-register-document"
                   className="pl-9"
                 />
               </div>
+            </div>
+
+            <div className="flex items-center gap-2 text-xs text-muted-foreground px-1">
+              <Globe className="w-3 h-3 flex-shrink-0" />
+              <span data-testid="text-detected-country">
+                {t("register.detectedLocation")}: {regional.countryName}
+              </span>
             </div>
 
             <div className="space-y-2">
