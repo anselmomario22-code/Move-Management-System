@@ -22,6 +22,8 @@ import AdminPricing from "@/pages/AdminPricing";
 import AdminCountries from "@/pages/AdminCountries";
 import AdminInvitations from "@/pages/AdminInvitations";
 import AdminSetup from "@/pages/AdminSetup";
+import Login from "@/pages/Login";
+import ProfileSettings from "@/pages/ProfileSettings";
 import NotFound from "@/pages/not-found";
 import { useAuth } from "@/hooks/use-auth";
 
@@ -34,6 +36,13 @@ function Router() {
       
       <Switch>
         <Route path="/" component={Landing} />
+        <Route path="/login" component={Login} />
+        
+        <Route path="/profile">
+          <AuthWrapper>
+            <ProfileSettings />
+          </AuthWrapper>
+        </Route>
         
         <Route path="/dashboard" component={CustomerDashboard} />
         

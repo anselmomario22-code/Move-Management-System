@@ -18,6 +18,30 @@ export const errorSchemas = {
 };
 
 export const api = {
+  users: {
+    me: {
+      method: 'GET' as const,
+      path: '/api/auth/user',
+      responses: {
+        200: z.any(),
+        401: errorSchemas.unauthorized,
+      },
+    },
+    update: {
+      method: 'PATCH' as const,
+      path: '/api/users/me',
+      input: z.object({
+        firstName: z.string().optional(),
+        lastName: z.string().optional(),
+        email: z.string().email().optional(),
+        profileImageUrl: z.string().optional(),
+      }),
+      responses: {
+        200: z.any(),
+      },
+    },
+  },
+
   vehicleTypes: {
     list: {
       method: 'GET' as const,

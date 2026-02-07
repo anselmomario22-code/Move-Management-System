@@ -1,0 +1,421 @@
+import { useState, useEffect } from "react";
+import { useAuth } from "@/hooks/use-auth";
+import { useProfile } from "@/hooks/use-profiles";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest } from "@/lib/queryClient";
+import { api } from "@shared/routes";
+import { Loader2, User, Building2, Camera, Save, ArrowLeft } from "lucide-react";
+import { Link } from "wouter";
+
+export default function ProfileSettings() {
+  const { user } = useAuth();
+  const { data: profile, isLoading: profileLoading } = useProfile();
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [bio, setBio] = useState("");
+
+  const [accountType, setAccountType] = useState<"person" | "company">("person");
+  const [companyName, setCompanyName] = useState("");
+  const [cnpj, setCnpj] = useState("");
+  const [tradingName, setTradingName] = useState("");
+  const [stateRegistration, setStateRegistration] = useState("");
+  const [companyAddress, setCompanyAddress] = useState("");
+  const [companyPhone, setCompanyPhone] = useState("");
+  const [companyEmail, setCompanyEmail] = useState("");
+
+  useEffect(() => {
+    if (user) {
+      setFirstName(user.firstName || "");
+      setLastName(user.lastName || "");
+      setEmail(user.email || "");
+    }
+  }, [user]);
+
+  useEffect(() => {
+    if (profile) {
+      setPhone(profile.phone || "");
+      setBio(profile.bio || "");
+      setAccountType((profile as any).accountType || "person");
+      setCompanyName((profile as any).companyName || "");
+      setCnpj((profile as any).cnpj || "");
+      setTradingName((profile as any).tradingName || "");
+      setStateRegistration((profile as any).stateRegistration || "");
+      setCompanyAddress((profile as any).companyAddress || "");
+      setCompanyPhone((profile as any).companyPhone || "");
+      setCompanyEmail((profile as any).companyEmail || "");
+    }
+  }, [profile]);
+
+  const updateUserMutation = useMutation({
+    mutationFn: async (data: { firstName?: string; lastName?: string; email?: string; profileImageUrl?: string }) => {
+      return apiRequest("PATCH", "/api/users/me", data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+    },
+  });
+
+  const updateProfileMutation = useMutation({
+    mutationFn: async (data: Record<string, any>) => {
+      return apiRequest("PATCH", api.profiles.update.path, data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [api.profiles.me.path] });
+    },
+  });
+
+  const handleSavePersonal = async () => {
+    try {
+      await updateUserMutation.mutateAsync({ firstName, lastName, email });
+      await updateProfileMutation.mutateAsync({ phone, bio });
+      toast({
+        title: "Dados atualizados",
+        description: "Suas informações pessoais foram salvas com sucesso.",
+      });
+    } catch (err: any) {
+      toast({
+        title: "Erro ao salvar",
+        description: err.message || "Não foi possível atualizar seus dados.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleSaveCompany = async () => {
+    try {
+      await updateProfileMutation.mutateAsync({
+        accountType,
+        companyName,
+        cnpj,
+        tradingName,
+        stateRegistration,
+        companyAddress,
+        companyPhone,
+        companyEmail,
+      });
+      toast({
+        title: "Dados da empresa atualizados",
+        description: "As informações da empresa foram salvas com sucesso.",
+      });
+    } catch (err: any) {
+      toast({
+        title: "Erro ao salvar",
+        description: err.message || "Não foi possível atualizar os dados da empresa.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const formatCnpj = (value: string) => {
+    const digits = value.replace(/\D/g, "").slice(0, 14);
+    if (digits.length <= 2) return digits;
+    if (digits.length <= 5) return `${digits.slice(0, 2)}.${digits.slice(2)}`;
+    if (digits.length <= 8) return `${digits.slice(0, 2)}.${digits.slice(2, 5)}.${digits.slice(5)}`;
+    if (digits.length <= 12) return `${digits.slice(0, 2)}.${digits.slice(2, 5)}.${digits.slice(5, 8)}/${digits.slice(8)}`;
+    return `${digits.slice(0, 2)}.${digits.slice(2, 5)}.${digits.slice(5, 8)}/${digits.slice(8, 12)}-${digits.slice(12)}`;
+  };
+
+  if (!user || profileLoading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  const isSavingPersonal = updateUserMutation.isPending || updateProfileMutation.isPending;
+  const isSavingCompany = updateProfileMutation.isPending;
+
+  const roleLabel = profile?.role === "admin" ? "Administrador" : profile?.role === "driver" ? "Motorista" : "Cliente";
+
+  return (
+    <div className="max-w-3xl mx-auto px-4 py-8">
+      <div className="mb-6">
+        <Link href="/dashboard">
+          <Button variant="ghost" size="sm" className="gap-1.5 mb-4" data-testid="button-back-dashboard">
+            <ArrowLeft className="w-4 h-4" />
+            Voltar
+          </Button>
+        </Link>
+        <h1 className="text-2xl font-bold text-foreground" data-testid="text-profile-title">
+          Meu Perfil
+        </h1>
+        <p className="text-sm text-muted-foreground mt-1">
+          Gerencie suas informações pessoais e configurações da conta
+        </p>
+      </div>
+
+      <div className="flex items-center gap-4 mb-8">
+        <div className="relative group">
+          <Avatar className="h-20 w-20 border-2 border-border">
+            <AvatarImage src={user.profileImageUrl || undefined} />
+            <AvatarFallback className="text-xl font-bold">
+              {user.firstName?.[0]}{user.lastName?.[0]}
+            </AvatarFallback>
+          </Avatar>
+          <div
+            className="absolute inset-0 flex items-center justify-center rounded-full bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity cursor-pointer"
+            data-testid="button-change-photo"
+          >
+            <Camera className="w-6 h-6 text-white" />
+          </div>
+        </div>
+        <div>
+          <h2 className="text-lg font-semibold text-foreground" data-testid="text-profile-name">
+            {user.firstName} {user.lastName}
+          </h2>
+          <p className="text-sm text-muted-foreground" data-testid="text-profile-role">{roleLabel}</p>
+          <p className="text-sm text-muted-foreground" data-testid="text-profile-email">{user.email}</p>
+        </div>
+      </div>
+
+      <Tabs defaultValue="personal" className="space-y-6">
+        <TabsList className="grid w-full grid-cols-2">
+          <TabsTrigger value="personal" className="gap-1.5" data-testid="tab-personal">
+            <User className="w-4 h-4" />
+            Dados Pessoais
+          </TabsTrigger>
+          <TabsTrigger value="company" className="gap-1.5" data-testid="tab-company">
+            <Building2 className="w-4 h-4" />
+            Dados da Empresa
+          </TabsTrigger>
+        </TabsList>
+
+        <TabsContent value="personal">
+          <Card className="p-6">
+            <h3 className="text-lg font-semibold mb-4">Informações Pessoais</h3>
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="firstName">Nome</Label>
+                  <Input
+                    id="firstName"
+                    value={firstName}
+                    onChange={(e) => setFirstName(e.target.value)}
+                    placeholder="Seu nome"
+                    data-testid="input-profile-firstname"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="lastName">Sobrenome</Label>
+                  <Input
+                    id="lastName"
+                    value={lastName}
+                    onChange={(e) => setLastName(e.target.value)}
+                    placeholder="Seu sobrenome"
+                    data-testid="input-profile-lastname"
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="email">Email</Label>
+                <Input
+                  id="email"
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="seu@email.com"
+                  data-testid="input-profile-email"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="phone">Telefone</Label>
+                <Input
+                  id="phone"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  placeholder="(11) 98765-4321"
+                  data-testid="input-profile-phone"
+                />
+              </div>
+
+              <div className="space-y-2">
+                <Label htmlFor="bio">Sobre você</Label>
+                <Input
+                  id="bio"
+                  value={bio}
+                  onChange={(e) => setBio(e.target.value)}
+                  placeholder="Uma breve descrição"
+                  data-testid="input-profile-bio"
+                />
+              </div>
+
+              <Button
+                onClick={handleSavePersonal}
+                disabled={isSavingPersonal}
+                className="w-full sm:w-auto"
+                data-testid="button-save-personal"
+              >
+                {isSavingPersonal ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    Salvando...
+                  </>
+                ) : (
+                  <>
+                    <Save className="w-4 h-4 mr-2" />
+                    Salvar Dados Pessoais
+                  </>
+                )}
+              </Button>
+            </div>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="company">
+          <Card className="p-6">
+            <h3 className="text-lg font-semibold mb-2">Dados da Empresa</h3>
+            <p className="text-sm text-muted-foreground mb-4">
+              Preencha os dados abaixo se você representa uma empresa (B2B). Esses dados são opcionais para pessoas físicas.
+            </p>
+
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label>Tipo de Conta</Label>
+                <div className="flex gap-2">
+                  <Button
+                    type="button"
+                    variant={accountType === "person" ? "default" : "outline"}
+                    onClick={() => setAccountType("person")}
+                    className="flex-1 toggle-elevate"
+                    data-testid="button-account-person"
+                  >
+                    <User className="w-4 h-4 mr-2" />
+                    Pessoa Física
+                  </Button>
+                  <Button
+                    type="button"
+                    variant={accountType === "company" ? "default" : "outline"}
+                    onClick={() => setAccountType("company")}
+                    className="flex-1 toggle-elevate"
+                    data-testid="button-account-company"
+                  >
+                    <Building2 className="w-4 h-4 mr-2" />
+                    Pessoa Jurídica
+                  </Button>
+                </div>
+              </div>
+
+              {accountType === "company" && (
+                <div className="space-y-4 pt-2">
+                  <div className="space-y-2">
+                    <Label htmlFor="companyName">Razão Social</Label>
+                    <Input
+                      id="companyName"
+                      value={companyName}
+                      onChange={(e) => setCompanyName(e.target.value)}
+                      placeholder="Nome da empresa"
+                      data-testid="input-company-name"
+                    />
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="tradingName">Nome Fantasia</Label>
+                    <Input
+                      id="tradingName"
+                      value={tradingName}
+                      onChange={(e) => setTradingName(e.target.value)}
+                      placeholder="Nome fantasia"
+                      data-testid="input-trading-name"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="cnpj">CNPJ</Label>
+                      <Input
+                        id="cnpj"
+                        value={cnpj}
+                        onChange={(e) => setCnpj(formatCnpj(e.target.value))}
+                        placeholder="00.000.000/0000-00"
+                        data-testid="input-cnpj"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="stateRegistration">Inscrição Estadual</Label>
+                      <Input
+                        id="stateRegistration"
+                        value={stateRegistration}
+                        onChange={(e) => setStateRegistration(e.target.value)}
+                        placeholder="Inscrição estadual"
+                        data-testid="input-state-registration"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="companyAddress">Endereço da Empresa</Label>
+                    <Input
+                      id="companyAddress"
+                      value={companyAddress}
+                      onChange={(e) => setCompanyAddress(e.target.value)}
+                      placeholder="Endereço completo"
+                      data-testid="input-company-address"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="companyPhone">Telefone da Empresa</Label>
+                      <Input
+                        id="companyPhone"
+                        value={companyPhone}
+                        onChange={(e) => setCompanyPhone(e.target.value)}
+                        placeholder="(11) 1234-5678"
+                        data-testid="input-company-phone"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="companyEmail">Email Corporativo</Label>
+                      <Input
+                        id="companyEmail"
+                        type="email"
+                        value={companyEmail}
+                        onChange={(e) => setCompanyEmail(e.target.value)}
+                        placeholder="empresa@email.com"
+                        data-testid="input-company-email"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              <Button
+                onClick={handleSaveCompany}
+                disabled={isSavingCompany}
+                className="w-full sm:w-auto"
+                data-testid="button-save-company"
+              >
+                {isSavingCompany ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    Salvando...
+                  </>
+                ) : (
+                  <>
+                    <Save className="w-4 h-4 mr-2" />
+                    Salvar Dados da Empresa
+                  </>
+                )}
+              </Button>
+            </div>
+          </Card>
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}

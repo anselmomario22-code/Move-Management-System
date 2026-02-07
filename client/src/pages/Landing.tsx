@@ -64,7 +64,7 @@ export default function Landing() {
     if (user && profile) {
       setLocation("/driver");
     } else {
-      window.location.href = "/api/login";
+      setLocation("/login");
     }
   };
 
@@ -168,7 +168,7 @@ export default function Landing() {
                 <Button
                   variant="ghost"
                   className="font-medium"
-                  onClick={() => (window.location.href = "/api/login")}
+                  onClick={() => setLocation("/login")}
                   data-testid="button-login"
                 >
                   {t("nav.login")}

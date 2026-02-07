@@ -60,6 +60,7 @@ export interface IStorage {
   listInvitations(): Promise<Invitation[]>;
   updateInvitationStatus(id: number, status: string): Promise<Invitation>;
   deleteInvitation(id: number): Promise<void>;
+  updateUser(userId: string, updates: Partial<{ firstName: string; lastName: string; email: string; profileImageUrl: string }>): Promise<User>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -429,6 +430,14 @@ export class DatabaseStorage implements IStorage {
 
   async deleteInvitation(id: number): Promise<void> {
     await db.delete(invitations).where(eq(invitations.id, id));
+  }
+
+  async updateUser(userId: string, updates: Partial<{ firstName: string; lastName: string; email: string; profileImageUrl: string }>): Promise<User> {
+    const [updated] = await db.update(users)
+      .set({ ...updates, updatedAt: new Date() })
+      .where(eq(users.id, userId))
+      .returning();
+    return updated;
   }
 }
 

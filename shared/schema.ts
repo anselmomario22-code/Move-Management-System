@@ -7,6 +7,7 @@ export * from "./models/auth";
 import { users } from "./models/auth";
 
 export const roleEnum = pgEnum("role", ["customer", "driver", "admin"]);
+export const accountTypeEnum = pgEnum("account_type", ["person", "company"]);
 export const moveStatusEnum = pgEnum("move_status", ["pending", "accepted", "in_progress", "completed", "cancelled"]);
 export const vehicleTypeEnum = pgEnum("vehicle_type", ["motorcycle", "sedan", "minivan", "panelvan", "light_truck", "medium_truck", "heavy_truck"]);
 export const verificationStatusEnum = pgEnum("verification_status", ["pending", "approved", "rejected"]);
@@ -133,6 +134,14 @@ export const profiles = pgTable("profiles", {
   withdrawnEarnings: integer("withdrawn_earnings").default(0),
   preferredLanguage: varchar("preferred_language", { length: 10 }).default("en"),
   countryCode: varchar("country_code", { length: 5 }),
+  accountType: accountTypeEnum("account_type").default("person"),
+  companyName: text("company_name"),
+  cnpj: varchar("cnpj", { length: 18 }),
+  tradingName: text("trading_name"),
+  stateRegistration: text("state_registration"),
+  companyAddress: text("company_address"),
+  companyPhone: text("company_phone"),
+  companyEmail: text("company_email"),
 });
 
 export const moves = pgTable("moves", {

@@ -3,10 +3,10 @@ import { useAuth } from "@/hooks/use-auth";
 import { useProfile } from "@/hooks/use-profiles";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
-import { LayoutDashboard, Truck, LogOut, PlusCircle, ArrowLeftRight, UserPlus, FileText, Wallet, Briefcase, Shield, DollarSign, Globe, Package, ChevronDown, Mail } from "lucide-react";
+import { LayoutDashboard, Truck, LogOut, PlusCircle, ArrowLeftRight, UserPlus, FileText, Wallet, Briefcase, Shield, DollarSign, Globe, Package, ChevronDown, Mail, User, Settings } from "lucide-react";
 import maavLogo from "@assets/05-maav-logo-site-01_1770369362820.png";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { api } from "@shared/routes";
@@ -196,28 +196,54 @@ export function Navigation() {
               </DropdownMenu>
 
               <div className="hidden sm:flex flex-col items-end">
-                <span className="text-sm font-medium text-foreground">
+                <span className="text-sm font-medium text-foreground" data-testid="text-nav-username">
                   {user.firstName} {user.lastName}
                 </span>
-                <span className="text-xs text-muted-foreground capitalize">
+                <span className="text-xs text-muted-foreground capitalize" data-testid="text-nav-role">
                   {isAdmin ? t("nav.admin") : isActingAsDriver ? t("nav.driver") : t("nav.customer")}
                 </span>
               </div>
               
-              <Avatar className="h-9 w-9 border-2 border-white shadow-sm">
-                <AvatarImage src={user.profileImageUrl || undefined} />
-                <AvatarFallback>{user.firstName?.[0]}{user.lastName?.[0]}</AvatarFallback>
-              </Avatar>
-
-              <Button
-                variant="ghost"
-                size="icon"
-                onClick={() => logout()}
-                className="text-muted-foreground hover:text-destructive transition-colors"
-                data-testid="button-logout"
-              >
-                <LogOut className="w-5 h-5" />
-              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button className="rounded-full focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 cursor-pointer" data-testid="button-avatar-menu">
+                    <Avatar className="h-9 w-9 border-2 border-white shadow-sm">
+                      <AvatarImage src={user.profileImageUrl || undefined} />
+                      <AvatarFallback>{user.firstName?.[0]}{user.lastName?.[0]}</AvatarFallback>
+                    </Avatar>
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" className="w-56">
+                  <div className="px-3 py-2">
+                    <p className="text-sm font-medium">{user.firstName} {user.lastName}</p>
+                    <p className="text-xs text-muted-foreground">{user.email}</p>
+                  </div>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onClick={() => setLocation("/profile")}
+                    data-testid="menu-item-profile"
+                  >
+                    <User className="w-4 h-4 mr-2" />
+                    Meu Perfil
+                  </DropdownMenuItem>
+                  <DropdownMenuItem
+                    onClick={() => setLocation("/profile")}
+                    data-testid="menu-item-settings"
+                  >
+                    <Settings className="w-4 h-4 mr-2" />
+                    Configurações
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuItem
+                    onClick={() => logout()}
+                    className="text-destructive focus:text-destructive"
+                    data-testid="menu-item-logout"
+                  >
+                    <LogOut className="w-4 h-4 mr-2" />
+                    Sair
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
             </div>
           </div>
         </div>

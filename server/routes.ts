@@ -243,6 +243,20 @@ export async function registerRoutes(
     }
   });
 
+  app.patch(api.users.update.path, isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const input = api.users.update.input.parse(req.body);
+      const updated = await storage.updateUser(userId, input);
+      res.json(updated);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      throw err;
+    }
+  });
+
   app.patch(api.profiles.update.path, isAuthenticated, async (req: any, res) => {
     const userId = req.user.claims.sub;
     const input = api.profiles.update.input.parse(req.body);
@@ -634,6 +648,19 @@ export async function registerRoutes(
       console.error("Login error:", err);
       res.status(500).json({ message: "Erro ao fazer login" });
     }
+  });
+
+  // Simple session logout (for password-based users)
+  app.post("/api/auth/logout", (req: any, res) => {
+    req.logout(() => {
+      req.session.destroy((err: any) => {
+        if (err) {
+          return res.status(500).json({ message: "Erro ao sair" });
+        }
+        res.clearCookie("connect.sid");
+        res.json({ success: true });
+      });
+    });
   });
 
   // Resend verification code
