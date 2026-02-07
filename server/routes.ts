@@ -892,6 +892,58 @@ export async function registerRoutes(
     }
   });
 
+  app.post("/api/auth/setup-admin", async (req: any, res) => {
+    try {
+      const { email, password, firstName, lastName, setupKey } = z.object({
+        email: z.string().email(),
+        password: z.string().min(6),
+        firstName: z.string().min(1),
+        lastName: z.string().min(1),
+        setupKey: z.string(),
+      }).parse(req.body);
+
+      if (setupKey !== process.env.SESSION_SECRET) {
+        return res.status(403).json({ message: "Invalid setup key" });
+      }
+
+      const existingUser = await db.query.users.findFirst({
+        where: (u, { eq: eq2 }) => eq2(u.email, email)
+      });
+      if (existingUser) {
+        const existingProfile = await storage.getProfile(existingUser.id);
+        if (existingProfile?.role === 'admin') {
+          const passwordHash = await bcrypt.hash(password, 10);
+          await db.update(users).set({ passwordHash }).where(eq(users.id, existingUser.id));
+          return res.json({ success: true, message: "Admin password updated", userId: existingUser.id });
+        }
+        return res.status(400).json({ message: "User exists but is not admin" });
+      }
+
+      const userId = `admin-${Date.now()}`;
+      const passwordHash = await bcrypt.hash(password, 10);
+      await db.insert(users).values({
+        id: userId,
+        email,
+        firstName,
+        lastName,
+        passwordHash,
+        emailVerified: true,
+      });
+
+      await storage.createProfile(userId, {
+        role: 'admin',
+        activeRole: 'admin' as any,
+        adminLevel: 'master' as any,
+        adminPermissions: [],
+      });
+
+      res.json({ success: true, message: "Admin created", userId });
+    } catch (err) {
+      console.error("[setup-admin] Error:", err);
+      res.status(500).json({ message: "Setup failed" });
+    }
+  });
+
   // Simple session logout (for password-based users)
   app.post("/api/auth/logout", (req: any, res) => {
     req.logout(() => {
