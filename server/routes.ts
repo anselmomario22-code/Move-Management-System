@@ -565,8 +565,10 @@ export async function registerRoutes(
       res.status(201).json({
         success: true,
         move: stripBase64FromMove(move),
+        moveId: move.id,
+        userId,
         trackingCode: `MOVE-${move.id}`,
-        message: "Reserva criada com sucesso! Enviamos os detalhes para seu email.",
+        message: "Reserva criada com sucesso!",
       });
     } catch (err) {
       if (err instanceof z.ZodError) {
@@ -574,6 +576,115 @@ export async function registerRoutes(
       }
       console.error("Guest booking error:", err);
       throw err;
+    }
+  });
+
+  // Guest Payment - Create payment without auth (verified via customer email)
+  app.post("/api/moves/:id/guest-pay", async (req: any, res) => {
+    try {
+      const moveId = parseInt(req.params.id);
+      const { method, email } = z.object({
+        method: z.enum(["pix", "card", "cash"]),
+        email: z.string().email(),
+      }).parse(req.body);
+
+      const move = await storage.getMove(moveId);
+      if (!move) return res.status(404).json({ message: "Move not found" });
+
+      const profile = await storage.getProfileById(move.customerId);
+      if (!profile) return res.status(403).json({ message: "Not authorized" });
+      const customerUser = await db.query.users.findFirst({
+        where: (u, { eq: eq2 }) => eq2(u.id, profile.userId)
+      });
+      if (!customerUser || customerUser.email !== email) {
+        return res.status(403).json({ message: "Email does not match the booking owner" });
+      }
+
+      if (move.paymentStatus === 'completed') {
+        return res.status(400).json({ message: "This move has already been paid" });
+      }
+
+      const existingPayments = await storage.getPaymentsByMove(moveId);
+      const pendingPayment = existingPayments.find(p => p.status === 'pending' || p.status === 'processing');
+      if (pendingPayment) {
+        await storage.updatePayment(pendingPayment.id, { status: 'failed' });
+      }
+
+      const payment = await storage.createPayment({
+        moveId,
+        provider: method === 'cash' ? 'manual' : 'demo',
+        status: method === 'cash' ? 'completed' : 'processing',
+        method,
+        amount: move.price,
+        currency: move.currency || 'BRL',
+        metadata: { demo: true, guestEmail: email } as Record<string, any>,
+      });
+
+      if (method === 'cash') {
+        await storage.updateMove(moveId, { paymentStatus: 'completed', paymentMethod: method });
+        return res.json({ payment });
+      }
+
+      if (method === 'pix') {
+        const pixCode = `00020126580014BR.GOV.BCB.PIX0136demo-${payment.id}-${Date.now()}520400005303986540${(move.price / 100).toFixed(2)}5802BR6009SAO PAULO`;
+        await storage.updatePayment(payment.id, {
+          providerReference: `pix-demo-${payment.id}`,
+          metadata: { ...payment.metadata, pixCode } as any
+        });
+        return res.json({ payment, pixCode });
+      }
+
+      if (method === 'card') {
+        await storage.updatePayment(payment.id, {
+          providerReference: `card-demo-${payment.id}`,
+        });
+        return res.json({ payment, clientSecret: `demo_secret_${payment.id}` });
+      }
+
+      res.json({ payment });
+    } catch (err: any) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      console.error("Guest payment error:", err);
+      res.status(500).json({ message: "Payment processing failed" });
+    }
+  });
+
+  // Guest Payment Confirm - Confirm payment (verified via customer email)
+  app.post("/api/payments/:id/guest-confirm", async (req: any, res) => {
+    try {
+      const paymentId = parseInt(req.params.id);
+      const { email } = z.object({ email: z.string().email() }).parse(req.body);
+
+      const [payment] = await db.select().from(paymentsTable).where(eq(paymentsTable.id, paymentId));
+      if (!payment) return res.status(404).json({ message: "Payment not found" });
+
+      const move = await storage.getMove(payment.moveId);
+      if (!move) return res.status(404).json({ message: "Move not found" });
+
+      const profile = await storage.getProfileById(move.customerId);
+      if (!profile) return res.status(403).json({ message: "Not authorized" });
+      const customerUser = await db.query.users.findFirst({
+        where: (u, { eq: eq2 }) => eq2(u.id, profile.userId)
+      });
+      if (!customerUser || customerUser.email !== email) {
+        return res.status(403).json({ message: "Email does not match the booking owner" });
+      }
+
+      if (payment.status === 'completed') return res.status(400).json({ message: "Payment already confirmed" });
+      if (payment.status !== 'processing') return res.status(400).json({ message: "Payment cannot be confirmed" });
+
+      const updated = await storage.updatePayment(paymentId, { status: 'completed' });
+      await storage.updateMove(payment.moveId, {
+        paymentStatus: 'completed',
+        paymentMethod: payment.method
+      });
+
+      res.json({ payment: updated });
+    } catch (err) {
+      console.error("Guest payment confirmation error:", err);
+      res.status(500).json({ message: "Failed to confirm payment" });
     }
   });
 

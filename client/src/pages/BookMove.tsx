@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { LocationInput } from "@/components/LocationInput";
-import { ArrowLeft, MapPin, Calendar as CalendarIcon, Package, Bike, Car, Truck, Check, Loader2, LogIn } from "lucide-react";
+import { ArrowLeft, MapPin, Calendar as CalendarIcon, Package, Bike, Car, Truck, Check, Loader2, LogIn, CreditCard, QrCode, Banknote, Copy, CheckCircle2 } from "lucide-react";
 import { z } from "zod";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -19,6 +19,7 @@ import { formatCurrency } from "@/lib/currency";
 import { useTranslation, tVehicleName, tVehicleDesc } from "@/lib/i18n";
 import { useAuth } from "@/hooks/use-auth";
 import { useProfile } from "@/hooks/use-profiles";
+import { useToast } from "@/hooks/use-toast";
 
 function createFormSchema(t: (key: any) => string) {
   return z.object({
@@ -37,7 +38,6 @@ function createFormSchema(t: (key: any) => string) {
     itemCount: z.number().min(1).default(1),
     requiresHelper: z.boolean().default(false),
     distanceKm: z.number().optional(),
-    // Guest user data fields
     guestFirstName: z.string().min(2, "Nome é obrigatório").optional().or(z.literal("")),
     guestLastName: z.string().min(2, "Sobrenome é obrigatório").optional().or(z.literal("")),
     guestEmail: z.string().email("Email inválido").optional().or(z.literal("")),
@@ -53,6 +53,8 @@ function createFormSchema(t: (key: any) => string) {
 }
 
 type BookingForm = z.infer<ReturnType<typeof createFormSchema>>;
+
+type PaymentMethod = "pix" | "card" | "cash";
 
 const vehicleIcons: Record<string, any> = {
   motorcycle: Bike,
@@ -73,12 +75,17 @@ export default function BookMove() {
   const { t } = useTranslation();
   const { user } = useAuth();
   const { data: profile } = useProfile();
+  const { toast } = useToast();
 
   const isGuest = !user;
-  const STEPS = isGuest
-    ? [t("booking.stepVehicle"), t("booking.stepLocations"), t("booking.stepDetails"), "Seus Dados", t("booking.stepReview")]
-    : [t("booking.stepVehicle"), t("booking.stepLocations"), t("booking.stepDetails"), t("booking.stepReview")];
+
+  const GUEST_STEPS = [t("booking.stepVehicle"), t("booking.stepLocations"), t("booking.stepDetails"), "Seus Dados", t("booking.stepReview"), "Pagamento"];
+  const LOGGED_STEPS = [t("booking.stepVehicle"), t("booking.stepLocations"), t("booking.stepDetails"), t("booking.stepReview")];
+  const STEPS = isGuest ? GUEST_STEPS : LOGGED_STEPS;
   const lastStep = STEPS.length - 1;
+
+  const GUEST_REVIEW_STEP = 4;
+  const GUEST_PAYMENT_STEP = 5;
 
   const form = useForm<BookingForm>({
     resolver: zodResolver(createFormSchema(t)),
@@ -112,6 +119,17 @@ export default function BookMove() {
   const isImmediate = form.watch("isImmediate");
   const [priceCurrency, setPriceCurrency] = useState("BRL");
   const [isCalculating, setIsCalculating] = useState(false);
+
+  // Guest booking state
+  const [guestMoveId, setGuestMoveId] = useState<number | null>(null);
+  const [guestTrackingCode, setGuestTrackingCode] = useState<string | null>(null);
+  const [isCreatingBooking, setIsCreatingBooking] = useState(false);
+
+  // Payment state
+  const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<PaymentMethod | null>(null);
+  const [pixCode, setPixCode] = useState<string | null>(null);
+  const [paymentId, setPaymentId] = useState<number | null>(null);
+  const [paymentStep, setPaymentStep] = useState<"select" | "processing" | "success">("select");
 
   const calculatePriceMutation = useMutation({
     mutationFn: async (params: { vehicleTypeId: number; distanceKm: number; requiresHelper: boolean; scheduledDate?: string }) => {
@@ -149,53 +167,55 @@ export default function BookMove() {
     },
   });
 
-  const onSubmit = async (data: BookingForm) => {
-    console.log("📝 onSubmit chamado!", { user: user ? "logado" : "guest", data });
-    
-    // VALIDAÇÃO EXTRA: Se for guest user, garantir que os dados estão preenchidos
-    if (!user) {
-      const errors: string[] = [];
-      
-      if (!data.guestFirstName || data.guestFirstName.length < 2) {
-        errors.push("Nome é obrigatório (mínimo 2 caracteres)");
-        form.setError("guestFirstName", { message: "Nome é obrigatório" });
-      }
-      if (!data.guestLastName || data.guestLastName.length < 2) {
-        errors.push("Sobrenome é obrigatório (mínimo 2 caracteres)");
-        form.setError("guestLastName", { message: "Sobrenome é obrigatório" });
-      }
-      if (!data.guestEmail || !data.guestEmail.includes('@')) {
-        errors.push("Email válido é obrigatório");
-        form.setError("guestEmail", { message: "Email válido é obrigatório" });
-      }
-      if (!data.guestPhone || data.guestPhone.length < 8) {
-        errors.push("Telefone é obrigatório (mínimo 8 dígitos)");
-        form.setError("guestPhone", { message: "Telefone é obrigatório" });
-      }
-      
-      if (errors.length > 0) {
-        console.error("❌ Erros de validação guest:", errors);
-        alert("⚠️ Por favor, preencha todos os campos obrigatórios:\n\n" + errors.join("\n"));
-        // Voltar para o passo 3 (dados do cliente)
-        setStep(3);
-        return;
-      }
-      
-      console.log("✅ Validação guest OK! Criando reserva...");
+  const guestPayMutation = useMutation({
+    mutationFn: async ({ moveId, method, email }: { moveId: number; method: PaymentMethod; email: string }) => {
+      const res = await apiRequest("POST", `/api/moves/${moveId}/guest-pay`, { method, email });
+      return res.json();
+    },
+  });
+
+  const guestConfirmMutation = useMutation({
+    mutationFn: async ({ paymentId, email }: { paymentId: number; email: string }) => {
+      const res = await apiRequest("POST", `/api/payments/${paymentId}/guest-confirm`, { email });
+      return res.json();
+    },
+  });
+
+  const createGuestBooking = async () => {
+    const data = form.getValues();
+
+    const errors: string[] = [];
+    if (!data.guestFirstName || data.guestFirstName.length < 2) {
+      errors.push("Nome é obrigatório (mínimo 2 caracteres)");
+      form.setError("guestFirstName", { message: "Nome é obrigatório" });
     }
-    
+    if (!data.guestLastName || data.guestLastName.length < 2) {
+      errors.push("Sobrenome é obrigatório (mínimo 2 caracteres)");
+      form.setError("guestLastName", { message: "Sobrenome é obrigatório" });
+    }
+    if (!data.guestEmail || !data.guestEmail.includes('@')) {
+      errors.push("Email válido é obrigatório");
+      form.setError("guestEmail", { message: "Email válido é obrigatório" });
+    }
+    if (!data.guestPhone || data.guestPhone.length < 8) {
+      errors.push("Telefone é obrigatório (mínimo 8 dígitos)");
+      form.setError("guestPhone", { message: "Telefone é obrigatório" });
+    }
+
+    if (errors.length > 0) {
+      return false;
+    }
+
     const finalIsImmediate = !data.scheduledDate || data.scheduledDate === "";
-    
-    // Guest user booking
-    if (!user) {
-      guestBookingMutation.mutate({
-        // Guest info
+
+    setIsCreatingBooking(true);
+    try {
+      const result = await guestBookingMutation.mutateAsync({
         firstName: data.guestFirstName,
         lastName: data.guestLastName,
         email: data.guestEmail,
         phone: data.guestPhone,
-        whatsapp: data.guestWhatsapp || data.guestPhone, // Usa telefone se WhatsApp não fornecido
-        // Booking info
+        whatsapp: data.guestWhatsapp || data.guestPhone,
         vehicleTypeId: data.vehicleTypeId,
         pickupAddress: data.pickupAddress,
         pickupDetails: data.pickupDetails || null,
@@ -212,31 +232,103 @@ export default function BookMove() {
         requiresHelper: data.requiresHelper,
         distanceKm: data.distanceKm || 10,
         price: estimatedPrice,
-      }, {
-        onSuccess: (result) => {
-          console.log("✅ Reserva criada com sucesso!", result);
-          alert(`✅ Reserva confirmada!\n\nCódigo de rastreamento: ${result.trackingCode}\n\nEnviamos os detalhes para ${data.guestEmail}`);
-          setLocation("/");
+      });
+
+      setGuestMoveId(result.moveId);
+      setGuestTrackingCode(result.trackingCode);
+      setIsCreatingBooking(false);
+      return true;
+    } catch (error: any) {
+      setIsCreatingBooking(false);
+      toast({
+        title: "Erro ao criar reserva",
+        description: error.message || "Tente novamente",
+        variant: "destructive",
+      });
+      return false;
+    }
+  };
+
+  const handleGuestPay = async () => {
+    if (!selectedPaymentMethod || !guestMoveId) return;
+    const email = form.getValues("guestEmail") || "";
+
+    guestPayMutation.mutate(
+      { moveId: guestMoveId, method: selectedPaymentMethod, email },
+      {
+        onSuccess: (data) => {
+          setPaymentId(data.payment.id);
+
+          if (selectedPaymentMethod === "cash") {
+            setPaymentStep("success");
+            toast({ title: "Pagamento registrado", description: "Pagamento em dinheiro registrado com sucesso." });
+            return;
+          }
+
+          if (selectedPaymentMethod === "pix" && data.pixCode) {
+            setPixCode(data.pixCode);
+            setPaymentStep("processing");
+            return;
+          }
+
+          if (selectedPaymentMethod === "card") {
+            setPaymentStep("processing");
+            return;
+          }
         },
         onError: (error: any) => {
-          console.error("❌ Erro ao criar reserva:", error);
-          alert(`❌ Erro ao criar reserva: ${error.message || "Tente novamente"}`);
-        }
-      });
-      return;
-    }
+          toast({
+            title: "Erro no pagamento",
+            description: error.message || "Não foi possível processar o pagamento.",
+            variant: "destructive",
+          });
+        },
+      }
+    );
+  };
 
-    // Logged user: auto-create profile if missing
+  const handleGuestConfirmPayment = () => {
+    if (!paymentId) return;
+    const email = form.getValues("guestEmail") || "";
+
+    guestConfirmMutation.mutate(
+      { paymentId, email },
+      {
+        onSuccess: () => {
+          setPaymentStep("success");
+          toast({ title: "Pagamento confirmado", description: "Seu pagamento foi processado com sucesso!" });
+        },
+        onError: (error: any) => {
+          toast({
+            title: "Erro na confirmação",
+            description: error.message || "Não foi possível confirmar o pagamento.",
+            variant: "destructive",
+          });
+        },
+      }
+    );
+  };
+
+  const handleCopyPix = () => {
+    if (pixCode) {
+      navigator.clipboard.writeText(pixCode);
+      toast({ title: "Copiado", description: "Código Pix copiado." });
+    }
+  };
+
+  const onSubmit = async (data: BookingForm) => {
+    if (isGuest) return;
+
+    const finalIsImmediate = !data.scheduledDate || data.scheduledDate === "";
+
     if (!profile) {
       try {
         await apiRequest("POST", "/api/profiles", { role: "customer" });
         await queryClient.invalidateQueries({ queryKey: ["/api/profiles/me"] });
       } catch (e: any) {
         const msg = e?.message || "";
-        if (msg.includes("already exists")) {
-          // Profile exists, continue
-        } else {
-          alert(msg || t("booking.errorCreatingProfile"));
+        if (!msg.includes("already exists")) {
+          toast({ title: "Erro", description: msg || t("booking.errorCreatingProfile"), variant: "destructive" });
           return;
         }
       }
@@ -265,44 +357,44 @@ export default function BookMove() {
         setLocation("/dashboard");
       },
       onError: (error: any) => {
-        alert(error?.message || t("booking.errorBooking"));
+        toast({ title: "Erro", description: error?.message || t("booking.errorBooking"), variant: "destructive" });
       },
     });
   };
 
   const nextStep = async () => {
-    console.log("NextStep chamado! Step atual:", step, "User:", user ? "logado" : "guest");
     let isValid = true;
-    
+
     if (step === 0) {
-      console.log("Validando step 0 - vehicleTypeId:", selectedVehicleId);
       isValid = selectedVehicleId > 0;
       if (!isValid) {
-        console.log("❌ Validação falhou - nenhum veículo selecionado");
         form.setError("vehicleTypeId", { message: t("booking.selectError") });
       }
     }
     if (step === 1) {
-      console.log("Validando step 1 - endereços");
       isValid = await form.trigger(["pickupAddress", "dropoffAddress"]);
-      console.log("Resultado validação endereços:", isValid);
     }
-    // Validar dados do cliente para guest users (passo 3)
+
     if (step === 3 && isGuest) {
-      console.log("Validando step 3 - dados do cliente (guest)");
       isValid = await form.trigger(["guestFirstName", "guestLastName", "guestEmail", "guestPhone"]);
-      console.log("Resultado validação dados cliente:", isValid);
+      if (!isValid) return;
+
+      const bookingCreated = await createGuestBooking();
+      if (!bookingCreated) return;
     }
-    
+
     if (isValid) {
-      console.log("✅ Validação OK! Avançando para próximo step");
       setStep(s => s + 1);
-    } else {
-      console.log("❌ Validação falhou - permanecendo no step", step);
     }
   };
 
   const selectedVehicle = vehicleTypes?.find(v => v.id === selectedVehicleId);
+
+  const paymentMethods = [
+    { id: "pix" as const, label: "Pix", description: "Transferência instantânea", icon: QrCode },
+    { id: "card" as const, label: "Cartão de Crédito", description: "Visa, Mastercard", icon: CreditCard },
+    { id: "cash" as const, label: "Dinheiro", description: "Pague ao motorista", icon: Banknote },
+  ];
 
   return (
     <div className="min-h-screen bg-muted/20 py-8 pb-20">
@@ -318,8 +410,8 @@ export default function BookMove() {
         <div className="flex justify-between mb-6 relative">
           <div className="absolute top-4 left-0 right-0 h-0.5 bg-border -z-10" />
           {STEPS.map((label, i) => (
-            <div key={label} className="flex flex-col items-center gap-1 bg-background px-1">
-              <div 
+            <div key={`${label}-${i}`} className="flex flex-col items-center gap-1 bg-background px-1">
+              <div
                 className={`
                   w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm transition-all
                   ${step >= i ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground border-2 border-border"}
@@ -336,14 +428,14 @@ export default function BookMove() {
           <CardContent className="p-4 sm:p-6">
             <Form {...form}>
               <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-                
+
                 {step === 0 && (
                   <div className="space-y-4 animate-in fade-in duration-300">
                     <div className="flex items-center gap-2 text-lg font-semibold border-b pb-2">
                       <Truck className="w-5 h-5 text-primary" />
                       {t("booking.selectVehicle")}
                     </div>
-                    
+
                     {loadingVehicles ? (
                       <div className="text-center py-8 text-muted-foreground">{t("booking.loadingVehicles")}</div>
                     ) : (
@@ -382,7 +474,7 @@ export default function BookMove() {
                       <MapPin className="w-5 h-5 text-primary" />
                       {t("booking.pickupDropoff")}
                     </div>
-                    
+
                     <FormField
                       control={form.control}
                       name="pickupAddress"
@@ -475,7 +567,7 @@ export default function BookMove() {
                       render={({ field }) => (
                         <FormItem className="flex items-center gap-3">
                           <FormControl>
-                            <Checkbox 
+                            <Checkbox
                               data-testid="checkbox-immediate"
                               checked={field.value}
                               onCheckedChange={(checked) => {
@@ -514,11 +606,11 @@ export default function BookMove() {
                         <FormItem>
                           <FormLabel>{t("booking.whatMoving")}</FormLabel>
                           <FormControl>
-                            <Textarea 
+                            <Textarea
                               data-testid="input-description"
-                              placeholder={t("booking.descriptionPlaceholder")} 
+                              placeholder={t("booking.descriptionPlaceholder")}
                               className="resize-none h-20"
-                              {...field} 
+                              {...field}
                             />
                           </FormControl>
                         </FormItem>
@@ -532,12 +624,12 @@ export default function BookMove() {
                         <FormItem>
                           <FormLabel>{t("booking.itemCountLabel")}</FormLabel>
                           <FormControl>
-                            <Input 
+                            <Input
                               data-testid="input-item-count"
-                              type="number" 
-                              min={1} 
+                              type="number"
+                              min={1}
                               className="h-12 w-24"
-                              {...field} 
+                              {...field}
                               onChange={e => field.onChange(parseInt(e.target.value) || 1)}
                             />
                           </FormControl>
@@ -551,7 +643,7 @@ export default function BookMove() {
                       render={({ field }) => (
                         <FormItem className="flex items-center gap-3 p-4 bg-muted/50 rounded-xl">
                           <FormControl>
-                            <Checkbox 
+                            <Checkbox
                               data-testid="checkbox-helper"
                               checked={field.value}
                               onCheckedChange={field.onChange}
@@ -567,12 +659,13 @@ export default function BookMove() {
                   </div>
                 )}
 
+                {/* Guest Step 3: Your Data */}
                 {step === 3 && isGuest && (
                   <div className="space-y-6 animate-in fade-in duration-300">
                     <div className="bg-gradient-to-br from-primary/10 to-accent/10 p-6 rounded-2xl border border-primary/20">
-                      <h3 className="text-lg font-bold mb-2">📋 Seus Dados</h3>
+                      <h3 className="text-lg font-bold mb-2" data-testid="text-guest-data-title">Seus Dados</h3>
                       <p className="text-sm text-muted-foreground">
-                        Para finalizar, precisamos de algumas informações suas. Isso garante segurança na transação e permite que entremos em contato se necessário.
+                        Para finalizar, precisamos de algumas informações suas. Sua conta será criada automaticamente.
                       </p>
                     </div>
 
@@ -584,11 +677,7 @@ export default function BookMove() {
                           <FormItem>
                             <FormLabel>Nome *</FormLabel>
                             <FormControl>
-                              <Input 
-                                placeholder="Seu primeiro nome" 
-                                {...field} 
-                                data-testid="input-guest-firstname"
-                              />
+                              <Input placeholder="Seu primeiro nome" {...field} data-testid="input-guest-firstname" />
                             </FormControl>
                             <FormMessage />
                           </FormItem>
@@ -602,11 +691,7 @@ export default function BookMove() {
                           <FormItem>
                             <FormLabel>Sobrenome *</FormLabel>
                             <FormControl>
-                              <Input 
-                                placeholder="Seu sobrenome" 
-                                {...field}
-                                data-testid="input-guest-lastname"
-                              />
+                              <Input placeholder="Seu sobrenome" {...field} data-testid="input-guest-lastname" />
                             </FormControl>
                             <FormMessage />
                           </FormItem>
@@ -621,12 +706,7 @@ export default function BookMove() {
                         <FormItem>
                           <FormLabel>Email *</FormLabel>
                           <FormControl>
-                            <Input 
-                              type="email"
-                              placeholder="seu.email@exemplo.com" 
-                              {...field}
-                              data-testid="input-guest-email"
-                            />
+                            <Input type="email" placeholder="seu.email@exemplo.com" {...field} data-testid="input-guest-email" />
                           </FormControl>
                           <FormMessage />
                           <p className="text-xs text-muted-foreground">
@@ -643,12 +723,7 @@ export default function BookMove() {
                         <FormItem>
                           <FormLabel>Telefone *</FormLabel>
                           <FormControl>
-                            <Input 
-                              type="tel"
-                              placeholder="+55 11 98765-4321" 
-                              {...field}
-                              data-testid="input-guest-phone"
-                            />
+                            <Input type="tel" placeholder="+55 11 98765-4321" {...field} data-testid="input-guest-phone" />
                           </FormControl>
                           <FormMessage />
                         </FormItem>
@@ -662,34 +737,23 @@ export default function BookMove() {
                         <FormItem>
                           <FormLabel>WhatsApp (opcional)</FormLabel>
                           <FormControl>
-                            <Input 
-                              type="tel"
-                              placeholder="+55 11 98765-4321" 
-                              {...field}
-                              data-testid="input-guest-whatsapp"
-                            />
+                            <Input type="tel" placeholder="+55 11 98765-4321" {...field} data-testid="input-guest-whatsapp" />
                           </FormControl>
                           <FormMessage />
-                          <p className="text-xs text-muted-foreground">
-                            Se diferente do telefone acima
-                          </p>
+                          <p className="text-xs text-muted-foreground">Se diferente do telefone acima</p>
                         </FormItem>
                       )}
                     />
 
                     <div className="p-4 bg-muted/50 rounded-lg border border-muted-foreground/20 text-sm">
                       <p className="text-muted-foreground">
-                        🔒 Seus dados estão seguros conosco e serão usados apenas para:
+                        Seus dados estão seguros conosco e serão usados apenas para confirmação e acompanhamento da sua reserva.
                       </p>
-                      <ul className="mt-2 space-y-1 text-muted-foreground list-disc list-inside">
-                        <li>Confirmação e acompanhamento da sua reserva</li>
-                        <li>Contato em caso de necessidade</li>
-                        <li>Ofertas e promoções futuras (você pode cancelar a qualquer momento)</li>
-                      </ul>
                     </div>
                   </div>
                 )}
 
+                {/* Logged user Step 3: Review */}
                 {step === 3 && !isGuest && (
                   <div className="space-y-6 animate-in fade-in duration-300">
                     <div className="bg-primary/10 p-6 rounded-2xl border border-primary/20">
@@ -734,15 +798,20 @@ export default function BookMove() {
                   </div>
                 )}
 
-                {step === 4 && isGuest && (
+                {/* Guest Step 4: Review (after booking created) */}
+                {step === GUEST_REVIEW_STEP && isGuest && (
                   <div className="space-y-6 animate-in fade-in duration-300">
+                    <div className="bg-green-50 dark:bg-green-900/20 p-4 rounded-xl border border-green-200 dark:border-green-800 flex items-center gap-3">
+                      <CheckCircle2 className="w-6 h-6 text-green-600 dark:text-green-400 flex-shrink-0" />
+                      <div>
+                        <p className="font-semibold text-green-800 dark:text-green-200" data-testid="text-booking-created">Reserva criada com sucesso!</p>
+                        <p className="text-sm text-green-700 dark:text-green-300">Código: {guestTrackingCode}</p>
+                      </div>
+                    </div>
+
                     <div className="bg-primary/10 p-6 rounded-2xl border border-primary/20">
                       <div className="flex items-center gap-3 text-3xl font-bold text-primary mb-1">
-                        {isCalculating ? (
-                          <Loader2 className="w-6 h-6 animate-spin" />
-                        ) : (
-                          formatCurrency(estimatedPrice, priceCurrency)
-                        )}
+                        {formatCurrency(estimatedPrice, priceCurrency)}
                       </div>
                       <p className="text-muted-foreground">{t("booking.estimatedTotal")}</p>
                     </div>
@@ -775,38 +844,250 @@ export default function BookMove() {
                       </div>
                     </div>
 
-                    {requiresHelper && (
-                      <div className="p-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg text-amber-800 dark:text-amber-200 text-sm">
-                        {t("booking.helperIncluded")}
+                    <div className="p-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg text-amber-800 dark:text-amber-200 text-sm font-medium">
+                      O pagamento é obrigatório para iniciar a coleta do seu pedido. Clique em "Próximo" para pagar.
+                    </div>
+                  </div>
+                )}
+
+                {/* Guest Step 5: Payment */}
+                {step === GUEST_PAYMENT_STEP && isGuest && (
+                  <div className="space-y-6 animate-in fade-in duration-300">
+                    <div className="flex items-center gap-2 text-lg font-semibold border-b pb-2">
+                      <CreditCard className="w-5 h-5 text-primary" />
+                      Pagamento
+                    </div>
+
+                    <div className="flex items-center justify-between p-3 bg-muted/50 rounded-md" data-testid="text-payment-amount">
+                      <span className="text-sm text-muted-foreground">Valor Total</span>
+                      <span className="text-xl font-bold text-foreground">{formatCurrency(estimatedPrice, priceCurrency)}</span>
+                    </div>
+
+                    {paymentStep === "select" && (
+                      <>
+                        <p className="text-sm text-muted-foreground">
+                          Escolha a forma de pagamento para iniciar a coleta do seu pedido.
+                        </p>
+                        <div className="grid gap-2">
+                          {paymentMethods.map((method) => (
+                            <Card
+                              key={method.id}
+                              className={`cursor-pointer transition-all ${
+                                selectedPaymentMethod === method.id
+                                  ? "ring-2 ring-primary"
+                                  : "hover-elevate"
+                              }`}
+                              onClick={() => setSelectedPaymentMethod(method.id)}
+                              data-testid={`button-payment-method-${method.id}`}
+                            >
+                              <CardContent className="flex items-center gap-3 p-3">
+                                <div className={`w-10 h-10 rounded-md flex items-center justify-center ${
+                                  selectedPaymentMethod === method.id
+                                    ? "bg-primary text-primary-foreground"
+                                    : "bg-muted text-muted-foreground"
+                                }`}>
+                                  <method.icon className="w-5 h-5" />
+                                </div>
+                                <div className="flex-1">
+                                  <p className="font-medium text-foreground">{method.label}</p>
+                                  <p className="text-xs text-muted-foreground">{method.description}</p>
+                                </div>
+                                {selectedPaymentMethod === method.id && (
+                                  <CheckCircle2 className="w-5 h-5 text-primary" />
+                                )}
+                              </CardContent>
+                            </Card>
+                          ))}
+                        </div>
+
+                        <Button
+                          type="button"
+                          className="w-full font-semibold"
+                          disabled={!selectedPaymentMethod || guestPayMutation.isPending}
+                          onClick={handleGuestPay}
+                          data-testid="button-submit-payment"
+                        >
+                          {guestPayMutation.isPending ? (
+                            <>
+                              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                              Processando...
+                            </>
+                          ) : (
+                            `Pagar ${formatCurrency(estimatedPrice, priceCurrency)}`
+                          )}
+                        </Button>
+                      </>
+                    )}
+
+                    {paymentStep === "processing" && (
+                      <div className="space-y-4">
+                        {selectedPaymentMethod === "pix" && pixCode ? (
+                          <div className="space-y-3">
+                            <div className="flex items-center gap-2">
+                              <QrCode className="w-5 h-5 text-primary" />
+                              <span className="font-medium text-foreground">Pagamento via Pix</span>
+                            </div>
+                            <div className="bg-muted/50 p-3 rounded-md">
+                              <p className="text-xs text-muted-foreground mb-1">Copie este código no seu app bancário:</p>
+                              <div className="flex items-center gap-2">
+                                <code className="text-xs break-all flex-1 text-foreground" data-testid="text-pix-code">
+                                  {pixCode.substring(0, 60)}...
+                                </code>
+                                <Button size="icon" variant="ghost" onClick={handleCopyPix} data-testid="button-copy-pix">
+                                  <Copy className="w-4 h-4" />
+                                </Button>
+                              </div>
+                            </div>
+                            <p className="text-xs text-muted-foreground text-center">
+                              Modo Demo: Clique em confirmar para simular o pagamento
+                            </p>
+                          </div>
+                        ) : selectedPaymentMethod === "card" ? (
+                          <div className="space-y-3">
+                            <div className="flex items-center gap-2">
+                              <CreditCard className="w-5 h-5 text-primary" />
+                              <span className="font-medium text-foreground">Pagamento com Cartão</span>
+                            </div>
+                            <div className="bg-muted/50 p-3 rounded-md text-center">
+                              <p className="text-sm text-muted-foreground">
+                                Modo Demo: Clique em confirmar para simular a cobrança
+                              </p>
+                            </div>
+                          </div>
+                        ) : null}
+
+                        <Button
+                          type="button"
+                          className="w-full font-semibold"
+                          disabled={!paymentId || guestConfirmMutation.isPending}
+                          onClick={handleGuestConfirmPayment}
+                          data-testid="button-confirm-payment"
+                        >
+                          {guestConfirmMutation.isPending ? (
+                            <>
+                              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                              Confirmando...
+                            </>
+                          ) : (
+                            "Confirmar Pagamento"
+                          )}
+                        </Button>
+                      </div>
+                    )}
+
+                    {paymentStep === "success" && (
+                      <div className="flex flex-col items-center gap-3 py-6">
+                        <CheckCircle2 className="w-16 h-16 text-green-500" />
+                        <p className="text-lg font-semibold text-foreground" data-testid="text-payment-success">
+                          Pagamento Confirmado!
+                        </p>
+                        <p className="text-sm text-muted-foreground text-center">
+                          Seu pagamento de {formatCurrency(estimatedPrice, priceCurrency)} foi confirmado.
+                          A coleta do seu pedido será iniciada em breve.
+                        </p>
+                        <p className="text-sm font-medium text-primary">
+                          Código de rastreamento: {guestTrackingCode}
+                        </p>
+                        <div className="flex flex-col gap-2 w-full mt-4">
+                          <Button
+                            type="button"
+                            onClick={() => { window.location.href = "/api/login"; }}
+                            data-testid="button-login-after-payment"
+                          >
+                            <LogIn className="w-4 h-4 mr-2" />
+                            Entrar para gerenciar seus envios
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            onClick={() => setLocation("/")}
+                            data-testid="button-back-home-after-payment"
+                          >
+                            Voltar para a página inicial
+                          </Button>
+                        </div>
                       </div>
                     )}
                   </div>
                 )}
 
+                {/* Navigation buttons */}
                 <div className="flex justify-between pt-4 border-t gap-4">
-                  <Button 
-                    type="button" 
-                    variant="outline" 
-                    onClick={(e) => { e.preventDefault(); if (step > 0) { setStep(s => s - 1); } else { setLocation("/"); } }}
-                    data-testid="button-step-back"
-                  >
-                    {t("common.back")}
-                  </Button>
-                  
-                  {step < lastStep ? (
-                    <Button type="button" onClick={nextStep} data-testid="button-next">
-                      {t("common.next")}
-                    </Button>
-                  ) : (
-                    <Button 
-                      type="submit" 
-                      size="lg" 
-                      disabled={createMove.isPending || guestBookingMutation.isPending} 
-                      className="px-8"
-                      data-testid="button-confirm"
+                  {/* Hide back button on payment success */}
+                  {!(step === GUEST_PAYMENT_STEP && isGuest && paymentStep === "success") && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        if (step === GUEST_PAYMENT_STEP && isGuest) {
+                          return;
+                        }
+                        if (step === GUEST_REVIEW_STEP && isGuest) {
+                          return;
+                        }
+                        if (step > 0) {
+                          setStep(s => s - 1);
+                        } else {
+                          setLocation("/");
+                        }
+                      }}
+                      disabled={(isGuest && (step === GUEST_REVIEW_STEP || step === GUEST_PAYMENT_STEP))}
+                      data-testid="button-step-back"
                     >
-                      {(createMove.isPending || guestBookingMutation.isPending) ? t("booking.booking") : t("booking.confirmBooking")}
+                      {t("common.back")}
                     </Button>
+                  )}
+
+                  {/* For guest: show Next on steps 0-2 and review step; show nothing on payment step */}
+                  {isGuest ? (
+                    <>
+                      {step < 3 && (
+                        <Button type="button" onClick={nextStep} data-testid="button-next">
+                          {t("common.next")}
+                        </Button>
+                      )}
+                      {step === 3 && (
+                        <Button
+                          type="button"
+                          onClick={nextStep}
+                          disabled={isCreatingBooking || guestBookingMutation.isPending}
+                          data-testid="button-next"
+                        >
+                          {isCreatingBooking || guestBookingMutation.isPending ? (
+                            <>
+                              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                              Criando conta...
+                            </>
+                          ) : (
+                            t("common.next")
+                          )}
+                        </Button>
+                      )}
+                      {step === GUEST_REVIEW_STEP && (
+                        <Button type="button" onClick={() => setStep(GUEST_PAYMENT_STEP)} data-testid="button-next">
+                          Pagar agora
+                        </Button>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      {step < lastStep ? (
+                        <Button type="button" onClick={nextStep} data-testid="button-next">
+                          {t("common.next")}
+                        </Button>
+                      ) : (
+                        <Button
+                          type="submit"
+                          size="lg"
+                          disabled={createMove.isPending}
+                          className="px-8"
+                          data-testid="button-confirm"
+                        >
+                          {createMove.isPending ? t("booking.booking") : t("booking.confirmBooking")}
+                        </Button>
+                      )}
+                    </>
                   )}
                 </div>
 
