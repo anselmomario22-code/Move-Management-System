@@ -310,7 +310,7 @@ export default function DriverDocuments() {
       credentials: "include",
     });
 
-    if (!response.ok) throw new Error("Upload failed");
+    if (!response.ok) throw new Error(t("driverDocs.uploadFailed"));
     const { url } = await response.json();
     return url;
   };

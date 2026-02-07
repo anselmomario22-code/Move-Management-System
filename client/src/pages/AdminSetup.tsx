@@ -39,7 +39,7 @@ export default function AdminSetup() {
       const data = await response.json();
 
       if (!response.ok) {
-        throw new Error(data.message || "Bootstrap failed");
+        throw new Error(data.message || t("common.tryAgain"));
       }
 
       toast({
