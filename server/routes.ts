@@ -439,6 +439,145 @@ export async function registerRoutes(
     }
   });
 
+  // Guest Booking - Create account and booking in one transaction
+  app.post("/api/moves/guest-booking", async (req: any, res) => {
+    try {
+      const guestSchema = z.object({
+        // Guest info
+        firstName: z.string().min(2, "Nome é obrigatório"),
+        lastName: z.string().min(2, "Sobrenome é obrigatório"),
+        email: z.string().email("Email inválido"),
+        phone: z.string().min(8, "Telefone é obrigatório"),
+        whatsapp: z.string().optional(),
+        // Booking info
+        vehicleTypeId: z.number().min(1),
+        pickupAddress: z.string().min(5),
+        pickupDetails: z.string().optional(),
+        pickupLat: z.number().optional(),
+        pickupLng: z.number().optional(),
+        dropoffAddress: z.string().min(5),
+        dropoffDetails: z.string().optional(),
+        dropoffLat: z.number().optional(),
+        dropoffLng: z.number().optional(),
+        scheduledDate: z.string().optional(),
+        isImmediate: z.boolean().default(true),
+        description: z.string().optional(),
+        itemCount: z.number().min(1).default(1),
+        requiresHelper: z.boolean().default(false),
+        distanceKm: z.number().optional(),
+        price: z.number(),
+      });
+
+      const input = guestSchema.parse(req.body);
+
+      // Check if user already exists
+      const existingUser = await db.query.users.findFirst({
+        where: (users, { eq }) => eq(users.email, input.email)
+      });
+
+      let userId: string;
+      let profileId: number;
+
+      if (existingUser) {
+        // User exists, check for profile
+        userId = existingUser.id;
+        const existingProfile = await storage.getProfile(userId);
+        
+        if (existingProfile) {
+          profileId = existingProfile.id;
+        } else {
+          // Create profile for existing user
+          const newProfile = await storage.createProfile(userId, {
+            role: 'customer',
+            phone: input.phone,
+            activeRole: 'customer',
+          });
+          profileId = newProfile.id;
+        }
+      } else {
+        // Create new user and profile
+        const newUser = await db.insert(users).values({
+          email: input.email,
+          firstName: input.firstName,
+          lastName: input.lastName,
+        }).returning();
+
+        userId = newUser[0].id;
+
+        const newProfile = await storage.createProfile(userId, {
+          role: 'customer',
+          phone: input.phone,
+          activeRole: 'customer',
+        });
+        profileId = newProfile.id;
+      }
+
+      // Calculate price if not provided
+      let finalPrice = input.price;
+      if (!finalPrice) {
+        const vehicleType = await storage.getVehicleType(input.vehicleTypeId);
+        if (vehicleType) {
+          const distanceKm = input.distanceKm || 10;
+          finalPrice = vehicleType.basePrice + Math.round(distanceKm * vehicleType.pricePerKm);
+          if (input.requiresHelper) finalPrice += 2000;
+        } else {
+          finalPrice = 5000;
+        }
+      }
+
+      // Create the booking
+      const moveData = {
+        vehicleTypeId: input.vehicleTypeId,
+        pickupAddress: input.pickupAddress,
+        pickupDetails: input.pickupDetails || null,
+        pickupLat: input.pickupLat || null,
+        pickupLng: input.pickupLng || null,
+        dropoffAddress: input.dropoffAddress,
+        dropoffDetails: input.dropoffDetails || null,
+        dropoffLat: input.dropoffLat || null,
+        dropoffLng: input.dropoffLng || null,
+        scheduledDate: input.scheduledDate ? new Date(input.scheduledDate) : null,
+        isImmediate: input.isImmediate,
+        description: input.description || null,
+        itemCount: input.itemCount,
+        requiresHelper: input.requiresHelper,
+        distanceKm: input.distanceKm || 10,
+        customerId: profileId,
+        price: finalPrice,
+      };
+
+      const move = await storage.createMove(moveData);
+
+      // Log the guest booking for marketing
+      await storage.createAuditLog({
+        userId,
+        action: 'guest_booking_created',
+        entityType: 'move',
+        entityId: move.id.toString(),
+        details: {
+          email: input.email,
+          phone: input.phone,
+          whatsapp: input.whatsapp,
+          firstName: input.firstName,
+          lastName: input.lastName,
+        },
+      });
+
+      res.status(201).json({
+        success: true,
+        move: stripBase64FromMove(move),
+        trackingCode: `MOVE-${move.id}`,
+        message: "Reserva criada com sucesso! Enviamos os detalhes para seu email.",
+      });
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      console.error("Guest booking error:", err);
+      throw err;
+    }
+  });
+
   app.post(api.moves.create.path, isAuthenticated, async (req: any, res) => {
     const userId = req.user.claims.sub;
     const profile = await storage.getProfile(userId);

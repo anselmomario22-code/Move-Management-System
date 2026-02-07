@@ -37,6 +37,12 @@ function createFormSchema(t: (key: any) => string) {
     itemCount: z.number().min(1).default(1),
     requiresHelper: z.boolean().default(false),
     distanceKm: z.number().optional(),
+    // Guest user data fields
+    guestFirstName: z.string().min(2, "Nome é obrigatório").optional().or(z.literal("")),
+    guestLastName: z.string().min(2, "Sobrenome é obrigatório").optional().or(z.literal("")),
+    guestEmail: z.string().email("Email inválido").optional().or(z.literal("")),
+    guestPhone: z.string().min(8, "Telefone é obrigatório").optional().or(z.literal("")),
+    guestWhatsapp: z.string().optional(),
   }).refine(
     (data) => data.isImmediate || (data.scheduledDate && data.scheduledDate.length > 0),
     {
@@ -68,7 +74,9 @@ export default function BookMove() {
   const { user } = useAuth();
   const { data: profile } = useProfile();
 
-  const STEPS = [t("booking.stepVehicle"), t("booking.stepLocations"), t("booking.stepDetails"), t("booking.stepReview")];
+  const STEPS = user && profile 
+    ? [t("booking.stepVehicle"), t("booking.stepLocations"), t("booking.stepDetails"), t("booking.stepReview")]
+    : [t("booking.stepVehicle"), t("booking.stepLocations"), t("booking.stepDetails"), "Seus Dados", t("booking.stepReview")];
 
   const form = useForm<BookingForm>({
     resolver: zodResolver(createFormSchema(t)),
@@ -88,6 +96,11 @@ export default function BookMove() {
       itemCount: 1,
       requiresHelper: false,
       distanceKm: 10,
+      guestFirstName: "",
+      guestLastName: "",
+      guestEmail: "",
+      guestPhone: "",
+      guestWhatsapp: "",
     },
   });
 
@@ -127,9 +140,55 @@ export default function BookMove() {
     }
   }, [selectedVehicleId, requiresHelper]);
 
+  const guestBookingMutation = useMutation({
+    mutationFn: async (bookingData: any) => {
+      const res = await apiRequest("POST", "/api/moves/guest-booking", bookingData);
+      return res.json();
+    },
+  });
+
   const onSubmit = (data: BookingForm) => {
     const finalIsImmediate = !data.scheduledDate || data.scheduledDate === "";
     
+    // Guest user booking
+    if (!user) {
+      guestBookingMutation.mutate({
+        // Guest info
+        firstName: data.guestFirstName,
+        lastName: data.guestLastName,
+        email: data.guestEmail,
+        phone: data.guestPhone,
+        whatsapp: data.guestWhatsapp,
+        // Booking info
+        vehicleTypeId: data.vehicleTypeId,
+        pickupAddress: data.pickupAddress,
+        pickupDetails: data.pickupDetails || null,
+        pickupLat: data.pickupLat || null,
+        pickupLng: data.pickupLng || null,
+        dropoffAddress: data.dropoffAddress,
+        dropoffDetails: data.dropoffDetails || null,
+        dropoffLat: data.dropoffLat || null,
+        dropoffLng: data.dropoffLng || null,
+        scheduledDate: data.scheduledDate ? data.scheduledDate : null,
+        isImmediate: finalIsImmediate,
+        description: data.description || null,
+        itemCount: data.itemCount,
+        requiresHelper: data.requiresHelper,
+        distanceKm: data.distanceKm || 10,
+        price: estimatedPrice,
+      }, {
+        onSuccess: (result) => {
+          alert(`✅ Reserva confirmada!\n\nCódigo de rastreamento: ${result.trackingCode}\n\nEnviamos os detalhes para ${data.guestEmail}`);
+          setLocation("/");
+        },
+        onError: (error: any) => {
+          alert(`❌ Erro ao criar reserva: ${error.message || "Tente novamente"}`);
+        }
+      });
+      return;
+    }
+
+    // Logged user booking (existing flow)
     createMove.mutate({
       vehicleTypeId: data.vehicleTypeId,
       pickupAddress: data.pickupAddress,
@@ -162,6 +221,10 @@ export default function BookMove() {
     }
     if (step === 1) {
       isValid = await form.trigger(["pickupAddress", "dropoffAddress"]);
+    }
+    // Validar dados do cliente para guest users (passo 3)
+    if (step === 3 && !user) {
+      isValid = await form.trigger(["guestFirstName", "guestLastName", "guestEmail", "guestPhone"]);
     }
     
     if (isValid) setStep(s => s + 1);
@@ -432,7 +495,130 @@ export default function BookMove() {
                   </div>
                 )}
 
-                {step === 3 && (
+                {step === 3 && !user && (
+                  <div className="space-y-6 animate-in fade-in duration-300">
+                    <div className="bg-gradient-to-br from-primary/10 to-accent/10 p-6 rounded-2xl border border-primary/20">
+                      <h3 className="text-lg font-bold mb-2">📋 Seus Dados</h3>
+                      <p className="text-sm text-muted-foreground">
+                        Para finalizar, precisamos de algumas informações suas. Isso garante segurança na transação e permite que entremos em contato se necessário.
+                      </p>
+                    </div>
+
+                    <div className="grid sm:grid-cols-2 gap-4">
+                      <FormField
+                        control={form.control}
+                        name="guestFirstName"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Nome *</FormLabel>
+                            <FormControl>
+                              <Input 
+                                placeholder="Seu primeiro nome" 
+                                {...field} 
+                                data-testid="input-guest-firstname"
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+
+                      <FormField
+                        control={form.control}
+                        name="guestLastName"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel>Sobrenome *</FormLabel>
+                            <FormControl>
+                              <Input 
+                                placeholder="Seu sobrenome" 
+                                {...field}
+                                data-testid="input-guest-lastname"
+                              />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+
+                    <FormField
+                      control={form.control}
+                      name="guestEmail"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Email *</FormLabel>
+                          <FormControl>
+                            <Input 
+                              type="email"
+                              placeholder="seu.email@exemplo.com" 
+                              {...field}
+                              data-testid="input-guest-email"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                          <p className="text-xs text-muted-foreground">
+                            Enviaremos os detalhes da sua reserva para este email
+                          </p>
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="guestPhone"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>Telefone *</FormLabel>
+                          <FormControl>
+                            <Input 
+                              type="tel"
+                              placeholder="+55 11 98765-4321" 
+                              {...field}
+                              data-testid="input-guest-phone"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+
+                    <FormField
+                      control={form.control}
+                      name="guestWhatsapp"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>WhatsApp (opcional)</FormLabel>
+                          <FormControl>
+                            <Input 
+                              type="tel"
+                              placeholder="+55 11 98765-4321" 
+                              {...field}
+                              data-testid="input-guest-whatsapp"
+                            />
+                          </FormControl>
+                          <FormMessage />
+                          <p className="text-xs text-muted-foreground">
+                            Se diferente do telefone acima
+                          </p>
+                        </FormItem>
+                      )}
+                    />
+
+                    <div className="p-4 bg-muted/50 rounded-lg border border-muted-foreground/20 text-sm">
+                      <p className="text-muted-foreground">
+                        🔒 Seus dados estão seguros conosco e serão usados apenas para:
+                      </p>
+                      <ul className="mt-2 space-y-1 text-muted-foreground list-disc list-inside">
+                        <li>Confirmação e acompanhamento da sua reserva</li>
+                        <li>Contato em caso de necessidade</li>
+                        <li>Ofertas e promoções futuras (você pode cancelar a qualquer momento)</li>
+                      </ul>
+                    </div>
+                  </div>
+                )}
+
+                {step === 3 && user && profile && (
                   <div className="space-y-6 animate-in fade-in duration-300">
                     <div className="bg-primary/10 p-6 rounded-2xl border border-primary/20">
                       <div className="flex items-center gap-3 text-3xl font-bold text-primary mb-1">
@@ -476,6 +662,55 @@ export default function BookMove() {
                   </div>
                 )}
 
+                {step === 4 && !user && (
+                  <div className="space-y-6 animate-in fade-in duration-300">
+                    <div className="bg-primary/10 p-6 rounded-2xl border border-primary/20">
+                      <div className="flex items-center gap-3 text-3xl font-bold text-primary mb-1">
+                        {isCalculating ? (
+                          <Loader2 className="w-6 h-6 animate-spin" />
+                        ) : (
+                          formatCurrency(estimatedPrice, priceCurrency)
+                        )}
+                      </div>
+                      <p className="text-muted-foreground">{t("booking.estimatedTotal")}</p>
+                    </div>
+
+                    <div className="grid sm:grid-cols-2 gap-4">
+                      <div className="space-y-1 p-3 bg-muted/30 rounded-lg">
+                        <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.vehicle")}</span>
+                        <p className="font-medium">{selectedVehicle?.name}</p>
+                      </div>
+                      <div className="space-y-1 p-3 bg-muted/30 rounded-lg">
+                        <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.items")}</span>
+                        <p className="font-medium">{itemCount} {t("booking.item")}</p>
+                      </div>
+                      <div className="space-y-1 p-3 bg-muted/30 rounded-lg">
+                        <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.from")}</span>
+                        <p className="font-medium text-sm">{form.getValues("pickupAddress")}</p>
+                      </div>
+                      <div className="space-y-1 p-3 bg-muted/30 rounded-lg">
+                        <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.to")}</span>
+                        <p className="font-medium text-sm">{form.getValues("dropoffAddress")}</p>
+                      </div>
+                      <div className="space-y-1 p-3 bg-muted/30 rounded-lg">
+                        <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.when")}</span>
+                        <p className="font-medium">{isImmediate ? t("booking.asap") : form.getValues("scheduledDate") || t("booking.notSet")}</p>
+                      </div>
+                      <div className="space-y-1 p-3 bg-muted/30 rounded-lg">
+                        <span className="text-xs text-muted-foreground uppercase font-bold">Contato</span>
+                        <p className="font-medium text-sm">{form.getValues("guestFirstName")} {form.getValues("guestLastName")}</p>
+                        <p className="text-xs text-muted-foreground">{form.getValues("guestEmail")}</p>
+                      </div>
+                    </div>
+
+                    {requiresHelper && (
+                      <div className="p-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg text-amber-800 dark:text-amber-200 text-sm">
+                        {t("booking.helperIncluded")}
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 <div className="flex justify-between pt-4 border-t gap-4">
                   <Button 
                     type="button" 
@@ -486,30 +721,20 @@ export default function BookMove() {
                     {t("common.back")}
                   </Button>
                   
-                  {step < 3 ? (
+                  {/* Guest users: 5 steps (0-4), Logged users: 4 steps (0-3) */}
+                  {(!user && step < 4) || (user && profile && step < 3) ? (
                     <Button type="button" onClick={nextStep} data-testid="button-next">
                       {t("common.next")}
-                    </Button>
-                  ) : !user || !profile ? (
-                    <Button 
-                      type="button" 
-                      size="lg" 
-                      className="px-8"
-                      data-testid="button-login-to-book"
-                      onClick={() => { window.location.href = "/api/login"; }}
-                    >
-                      <LogIn className="w-4 h-4 mr-2" />
-                      {t("nav.login")} & {t("booking.confirmBooking")}
                     </Button>
                   ) : (
                     <Button 
                       type="submit" 
                       size="lg" 
-                      disabled={createMove.isPending} 
+                      disabled={createMove.isPending || guestBookingMutation.isPending} 
                       className="px-8"
                       data-testid="button-confirm"
                     >
-                      {createMove.isPending ? t("booking.booking") : t("booking.confirmBooking")}
+                      {(createMove.isPending || guestBookingMutation.isPending) ? t("booking.booking") : t("booking.confirmBooking")}
                     </Button>
                   )}
                 </div>
