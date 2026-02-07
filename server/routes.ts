@@ -8,7 +8,7 @@ import { calculatePrice } from "./pricing";
 import { api } from "@shared/routes";
 import { z } from "zod";
 import { db } from "./db";
-import { vehicleTypes, payments as paymentsTable } from "@shared/schema";
+import { vehicleTypes, payments as paymentsTable, users } from "@shared/schema";
 import { eq } from "drizzle-orm";
 import multer from "multer";
 import path from "path";
