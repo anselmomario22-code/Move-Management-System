@@ -1,17 +1,19 @@
 import nodemailer from "nodemailer";
 
+const smtpPort = parseInt(process.env.SMTP_PORT || "587");
+
 const transporter = nodemailer.createTransport({
   host: process.env.SMTP_HOST || "smtp.gmail.com",
-  port: parseInt(process.env.SMTP_PORT || "587"),
-  secure: false,
+  port: smtpPort,
+  secure: smtpPort === 465,
   auth: {
     user: process.env.SMTP_USER,
     pass: process.env.SMTP_PASS,
   },
 });
 
-const FROM_EMAIL = process.env.SMTP_FROM || process.env.SMTP_USER || "noreply@maav.com.br";
-const APP_NAME = "MAAV Logistics";
+const FROM_EMAIL = process.env.SMTP_USER || "noreply@maavlog.com.br";
+const APP_NAME = process.env.SMTP_FROM || "MAAV Logistics";
 
 export async function sendVerificationEmail(
   to: string,
