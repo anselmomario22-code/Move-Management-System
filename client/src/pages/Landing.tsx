@@ -23,6 +23,7 @@ import {
   CheckCircle2,
   Send,
   Shield,
+  User,
 } from "lucide-react";
 import { useLocation, Link } from "wouter";
 import maavLogo from "@assets/05-maav-logo-site-01_1770369362820.png";
@@ -61,11 +62,7 @@ export default function Landing() {
   };
 
   const handleBecomeDriver = () => {
-    if (user && profile) {
-      setLocation("/become-driver");
-    } else {
-      setLocation("/register");
-    }
+    setLocation("/register-driver");
   };
 
   if (isLoading || profileLoading) {
@@ -169,9 +166,19 @@ export default function Landing() {
                   variant="ghost"
                   className="font-medium"
                   onClick={() => setLocation("/login")}
-                  data-testid="button-login"
+                  data-testid="button-login-client"
                 >
-                  {t("nav.login")}
+                  <User className="mr-2 w-4 h-4" />
+                  {t("nav.loginClient")}
+                </Button>
+                <Button
+                  variant="outline"
+                  className="font-medium"
+                  onClick={() => setLocation("/login-driver")}
+                  data-testid="button-login-driver"
+                >
+                  <Truck className="mr-2 w-4 h-4" />
+                  {t("nav.loginDriver")}
                 </Button>
                 <Button
                   className="shadow-lg shadow-primary/25"

@@ -1,0 +1,673 @@
+import { useState, useEffect, useMemo, useRef } from "react";
+import { useLocation, Link } from "wouter";
+import { useQueryClient } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/use-auth";
+import { useVehicleTypes } from "@/hooks/use-vehicle-types";
+import { useTranslation, tVehicleName } from "@/lib/i18n";
+import { getUserCountryCode } from "@/lib/currency";
+import { getRegionalConfig, applyPhoneMask } from "@/lib/regional";
+import { Loader2, Eye, EyeOff, ArrowLeft, Truck, CheckCircle2, Mail, Phone, User, Lock, FileText, Camera, Upload, Car } from "lucide-react";
+import maavLogo from "@assets/05-maav-logo-site-01_1770369362820.png";
+
+async function uploadFilePublic(file: File): Promise<string> {
+  const formData = new FormData();
+  formData.append("file", file);
+  const res = await fetch("/api/upload-public", {
+    method: "POST",
+    body: formData,
+  });
+  if (!res.ok) throw new Error("Upload failed");
+  const data = await res.json();
+  return data.url;
+}
+
+export default function DriverRegister() {
+  const [, setLocation] = useLocation();
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const { t } = useTranslation();
+  const { user } = useAuth();
+  const { data: vehicleTypes } = useVehicleTypes();
+
+  const countryCode = getUserCountryCode();
+  const regional = useMemo(() => getRegionalConfig(countryCode), [countryCode]);
+
+  useEffect(() => {
+    if (user) {
+      setLocation("/driver");
+    }
+  }, [user, setLocation]);
+
+  const [step, setStep] = useState<"register" | "verify">("register");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [vehicleTypeId, setVehicleTypeId] = useState("");
+  const [driverLicenseUrl, setDriverLicenseUrl] = useState("");
+  const [profilePhotoUrl, setProfilePhotoUrl] = useState("");
+  const [vehicleRegistrationUrl, setVehicleRegistrationUrl] = useState("");
+  const [isLoading, setIsLoading] = useState(false);
+  const [verificationCode, setVerificationCode] = useState("");
+  const [isVerifying, setIsVerifying] = useState(false);
+  const [isResending, setIsResending] = useState(false);
+  const [uploading, setUploading] = useState<Record<string, boolean>>({});
+  const [uploadedNames, setUploadedNames] = useState<Record<string, string>>({});
+
+  const licenseInputRef = useRef<HTMLInputElement>(null);
+  const photoInputRef = useRef<HTMLInputElement>(null);
+  const vehicleDocInputRef = useRef<HTMLInputElement>(null);
+
+  const handleFileUpload = async (
+    field: "driverLicenseUrl" | "profilePhotoUrl" | "vehicleRegistrationUrl",
+    file: File,
+  ) => {
+    setUploading((prev) => ({ ...prev, [field]: true }));
+    try {
+      const url = await uploadFilePublic(file);
+      if (field === "driverLicenseUrl") setDriverLicenseUrl(url);
+      else if (field === "profilePhotoUrl") setProfilePhotoUrl(url);
+      else setVehicleRegistrationUrl(url);
+      setUploadedNames((prev) => ({ ...prev, [field]: file.name }));
+      toast({ title: t("driverRegister.uploadPhoto") });
+    } catch {
+      toast({
+        title: t("common.error"),
+        description: t("common.tryAgain"),
+        variant: "destructive",
+      });
+    } finally {
+      setUploading((prev) => ({ ...prev, [field]: false }));
+    }
+  };
+
+  const handleRegister = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!firstName || !lastName || !email || !phone || !password || !vehicleTypeId || !driverLicenseUrl || !profilePhotoUrl || !vehicleRegistrationUrl) {
+      toast({
+        title: t("register.requiredFields"),
+        description: t("register.fillAllFields"),
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      toast({
+        title: t("register.error"),
+        description: t("register.passwordMismatch"),
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (password.length < 6) {
+      toast({
+        title: t("register.error"),
+        description: t("register.passwordTooShort"),
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      const res = await fetch("/api/auth/register-driver", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          firstName,
+          lastName,
+          email,
+          password,
+          phone,
+          vehicleTypeId: parseInt(vehicleTypeId),
+          driverLicenseUrl,
+          vehicleRegistrationUrl,
+          profilePhotoUrl,
+        }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        toast({
+          title: t("register.error"),
+          description: data.message || t("register.genericError"),
+          variant: "destructive",
+        });
+        return;
+      }
+
+      toast({
+        title: t("driverRegister.accountCreated"),
+        description: t("driverRegister.checkEmail"),
+      });
+
+      setStep("verify");
+    } catch (err) {
+      toast({
+        title: t("common.error"),
+        description: t("register.connectionError"),
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleVerify = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!verificationCode || verificationCode.length !== 6) {
+      toast({
+        title: t("register.error"),
+        description: t("register.enterCode"),
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsVerifying(true);
+    try {
+      const res = await fetch("/api/auth/verify-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ email, code: verificationCode }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        toast({
+          title: t("register.error"),
+          description: data.message || t("register.invalidCode"),
+          variant: "destructive",
+        });
+        return;
+      }
+
+      await queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+      await queryClient.invalidateQueries({ queryKey: ["/api/profiles/me"] });
+
+      toast({
+        title: t("register.verified"),
+        description: t("register.verifiedDesc"),
+      });
+
+      setLocation("/driver");
+    } catch (err) {
+      toast({
+        title: t("common.error"),
+        description: t("register.connectionError"),
+        variant: "destructive",
+      });
+    } finally {
+      setIsVerifying(false);
+    }
+  };
+
+  const handleResendCode = async () => {
+    setIsResending(true);
+    try {
+      const res = await fetch("/api/auth/resend-code", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+
+      if (res.ok) {
+        toast({
+          title: t("register.codeSent"),
+          description: t("register.newCodeSent"),
+        });
+      } else {
+        toast({
+          title: t("register.error"),
+          description: t("register.resendFailed"),
+          variant: "destructive",
+        });
+      }
+    } catch {
+      toast({
+        title: t("common.error"),
+        description: t("register.connectionError"),
+        variant: "destructive",
+      });
+    } finally {
+      setIsResending(false);
+    }
+  };
+
+  if (step === "verify") {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-primary/5 via-background to-accent/30 flex items-center justify-center p-4">
+        <div className="w-full max-w-md space-y-6">
+          <div className="flex flex-col items-center gap-4">
+            <Link href="/">
+              <img
+                src={maavLogo}
+                alt="MAAV Logistics"
+                className="h-12 w-auto object-contain cursor-pointer hover:opacity-80 transition-opacity"
+                data-testid="img-driver-register-logo"
+              />
+            </Link>
+            <div className="text-center">
+              <div className="flex items-center justify-center gap-2 mb-2">
+                <Mail className="w-6 h-6 text-primary" />
+              </div>
+              <h1 className="text-2xl font-bold text-foreground" data-testid="text-driver-verify-title">
+                {t("register.verifyTitle")}
+              </h1>
+              <p className="text-sm text-muted-foreground mt-1">
+                {t("register.verifySubtitle")}
+              </p>
+              <p className="text-sm font-medium text-primary mt-2" data-testid="text-driver-verify-email">
+                {email}
+              </p>
+            </div>
+          </div>
+
+          <Card className="p-6">
+            <form onSubmit={handleVerify} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="code">{t("register.verificationCode")}</Label>
+                <Input
+                  id="code"
+                  type="text"
+                  inputMode="numeric"
+                  placeholder="000000"
+                  value={verificationCode}
+                  onChange={(e) => setVerificationCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                  data-testid="input-driver-verification-code"
+                  className="text-center text-2xl tracking-[0.5em] font-mono"
+                  maxLength={6}
+                  autoFocus
+                />
+              </div>
+
+              <Button
+                type="submit"
+                className="w-full"
+                disabled={isVerifying || verificationCode.length !== 6}
+                data-testid="button-driver-verify-submit"
+              >
+                {isVerifying ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    {t("register.verifying")}
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle2 className="w-4 h-4 mr-2" />
+                    {t("register.verifyButton")}
+                  </>
+                )}
+              </Button>
+            </form>
+
+            <div className="mt-4 pt-4 border-t border-border text-center">
+              <p className="text-sm text-muted-foreground mb-2">
+                {t("register.noCodeReceived")}
+              </p>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleResendCode}
+                disabled={isResending}
+                data-testid="button-driver-resend-code"
+              >
+                {isResending ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    {t("register.resending")}
+                  </>
+                ) : (
+                  t("register.resendCode")
+                )}
+              </Button>
+            </div>
+          </Card>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-primary/5 via-background to-accent/30 flex items-center justify-center p-4">
+      <div className="w-full max-w-md space-y-6">
+        <div className="flex flex-col items-center gap-4">
+          <Link href="/">
+            <img
+              src={maavLogo}
+              alt="MAAV Logistics"
+              className="h-12 w-auto object-contain cursor-pointer hover:opacity-80 transition-opacity"
+              data-testid="img-driver-register-logo"
+            />
+          </Link>
+          <div className="text-center">
+            <div className="flex items-center justify-center gap-2 mb-2">
+              <Truck className="w-6 h-6 text-primary" />
+            </div>
+            <h1 className="text-2xl font-bold text-foreground" data-testid="text-driver-register-title">
+              {t("driverRegister.title")}
+            </h1>
+            <p className="text-sm text-muted-foreground mt-1">
+              {t("driverRegister.subtitle")}
+            </p>
+          </div>
+        </div>
+
+        <Card className="p-6">
+          <form onSubmit={handleRegister} className="space-y-4">
+            <div className="space-y-1">
+              <p className="text-sm font-medium text-muted-foreground flex items-center gap-1.5">
+                <User className="w-3.5 h-3.5" />
+                {t("driverRegister.personalInfo")}
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-2">
+                <Label htmlFor="firstName">{t("register.firstName")}</Label>
+                <div className="relative">
+                  <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Input
+                    id="firstName"
+                    type="text"
+                    placeholder={t("register.firstNamePlaceholder")}
+                    value={firstName}
+                    onChange={(e) => setFirstName(e.target.value)}
+                    data-testid="input-driver-firstname"
+                    className="pl-9"
+                    autoFocus
+                  />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="lastName">{t("register.lastName")}</Label>
+                <Input
+                  id="lastName"
+                  type="text"
+                  placeholder={t("register.lastNamePlaceholder")}
+                  value={lastName}
+                  onChange={(e) => setLastName(e.target.value)}
+                  data-testid="input-driver-lastname"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="email">{t("register.email")}</Label>
+              <div className="relative">
+                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input
+                  id="email"
+                  type="email"
+                  placeholder={t("register.emailPlaceholder")}
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  data-testid="input-driver-email"
+                  autoComplete="email"
+                  className="pl-9"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="phone">
+                {t("register.phone")}
+                <span className="ml-1 text-xs text-muted-foreground font-normal">({regional.phoneCode})</span>
+              </Label>
+              <div className="relative">
+                <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input
+                  id="phone"
+                  type="tel"
+                  placeholder={regional.phonePlaceholder}
+                  value={phone}
+                  onChange={(e) => setPhone(applyPhoneMask(e.target.value, regional))}
+                  data-testid="input-driver-phone"
+                  className="pl-9"
+                  maxLength={regional.phoneMaxLength}
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="password">{t("register.password")}</Label>
+              <div className="relative">
+                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input
+                  id="password"
+                  type={showPassword ? "text" : "password"}
+                  placeholder={t("register.passwordPlaceholder")}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  data-testid="input-driver-password"
+                  autoComplete="new-password"
+                  className="pl-9 pr-10"
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="absolute right-0 top-0 h-full"
+                  onClick={() => setShowPassword(!showPassword)}
+                  data-testid="button-toggle-driver-password"
+                  tabIndex={-1}
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </Button>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="confirmPassword">{t("register.confirmPassword")}</Label>
+              <div className="relative">
+                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input
+                  id="confirmPassword"
+                  type={showPassword ? "text" : "password"}
+                  placeholder={t("register.confirmPasswordPlaceholder")}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  data-testid="input-driver-confirm-password"
+                  autoComplete="new-password"
+                  className="pl-9"
+                />
+              </div>
+            </div>
+
+            <div className="pt-2 space-y-1">
+              <p className="text-sm font-medium text-muted-foreground flex items-center gap-1.5">
+                <Car className="w-3.5 h-3.5" />
+                {t("driverRegister.vehicleType")}
+              </p>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="vehicleType">{t("driverRegister.vehicleType")}</Label>
+              <Select value={vehicleTypeId} onValueChange={setVehicleTypeId}>
+                <SelectTrigger data-testid="select-driver-vehicle-type">
+                  <SelectValue placeholder={t("driverRegister.selectVehicle")} />
+                </SelectTrigger>
+                <SelectContent>
+                  {vehicleTypes?.map((vt: any) => (
+                    <SelectItem key={vt.id} value={String(vt.id)}>
+                      {tVehicleName(vt.type)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            <div className="pt-2 space-y-1">
+              <p className="text-sm font-medium text-muted-foreground flex items-center gap-1.5">
+                <FileText className="w-3.5 h-3.5" />
+                {t("driverRegister.documents")}
+              </p>
+            </div>
+
+            <input
+              ref={licenseInputRef}
+              type="file"
+              accept="image/*,.pdf"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) handleFileUpload("driverLicenseUrl", file);
+              }}
+            />
+            <input
+              ref={photoInputRef}
+              type="file"
+              accept="image/*,.pdf"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) handleFileUpload("profilePhotoUrl", file);
+              }}
+            />
+            <input
+              ref={vehicleDocInputRef}
+              type="file"
+              accept="image/*,.pdf"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) handleFileUpload("vehicleRegistrationUrl", file);
+              }}
+            />
+
+            <div className="space-y-3">
+              <div className="space-y-2">
+                <Label>{t("driverRegister.driverLicense")}</Label>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full justify-start gap-2"
+                  onClick={() => licenseInputRef.current?.click()}
+                  disabled={uploading.driverLicenseUrl}
+                  data-testid="button-upload-license"
+                >
+                  {uploading.driverLicenseUrl ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : driverLicenseUrl ? (
+                    <CheckCircle2 className="w-4 h-4 text-green-500" />
+                  ) : (
+                    <Upload className="w-4 h-4" />
+                  )}
+                  {driverLicenseUrl
+                    ? uploadedNames.driverLicenseUrl || t("driverRegister.driverLicense")
+                    : t("driverRegister.uploadDoc")}
+                </Button>
+              </div>
+
+              <div className="space-y-2">
+                <Label>{t("driverRegister.personalPhoto")}</Label>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full justify-start gap-2"
+                  onClick={() => photoInputRef.current?.click()}
+                  disabled={uploading.profilePhotoUrl}
+                  data-testid="button-upload-photo"
+                >
+                  {uploading.profilePhotoUrl ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : profilePhotoUrl ? (
+                    <CheckCircle2 className="w-4 h-4 text-green-500" />
+                  ) : (
+                    <Camera className="w-4 h-4" />
+                  )}
+                  {profilePhotoUrl
+                    ? uploadedNames.profilePhotoUrl || t("driverRegister.personalPhoto")
+                    : t("driverRegister.uploadPhoto")}
+                </Button>
+              </div>
+
+              <div className="space-y-2">
+                <Label>{t("driverRegister.vehicleDoc")}</Label>
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full justify-start gap-2"
+                  onClick={() => vehicleDocInputRef.current?.click()}
+                  disabled={uploading.vehicleRegistrationUrl}
+                  data-testid="button-upload-vehicle-doc"
+                >
+                  {uploading.vehicleRegistrationUrl ? (
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                  ) : vehicleRegistrationUrl ? (
+                    <CheckCircle2 className="w-4 h-4 text-green-500" />
+                  ) : (
+                    <Upload className="w-4 h-4" />
+                  )}
+                  {vehicleRegistrationUrl
+                    ? uploadedNames.vehicleRegistrationUrl || t("driverRegister.vehicleDoc")
+                    : t("driverRegister.uploadDoc")}
+                </Button>
+              </div>
+            </div>
+
+            <Button
+              type="submit"
+              className="w-full"
+              size="lg"
+              disabled={isLoading}
+              data-testid="button-driver-register-submit"
+            >
+              {isLoading ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  {t("driverRegister.creating")}
+                </>
+              ) : (
+                <>
+                  <Truck className="w-4 h-4 mr-2" />
+                  {t("driverRegister.createAccount")}
+                </>
+              )}
+            </Button>
+          </form>
+
+          <div className="mt-6 pt-4 border-t border-border text-center">
+            <p className="text-sm text-muted-foreground">
+              {t("driverRegister.alreadyRegistered")}
+            </p>
+            <Link href="/login-driver">
+              <Button
+                variant="outline"
+                className="w-full mt-3"
+                data-testid="link-go-to-driver-login"
+              >
+                {t("driverRegister.loginHere")}
+              </Button>
+            </Link>
+          </div>
+        </Card>
+
+        <div className="text-center">
+          <Link href="/">
+            <Button variant="ghost" size="sm" data-testid="button-driver-back-home" className="gap-1.5">
+              <ArrowLeft className="w-4 h-4" />
+              {t("register.backHome")}
+            </Button>
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}

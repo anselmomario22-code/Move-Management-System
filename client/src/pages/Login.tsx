@@ -47,12 +47,21 @@ export default function Login() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ email, password }),
+        body: JSON.stringify({ email, password, loginType: "customer" }),
       });
 
       const data = await res.json();
 
       if (!res.ok) {
+        if (data.mismatch && data.redirectTo === "driver") {
+          toast({
+            title: t("login.accountTypeMismatch"),
+            description: t("login.accountIsDriver"),
+            variant: "destructive",
+          });
+          setTimeout(() => setLocation("/login-driver"), 2000);
+          return;
+        }
         toast({
           title: t("login.error"),
           description: data.message || t("login.invalidCredentials"),

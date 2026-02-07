@@ -28,10 +28,10 @@ const upload = multer({
   storage: uploadStorage, 
   limits: { fileSize: 5 * 1024 * 1024 },
   fileFilter: (_req, file, cb) => {
-    if (file.mimetype.startsWith('image/')) {
+    if (file.mimetype.startsWith('image/') || file.mimetype === 'application/pdf') {
       cb(null, true);
     } else {
-      cb(new Error('Only image files are allowed'));
+      cb(new Error('Only image and PDF files are allowed'));
     }
   }
 });
@@ -138,6 +138,14 @@ export async function registerRoutes(
   await seedCountriesAndPricing();
 
   app.post('/api/upload', isAuthenticated, upload.single('file'), (req: any, res) => {
+    if (!req.file) {
+      return res.status(400).json({ message: "No file uploaded" });
+    }
+    const url = `/uploads/${req.file.filename}`;
+    res.json({ url });
+  });
+
+  app.post('/api/upload-public', upload.single('file'), (req: any, res) => {
     if (!req.file) {
       return res.status(400).json({ message: "No file uploaded" });
     }
@@ -633,9 +641,10 @@ export async function registerRoutes(
   // Password Login
   app.post("/api/auth/login-password", async (req: any, res) => {
     try {
-      const { email, password } = z.object({
+      const { email, password, loginType } = z.object({
         email: z.string().email(),
         password: z.string().min(1),
+        loginType: z.enum(["customer", "driver"]).optional().default("customer"),
       }).parse(req.body);
 
       const user = await db.query.users.findFirst({
@@ -655,6 +664,22 @@ export async function registerRoutes(
         return res.status(403).json({ message: "Email não verificado. Verifique seu email primeiro." });
       }
 
+      const profile = await storage.getProfile(user.id);
+      if (profile && loginType === "driver" && profile.role !== "driver" && profile.role !== "admin") {
+        return res.status(403).json({ 
+          message: "Esta conta é de cliente. Use o login de cliente.",
+          redirectTo: "customer",
+          mismatch: true,
+        });
+      }
+      if (profile && loginType === "customer" && profile.role === "driver") {
+        return res.status(403).json({ 
+          message: "Esta conta é de motorista. Use o login de motorista.",
+          redirectTo: "driver",
+          mismatch: true,
+        });
+      }
+
       const sessionUser = {
         claims: { sub: user.id },
         auth_type: 'password',
@@ -667,6 +692,7 @@ export async function registerRoutes(
         }
         res.json({
           success: true,
+          role: profile?.role || "customer",
           user: { id: user.id, email: user.email, firstName: user.firstName, lastName: user.lastName },
         });
       });
@@ -676,6 +702,112 @@ export async function registerRoutes(
       }
       console.error("Login error:", err);
       res.status(500).json({ message: "Erro ao fazer login" });
+    }
+  });
+
+  // Driver Registration
+  app.post("/api/auth/register-driver", async (req: any, res) => {
+    try {
+      const registerDriverSchema = z.object({
+        firstName: z.string().min(2, "Nome é obrigatório"),
+        lastName: z.string().min(2, "Sobrenome é obrigatório"),
+        email: z.string().email("Email inválido"),
+        password: z.string().min(6, "Senha deve ter pelo menos 6 caracteres"),
+        phone: z.string().min(8, "Telefone é obrigatório"),
+        vehicleTypeId: z.number().optional(),
+        driverLicenseUrl: z.string().optional(),
+        vehicleRegistrationUrl: z.string().optional(),
+        profilePhotoUrl: z.string().optional(),
+      });
+      const input = registerDriverSchema.parse(req.body);
+
+      const existingByEmail = await db.query.users.findFirst({
+        where: (u, { eq: eq2 }) => eq2(u.email, input.email)
+      });
+
+      if (existingByEmail) {
+        const existingProfile = await storage.getProfile(existingByEmail.id);
+        if (existingProfile) {
+          return res.status(409).json({ message: "Este email já está cadastrado. Faça login." });
+        }
+      }
+
+      if (existingByEmail) {
+        const passwordHash = await bcrypt.hash(input.password, 10);
+        const verificationCode = Math.floor(100000 + Math.random() * 900000).toString();
+        const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+
+        await db.update(users).set({
+          passwordHash,
+          firstName: input.firstName,
+          lastName: input.lastName,
+          verificationCode,
+          verificationCodeExpiresAt: expiresAt,
+          updatedAt: new Date(),
+        }).where(eq(users.id, existingByEmail.id));
+
+        await storage.createProfile(existingByEmail.id, {
+          role: 'driver',
+          phone: input.phone,
+          activeRole: 'driver',
+          vehicleTypeId: input.vehicleTypeId || null,
+          driverLicenseUrl: input.driverLicenseUrl || null,
+          vehicleRegistrationUrl: input.vehicleRegistrationUrl || null,
+          profilePhotoUrl: input.profilePhotoUrl || null,
+          verificationStatus: 'pending',
+          driverApplicationDate: new Date(),
+        });
+
+        sendVerificationEmail(input.email, input.firstName, verificationCode).catch(() => {});
+
+        return res.status(201).json({
+          success: true,
+          userId: existingByEmail.id,
+          ...(process.env.NODE_ENV !== 'production' && { verificationCode }),
+          message: "Conta de motorista criada. Verifique seu email.",
+        });
+      }
+
+      const passwordHash = await bcrypt.hash(input.password, 10);
+      const verificationCode = Math.floor(100000 + Math.random() * 900000).toString();
+      const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+
+      const [newUser] = await db.insert(users).values({
+        email: input.email,
+        firstName: input.firstName,
+        lastName: input.lastName,
+        passwordHash,
+        emailVerified: false,
+        verificationCode,
+        verificationCodeExpiresAt: expiresAt,
+      }).returning();
+
+      await storage.createProfile(newUser.id, {
+        role: 'driver',
+        phone: input.phone,
+        activeRole: 'driver',
+        vehicleTypeId: input.vehicleTypeId || null,
+        driverLicenseUrl: input.driverLicenseUrl || null,
+        vehicleRegistrationUrl: input.vehicleRegistrationUrl || null,
+        profilePhotoUrl: input.profilePhotoUrl || null,
+        verificationStatus: 'pending',
+        driverApplicationDate: new Date(),
+      });
+
+      sendVerificationEmail(input.email, input.firstName, verificationCode).catch(() => {});
+
+      res.status(201).json({
+        success: true,
+        userId: newUser.id,
+        ...(process.env.NODE_ENV !== 'production' && { verificationCode }),
+        message: "Conta de motorista criada. Verifique seu email.",
+      });
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      console.error("Driver registration error:", err);
+      res.status(500).json({ message: "Erro ao criar conta de motorista" });
     }
   });
 

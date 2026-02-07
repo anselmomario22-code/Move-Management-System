@@ -61,10 +61,10 @@ export function Navigation() {
       <nav className={`border-b sticky top-0 z-50 backdrop-blur-md ${isAdmin ? 'border-primary bg-white/95 dark:bg-background/95 border-t-[3px] border-t-primary' : 'border-border bg-white/80 dark:bg-background/80'}`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between h-16 items-center">
-            <div className="flex items-center gap-8">
+            <div className="flex items-center gap-4 min-w-0 flex-1">
               <Link 
                 href={isAdmin ? "/admin" : "/"} 
-                className="flex items-center cursor-pointer hover:opacity-80 transition-opacity gap-2"
+                className="flex items-center cursor-pointer hover:opacity-80 transition-opacity gap-2 flex-shrink-0"
                 data-testid="link-home-logo"
               >
                 <img 
@@ -80,7 +80,7 @@ export function Navigation() {
                 )}
               </Link>
 
-              <div className="hidden md:flex items-center space-x-1">
+              <div className="hidden lg:flex items-center gap-1 min-w-0 flex-wrap">
                 {isAdmin && (
                   <>
                     <AdminNavLink href="/admin" active={location === "/admin"} icon={Shield}>
@@ -299,14 +299,14 @@ function AdminNavLink({ href, children, active, icon: Icon }: { href: string; ch
     <Link 
       href={href} 
       className={`
-        flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200
+        flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all duration-200 whitespace-nowrap
         ${active 
           ? "bg-primary/20 text-primary" 
           : "text-muted-foreground hover:text-foreground hover:bg-muted"
         }
       `}
     >
-      <Icon className="w-4 h-4" />
+      <Icon className="w-3.5 h-3.5" />
       {children}
     </Link>
   );
