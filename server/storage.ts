@@ -21,6 +21,8 @@ export interface IStorage {
   toggleAvailability(userId: string): Promise<Profile>;
   adminExists(): Promise<boolean>;
   getAllProfiles(): Promise<ProfileWithUser[]>;
+  getDriverProfiles(): Promise<ProfileWithUser[]>;
+  getDriverProfile(profileId: number): Promise<ProfileWithUser | undefined>;
   createMove(move: InsertMove): Promise<Move>;
   getMove(id: number): Promise<MoveWithDetails | undefined>;
   getMovesByProfile(profileId: number, role: 'customer' | 'driver' | 'admin'): Promise<MoveWithDetails[]>;
@@ -136,6 +138,33 @@ export class DatabaseStorage implements IStorage {
       orderBy: [desc(profiles.id)],
     });
     return result as ProfileWithUser[];
+  }
+
+  async getDriverProfiles(): Promise<ProfileWithUser[]> {
+    const result = await db.query.profiles.findMany({
+      where: or(
+        eq(profiles.role, 'driver'),
+        eq(profiles.canBeDriver, true),
+        sql`${profiles.driverApplicationDate} IS NOT NULL`
+      ),
+      with: {
+        user: true,
+        vehicleType: true,
+      },
+      orderBy: [desc(profiles.id)],
+    });
+    return result as ProfileWithUser[];
+  }
+
+  async getDriverProfile(profileId: number): Promise<ProfileWithUser | undefined> {
+    const result = await db.query.profiles.findFirst({
+      where: eq(profiles.id, profileId),
+      with: {
+        user: true,
+        vehicleType: true,
+      },
+    });
+    return result as ProfileWithUser | undefined;
   }
 
   async createMove(move: InsertMove): Promise<Move> {

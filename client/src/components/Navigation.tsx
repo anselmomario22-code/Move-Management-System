@@ -98,6 +98,9 @@ export function Navigation() {
                     <AdminNavLink href="/admin/countries" active={location === "/admin/countries"} icon={Globe}>
                       {t("nav.countries")}
                     </AdminNavLink>
+                    <AdminNavLink href="/admin/drivers" active={location === "/admin/drivers"} icon={Truck}>
+                      {t("adminDrivers.title")}
+                    </AdminNavLink>
                     <AdminNavLink href="/admin/invitations" active={location === "/admin/invitations"} icon={Mail}>
                       {t("admin.invitations") || "Invitations"}
                     </AdminNavLink>
@@ -247,7 +250,7 @@ export function Navigation() {
               <MobileNavLink href="/admin" active={location === "/admin"} icon={Shield} label={t("nav.admin")} />
               <MobileNavLink href="/admin/shipments" active={location === "/admin/shipments"} icon={Package} label={t("nav.shipments")} />
               <MobileNavLink href="/admin/users" active={location === "/admin/users"} icon={User} label={t("admin.users")} />
-              <MobileNavLink href="/admin/countries" active={location === "/admin/countries"} icon={Globe} label={t("nav.countries")} />
+              <MobileNavLink href="/admin/drivers" active={location === "/admin/drivers"} icon={Truck} label={t("adminDrivers.title")} />
             </>
           )}
           {isActingAsCustomer && (

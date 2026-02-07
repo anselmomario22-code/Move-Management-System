@@ -100,11 +100,18 @@ Formula: `Total = max(minFare, baseFare + distance*perKm + duration*perMin + hel
 
 All prices stored in cents (integer). Brazil uses BRL currency.
 
+### Currency Detection
+- IP-based detection via `/api/geo/currency` endpoint (uses ip-api.com)
+- Falls back to timezone mapping, then browser language
+- Client-side TTL cache (30 min) in localStorage
+- Initialization in App.tsx via `initCurrencyDetection()`
+- Key file: `client/src/lib/currency.ts`
+
 ### i18n System
 - Translation hook: `useTranslation()` from `client/src/lib/i18n.ts`
-- Languages: English (en), Portuguese Brazil (pt-BR)
+- Languages: English (en), Portuguese Brazil (pt-BR), Arabic (ar), Spanish (es)
 - Auto-detects browser language, stores preference in localStorage
-- Covers: nav, booking, status, driver, customer, payment, address, admin terms
+- Covers: nav, booking, status, driver, customer, payment, address, admin, driverReg, adminDrivers terms
 
 ## Frontend Pages
 - Landing (`/`) - Public landing page
@@ -115,9 +122,10 @@ All prices stored in cents (integer). Brazil uses BRL currency.
 - DriverEarnings (`/driver/earnings`) - Earnings overview
 - DriverDocuments (`/driver/documents`) - KYC document management
 - TrackMove (`/track/:id`) - Live move tracking
-- BecomeDriver (`/become-driver`) - Driver application
+- BecomeDriver (`/become-driver`) - Multi-step driver registration (personal info, vehicle, documents, review)
 - AdminDashboard (`/admin`) - Admin KPI overview
 - AdminShipments (`/admin/shipments`) - Shipment management
+- AdminDrivers (`/admin/drivers`) - Driver management with CRUD, approve/reject, document review
 - AdminPricing (`/admin/pricing`) - Pricing rules & simulator
 - AdminCountries (`/admin/countries`) - Country/city settings
 

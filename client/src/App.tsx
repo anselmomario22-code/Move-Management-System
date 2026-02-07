@@ -23,10 +23,13 @@ import AdminCountries from "@/pages/AdminCountries";
 import AdminInvitations from "@/pages/AdminInvitations";
 import AdminLogin from "@/pages/AdminLogin";
 import AdminUsers from "@/pages/AdminUsers";
+import AdminDrivers from "@/pages/AdminDrivers";
 import Login from "@/pages/Login";
 import ProfileSettings from "@/pages/ProfileSettings";
 import NotFound from "@/pages/not-found";
 import { useAuth } from "@/hooks/use-auth";
+import { initCurrencyDetection } from "@/lib/currency";
+import { useEffect } from "react";
 
 function Router() {
   const { user } = useAuth();
@@ -136,6 +139,14 @@ function Router() {
           </AuthWrapper>
         </Route>
 
+        <Route path="/admin/drivers">
+          <AuthWrapper>
+            <AdminGuard>
+              <AdminDrivers />
+            </AdminGuard>
+          </AuthWrapper>
+        </Route>
+
         <Route component={NotFound} />
       </Switch>
     </div>
@@ -143,6 +154,10 @@ function Router() {
 }
 
 function App() {
+  useEffect(() => {
+    initCurrencyDetection();
+  }, []);
+
   return (
     <QueryClientProvider client={queryClient}>
       <TooltipProvider>

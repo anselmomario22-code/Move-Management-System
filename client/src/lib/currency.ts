@@ -91,50 +91,122 @@ const TIMEZONE_CURRENCY_MAP: Record<string, { currency: string; locale: string }
   "Asia/Ho_Chi_Minh": { currency: "VND", locale: "vi-VN" },
 };
 
-let detectedCurrency: { currency: string; locale: string } | null = null;
+interface CurrencyInfo {
+  currency: string;
+  locale: string;
+}
 
-export function detectUserCurrency(): { currency: string; locale: string } {
-  if (detectedCurrency) return detectedCurrency;
+const CACHE_KEY = "maav_detected_currency";
+const CACHE_TTL = 30 * 60 * 1000; // 30 minutes
 
+let activeCurrency: CurrencyInfo | null = null;
+let ipFetchPromise: Promise<CurrencyInfo> | null = null;
+
+function getCachedCurrency(): CurrencyInfo | null {
+  try {
+    const cached = localStorage.getItem(CACHE_KEY);
+    if (!cached) return null;
+    const parsed = JSON.parse(cached);
+    if (Date.now() - parsed.timestamp > CACHE_TTL) {
+      localStorage.removeItem(CACHE_KEY);
+      return null;
+    }
+    return { currency: parsed.currency, locale: parsed.locale };
+  } catch {
+    return null;
+  }
+}
+
+function setCachedCurrency(info: CurrencyInfo): void {
+  try {
+    localStorage.setItem(CACHE_KEY, JSON.stringify({
+      ...info,
+      timestamp: Date.now(),
+    }));
+  } catch {}
+}
+
+function getTimezoneFallback(): CurrencyInfo {
   try {
     const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
     if (timezone && TIMEZONE_CURRENCY_MAP[timezone]) {
-      detectedCurrency = TIMEZONE_CURRENCY_MAP[timezone];
-      return detectedCurrency;
+      return TIMEZONE_CURRENCY_MAP[timezone];
     }
+  } catch {}
 
-    const lang = navigator.language || "en-US";
-    const langLower = lang.toLowerCase();
-    if (langLower.startsWith("pt-br") || langLower === "pt") {
-      detectedCurrency = { currency: "BRL", locale: "pt-BR" };
-    } else if (langLower.startsWith("ar")) {
-      detectedCurrency = { currency: "AED", locale: "ar-AE" };
-    } else if (langLower.startsWith("es")) {
-      detectedCurrency = { currency: "EUR", locale: "es-ES" };
-    } else if (langLower.startsWith("en-gb")) {
-      detectedCurrency = { currency: "GBP", locale: "en-GB" };
-    } else if (langLower.startsWith("en-au")) {
-      detectedCurrency = { currency: "AUD", locale: "en-AU" };
-    } else if (langLower.startsWith("en-ca")) {
-      detectedCurrency = { currency: "CAD", locale: "en-CA" };
-    } else if (langLower.startsWith("ja")) {
-      detectedCurrency = { currency: "JPY", locale: "ja-JP" };
-    } else if (langLower.startsWith("zh")) {
-      detectedCurrency = { currency: "CNY", locale: "zh-CN" };
-    } else if (langLower.startsWith("ko")) {
-      detectedCurrency = { currency: "KRW", locale: "ko-KR" };
-    } else if (langLower.startsWith("hi") || langLower.startsWith("en-in")) {
-      detectedCurrency = { currency: "INR", locale: "en-IN" };
-    } else if (langLower.startsWith("en")) {
-      detectedCurrency = { currency: "USD", locale: "en-US" };
-    } else {
-      detectedCurrency = { currency: "USD", locale: "en-US" };
-    }
-    return detectedCurrency;
-  } catch {
-    detectedCurrency = { currency: "USD", locale: "en-US" };
-    return detectedCurrency;
+  const lang = navigator.language || "en-US";
+  const langLower = lang.toLowerCase();
+  if (langLower.startsWith("pt-br") || langLower === "pt") {
+    return { currency: "BRL", locale: "pt-BR" };
+  } else if (langLower.startsWith("ar")) {
+    return { currency: "AED", locale: "ar-AE" };
+  } else if (langLower.startsWith("es")) {
+    return { currency: "EUR", locale: "es-ES" };
+  } else if (langLower.startsWith("en-gb")) {
+    return { currency: "GBP", locale: "en-GB" };
   }
+  return { currency: "USD", locale: "en-US" };
+}
+
+async function fetchCurrencyFromIP(): Promise<CurrencyInfo> {
+  try {
+    const response = await fetch("/api/geo/currency");
+    if (!response.ok) throw new Error("Failed");
+    const data = await response.json();
+    if (data.detected && data.currency) {
+      const info = { currency: data.currency, locale: data.locale };
+      setCachedCurrency(info);
+      return info;
+    }
+  } catch {}
+  return getTimezoneFallback();
+}
+
+export function initCurrencyDetection(): void {
+  const cached = getCachedCurrency();
+  if (cached) {
+    activeCurrency = cached;
+    ipFetchPromise = fetchCurrencyFromIP().then(info => {
+      activeCurrency = info;
+      return info;
+    });
+    return;
+  }
+
+  activeCurrency = getTimezoneFallback();
+
+  ipFetchPromise = fetchCurrencyFromIP().then(info => {
+    activeCurrency = info;
+    return info;
+  });
+}
+
+export function detectUserCurrency(): CurrencyInfo {
+  if (activeCurrency) return activeCurrency;
+
+  const cached = getCachedCurrency();
+  if (cached) {
+    activeCurrency = cached;
+    return activeCurrency;
+  }
+
+  activeCurrency = getTimezoneFallback();
+  
+  if (!ipFetchPromise) {
+    ipFetchPromise = fetchCurrencyFromIP().then(info => {
+      activeCurrency = info;
+      return info;
+    });
+  }
+
+  return activeCurrency;
+}
+
+export function refreshCurrencyDetection(): void {
+  localStorage.removeItem(CACHE_KEY);
+  activeCurrency = null;
+  ipFetchPromise = null;
+  initCurrencyDetection();
 }
 
 export function formatCurrency(cents: number, currency?: string): string {

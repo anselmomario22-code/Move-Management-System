@@ -367,23 +367,45 @@ export async function registerRoutes(
       return res.status(400).json({ message: "You are already registered as a driver" });
     }
 
-    const { vehicleTypeId, licensePlate, driverLicenseUrl, vehicleRegistrationUrl, insuranceUrl, profilePhotoUrl } = req.body;
+    const { 
+      vehicleTypeId, licensePlate, driverLicenseUrl, vehicleRegistrationUrl, 
+      insuranceUrl, profilePhotoUrl, vehicleModel, vehicleYear, vehicleColor,
+      driverLicenseNumber, driverLicenseExpiry, emergencyContactName, emergencyContactPhone,
+      phone, city, state, address, cpf, dateOfBirth, bio
+    } = req.body;
 
     if (!vehicleTypeId || !licensePlate) {
       return res.status(400).json({ message: "Vehicle type and license plate are required" });
     }
 
-    const updated = await storage.updateProfile(userId, {
+    const updateData: Record<string, any> = {
       vehicleTypeId,
       licensePlate,
-      driverLicenseUrl,
-      vehicleRegistrationUrl,
-      insuranceUrl,
-      profilePhotoUrl,
       driverApplicationDate: new Date(),
       verificationStatus: 'pending',
       canBeDriver: false,
-    });
+    };
+
+    if (driverLicenseUrl) updateData.driverLicenseUrl = driverLicenseUrl;
+    if (vehicleRegistrationUrl) updateData.vehicleRegistrationUrl = vehicleRegistrationUrl;
+    if (insuranceUrl) updateData.insuranceUrl = insuranceUrl;
+    if (profilePhotoUrl) updateData.profilePhotoUrl = profilePhotoUrl;
+    if (vehicleModel) updateData.vehicleModel = vehicleModel;
+    if (vehicleYear) updateData.vehicleYear = vehicleYear;
+    if (vehicleColor) updateData.vehicleColor = vehicleColor;
+    if (driverLicenseNumber) updateData.driverLicenseNumber = driverLicenseNumber;
+    if (driverLicenseExpiry) updateData.driverLicenseExpiry = driverLicenseExpiry;
+    if (emergencyContactName) updateData.emergencyContactName = emergencyContactName;
+    if (emergencyContactPhone) updateData.emergencyContactPhone = emergencyContactPhone;
+    if (phone) updateData.phone = phone;
+    if (city) updateData.city = city;
+    if (state) updateData.state = state;
+    if (address) updateData.address = address;
+    if (cpf) updateData.cpf = cpf;
+    if (dateOfBirth) updateData.dateOfBirth = dateOfBirth;
+    if (bio) updateData.bio = bio;
+
+    const updated = await storage.updateProfile(userId, updateData);
 
     res.json(updated);
   });
@@ -1593,6 +1615,74 @@ export async function registerRoutes(
     }
   });
 
+  // Admin Drivers
+  app.get(api.admin.drivers.list.path, isAuthenticated, isAdmin, async (req: any, res) => {
+    const drivers = await storage.getDriverProfiles();
+    res.json(drivers);
+  });
+
+  app.get(api.admin.drivers.get.path, isAuthenticated, isAdmin, async (req: any, res) => {
+    const id = parseInt(req.params.id);
+    const driver = await storage.getDriverProfile(id);
+    if (!driver) return res.status(404).json({ message: "Driver not found" });
+    res.json(driver);
+  });
+
+  app.patch(api.admin.drivers.update.path, isAuthenticated, isAdmin, async (req: any, res) => {
+    const adminUserId = req.user.claims.sub;
+    const profileId = parseInt(req.params.id);
+    
+    const driver = await storage.getDriverProfile(profileId);
+    if (!driver) return res.status(404).json({ message: "Driver not found" });
+
+    const updates = req.body;
+    
+    if (updates.verificationStatus === 'approved' && !driver.canBeDriver) {
+      updates.canBeDriver = true;
+      updates.role = 'driver';
+      updates.activeRole = 'driver';
+    }
+    
+    if (updates.verificationStatus === 'rejected') {
+      updates.canBeDriver = false;
+    }
+
+    const updated = await storage.updateProfile(driver.userId, updates);
+
+    await storage.createAuditLog({
+      userId: adminUserId,
+      action: 'driver_update',
+      entityType: 'profile',
+      entityId: String(profileId),
+      details: { updates } as any,
+    });
+
+    res.json(updated);
+  });
+
+  app.delete(api.admin.drivers.delete.path, isAuthenticated, isAdmin, async (req: any, res) => {
+    const adminUserId = req.user.claims.sub;
+    const profileId = parseInt(req.params.id);
+    
+    const driver = await storage.getDriverProfile(profileId);
+    if (!driver) return res.status(404).json({ message: "Driver not found" });
+
+    await storage.deleteUser(driver.userId);
+
+    await storage.createAuditLog({
+      userId: adminUserId,
+      action: 'driver_deleted',
+      entityType: 'profile',
+      entityId: String(profileId),
+      details: { 
+        email: driver.user?.email,
+        name: `${driver.user?.firstName} ${driver.user?.lastName}`
+      } as any,
+    });
+
+    res.json({ message: "Driver deleted successfully" });
+  });
+
   // Admin Countries
   app.get(api.admin.countries.list.path, isAuthenticated, isAdmin, async (req: any, res) => {
     const allCountries = await storage.getCountries();
@@ -1942,6 +2032,98 @@ export async function registerRoutes(
     } catch (err) {
       console.error("Payment confirmation error:", err);
       res.status(500).json({ message: "Failed to confirm payment" });
+    }
+  });
+
+  // IP-based currency detection
+  const COUNTRY_CURRENCY_MAP: Record<string, { currency: string; locale: string }> = {
+    BR: { currency: "BRL", locale: "pt-BR" },
+    US: { currency: "USD", locale: "en-US" },
+    GB: { currency: "GBP", locale: "en-GB" },
+    DE: { currency: "EUR", locale: "de-DE" },
+    FR: { currency: "EUR", locale: "fr-FR" },
+    ES: { currency: "EUR", locale: "es-ES" },
+    IT: { currency: "EUR", locale: "it-IT" },
+    PT: { currency: "EUR", locale: "pt-PT" },
+    NL: { currency: "EUR", locale: "nl-NL" },
+    BE: { currency: "EUR", locale: "fr-BE" },
+    AT: { currency: "EUR", locale: "de-AT" },
+    IE: { currency: "EUR", locale: "en-IE" },
+    FI: { currency: "EUR", locale: "fi-FI" },
+    GR: { currency: "EUR", locale: "el-GR" },
+    AE: { currency: "AED", locale: "ar-AE" },
+    SA: { currency: "SAR", locale: "ar-SA" },
+    QA: { currency: "QAR", locale: "ar-QA" },
+    KW: { currency: "KWD", locale: "ar-KW" },
+    BH: { currency: "BHD", locale: "ar-BH" },
+    OM: { currency: "OMR", locale: "ar-OM" },
+    JP: { currency: "JPY", locale: "ja-JP" },
+    CN: { currency: "CNY", locale: "zh-CN" },
+    HK: { currency: "HKD", locale: "zh-HK" },
+    KR: { currency: "KRW", locale: "ko-KR" },
+    SG: { currency: "SGD", locale: "en-SG" },
+    IN: { currency: "INR", locale: "en-IN" },
+    TH: { currency: "THB", locale: "th-TH" },
+    ID: { currency: "IDR", locale: "id-ID" },
+    MY: { currency: "MYR", locale: "ms-MY" },
+    PH: { currency: "PHP", locale: "en-PH" },
+    TW: { currency: "TWD", locale: "zh-TW" },
+    PK: { currency: "PKR", locale: "ur-PK" },
+    BD: { currency: "BDT", locale: "bn-BD" },
+    LK: { currency: "LKR", locale: "si-LK" },
+    JO: { currency: "JOD", locale: "ar-JO" },
+    LB: { currency: "LBP", locale: "ar-LB" },
+    EG: { currency: "EGP", locale: "ar-EG" },
+    ZA: { currency: "ZAR", locale: "en-ZA" },
+    NG: { currency: "NGN", locale: "en-NG" },
+    KE: { currency: "KES", locale: "en-KE" },
+    MA: { currency: "MAD", locale: "ar-MA" },
+    AU: { currency: "AUD", locale: "en-AU" },
+    NZ: { currency: "NZD", locale: "en-NZ" },
+    CA: { currency: "CAD", locale: "en-CA" },
+    MX: { currency: "MXN", locale: "es-MX" },
+    AR: { currency: "ARS", locale: "es-AR" },
+    CL: { currency: "CLP", locale: "es-CL" },
+    CO: { currency: "COP", locale: "es-CO" },
+    PE: { currency: "PEN", locale: "es-PE" },
+    VE: { currency: "VES", locale: "es-VE" },
+    TR: { currency: "TRY", locale: "tr-TR" },
+    RU: { currency: "RUB", locale: "ru-RU" },
+    PL: { currency: "PLN", locale: "pl-PL" },
+    CZ: { currency: "CZK", locale: "cs-CZ" },
+    HU: { currency: "HUF", locale: "hu-HU" },
+    RO: { currency: "RON", locale: "ro-RO" },
+    SE: { currency: "SEK", locale: "sv-SE" },
+    NO: { currency: "NOK", locale: "nb-NO" },
+    DK: { currency: "DKK", locale: "da-DK" },
+    CH: { currency: "CHF", locale: "de-CH" },
+    IL: { currency: "ILS", locale: "he-IL" },
+    VN: { currency: "VND", locale: "vi-VN" },
+  };
+
+  app.get('/api/geo/currency', async (req, res) => {
+    try {
+      const clientIp = req.headers['x-forwarded-for']?.toString().split(',')[0]?.trim() 
+        || req.socket.remoteAddress || '';
+      
+      const response = await fetch(`http://ip-api.com/json/${clientIp}?fields=countryCode,country`);
+      if (!response.ok) throw new Error('Geolocation service unavailable');
+      
+      const data = await response.json() as { countryCode?: string; country?: string; status?: string };
+      
+      if (data.status === 'fail' || !data.countryCode) {
+        return res.json({ currency: "USD", locale: "en-US", country: "US", detected: false });
+      }
+      
+      const mapping = COUNTRY_CURRENCY_MAP[data.countryCode];
+      if (mapping) {
+        return res.json({ ...mapping, country: data.countryCode, detected: true });
+      }
+      
+      res.json({ currency: "USD", locale: "en-US", country: data.countryCode, detected: true });
+    } catch (err) {
+      console.error("Geo currency detection error:", err);
+      res.json({ currency: "USD", locale: "en-US", country: "US", detected: false });
     }
   });
 
