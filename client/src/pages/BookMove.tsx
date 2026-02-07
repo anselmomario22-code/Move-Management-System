@@ -14,7 +14,7 @@ import { LocationInput } from "@/components/LocationInput";
 import { ArrowLeft, MapPin, Calendar as CalendarIcon, Package, Bike, Car, Truck, Check, Loader2, LogIn } from "lucide-react";
 import { z } from "zod";
 import { useMutation } from "@tanstack/react-query";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import { formatCurrency } from "@/lib/currency";
 import { useTranslation, tVehicleName, tVehicleDesc } from "@/lib/i18n";
 import { useAuth } from "@/hooks/use-auth";
@@ -74,9 +74,11 @@ export default function BookMove() {
   const { user } = useAuth();
   const { data: profile } = useProfile();
 
-  const STEPS = user && profile 
-    ? [t("booking.stepVehicle"), t("booking.stepLocations"), t("booking.stepDetails"), t("booking.stepReview")]
-    : [t("booking.stepVehicle"), t("booking.stepLocations"), t("booking.stepDetails"), "Seus Dados", t("booking.stepReview")];
+  const isGuest = !user;
+  const STEPS = isGuest
+    ? [t("booking.stepVehicle"), t("booking.stepLocations"), t("booking.stepDetails"), "Seus Dados", t("booking.stepReview")]
+    : [t("booking.stepVehicle"), t("booking.stepLocations"), t("booking.stepDetails"), t("booking.stepReview")];
+  const lastStep = STEPS.length - 1;
 
   const form = useForm<BookingForm>({
     resolver: zodResolver(createFormSchema(t)),
@@ -147,7 +149,41 @@ export default function BookMove() {
     },
   });
 
-  const onSubmit = (data: BookingForm) => {
+  const onSubmit = async (data: BookingForm) => {
+    console.log("📝 onSubmit chamado!", { user: user ? "logado" : "guest", data });
+    
+    // VALIDAÇÃO EXTRA: Se for guest user, garantir que os dados estão preenchidos
+    if (!user) {
+      const errors: string[] = [];
+      
+      if (!data.guestFirstName || data.guestFirstName.length < 2) {
+        errors.push("Nome é obrigatório (mínimo 2 caracteres)");
+        form.setError("guestFirstName", { message: "Nome é obrigatório" });
+      }
+      if (!data.guestLastName || data.guestLastName.length < 2) {
+        errors.push("Sobrenome é obrigatório (mínimo 2 caracteres)");
+        form.setError("guestLastName", { message: "Sobrenome é obrigatório" });
+      }
+      if (!data.guestEmail || !data.guestEmail.includes('@')) {
+        errors.push("Email válido é obrigatório");
+        form.setError("guestEmail", { message: "Email válido é obrigatório" });
+      }
+      if (!data.guestPhone || data.guestPhone.length < 8) {
+        errors.push("Telefone é obrigatório (mínimo 8 dígitos)");
+        form.setError("guestPhone", { message: "Telefone é obrigatório" });
+      }
+      
+      if (errors.length > 0) {
+        console.error("❌ Erros de validação guest:", errors);
+        alert("⚠️ Por favor, preencha todos os campos obrigatórios:\n\n" + errors.join("\n"));
+        // Voltar para o passo 3 (dados do cliente)
+        setStep(3);
+        return;
+      }
+      
+      console.log("✅ Validação guest OK! Criando reserva...");
+    }
+    
     const finalIsImmediate = !data.scheduledDate || data.scheduledDate === "";
     
     // Guest user booking
@@ -158,7 +194,7 @@ export default function BookMove() {
         lastName: data.guestLastName,
         email: data.guestEmail,
         phone: data.guestPhone,
-        whatsapp: data.guestWhatsapp,
+        whatsapp: data.guestWhatsapp || data.guestPhone, // Usa telefone se WhatsApp não fornecido
         // Booking info
         vehicleTypeId: data.vehicleTypeId,
         pickupAddress: data.pickupAddress,
@@ -178,17 +214,28 @@ export default function BookMove() {
         price: estimatedPrice,
       }, {
         onSuccess: (result) => {
+          console.log("✅ Reserva criada com sucesso!", result);
           alert(`✅ Reserva confirmada!\n\nCódigo de rastreamento: ${result.trackingCode}\n\nEnviamos os detalhes para ${data.guestEmail}`);
           setLocation("/");
         },
         onError: (error: any) => {
+          console.error("❌ Erro ao criar reserva:", error);
           alert(`❌ Erro ao criar reserva: ${error.message || "Tente novamente"}`);
         }
       });
       return;
     }
 
-    // Logged user booking (existing flow)
+    // Logged user: auto-create profile if missing
+    if (!profile) {
+      try {
+        await apiRequest("POST", "/api/profiles", { role: "customer" });
+        await queryClient.invalidateQueries({ queryKey: ["/api/profiles/me"] });
+      } catch (e) {
+        // profile may already exist
+      }
+    }
+
     createMove.mutate({
       vehicleTypeId: data.vehicleTypeId,
       pickupAddress: data.pickupAddress,
@@ -208,26 +255,43 @@ export default function BookMove() {
       price: estimatedPrice,
       customerId: 0,
     }, {
-      onSuccess: () => setLocation("/dashboard"),
+      onSuccess: () => {
+        console.log("✅ Reserva criada - redirecionando para dashboard");
+        setLocation("/dashboard");
+      },
     });
   };
 
   const nextStep = async () => {
+    console.log("NextStep chamado! Step atual:", step, "User:", user ? "logado" : "guest");
     let isValid = true;
     
     if (step === 0) {
+      console.log("Validando step 0 - vehicleTypeId:", selectedVehicleId);
       isValid = selectedVehicleId > 0;
-      if (!isValid) form.setError("vehicleTypeId", { message: t("booking.selectError") });
+      if (!isValid) {
+        console.log("❌ Validação falhou - nenhum veículo selecionado");
+        form.setError("vehicleTypeId", { message: t("booking.selectError") });
+      }
     }
     if (step === 1) {
+      console.log("Validando step 1 - endereços");
       isValid = await form.trigger(["pickupAddress", "dropoffAddress"]);
+      console.log("Resultado validação endereços:", isValid);
     }
     // Validar dados do cliente para guest users (passo 3)
-    if (step === 3 && !user) {
+    if (step === 3 && isGuest) {
+      console.log("Validando step 3 - dados do cliente (guest)");
       isValid = await form.trigger(["guestFirstName", "guestLastName", "guestEmail", "guestPhone"]);
+      console.log("Resultado validação dados cliente:", isValid);
     }
     
-    if (isValid) setStep(s => s + 1);
+    if (isValid) {
+      console.log("✅ Validação OK! Avançando para próximo step");
+      setStep(s => s + 1);
+    } else {
+      console.log("❌ Validação falhou - permanecendo no step", step);
+    }
   };
 
   const selectedVehicle = vehicleTypes?.find(v => v.id === selectedVehicleId);
@@ -236,7 +300,7 @@ export default function BookMove() {
     <div className="min-h-screen bg-muted/20 py-8 pb-20">
       <div className="max-w-3xl mx-auto px-4">
         <div className="mb-6">
-          <Button variant="ghost" className="mb-2 pl-0 hover:bg-transparent hover:text-primary" onClick={() => setLocation("/")}>
+          <Button variant="ghost" className="mb-2 pl-0 hover:bg-transparent hover:text-primary" onClick={() => setLocation("/")} data-testid="button-back-to-home">
             <ArrowLeft className="w-4 h-4 mr-2" />
             {t("common.back")}
           </Button>
@@ -495,7 +559,7 @@ export default function BookMove() {
                   </div>
                 )}
 
-                {step === 3 && !user && (
+                {step === 3 && isGuest && (
                   <div className="space-y-6 animate-in fade-in duration-300">
                     <div className="bg-gradient-to-br from-primary/10 to-accent/10 p-6 rounded-2xl border border-primary/20">
                       <h3 className="text-lg font-bold mb-2">📋 Seus Dados</h3>
@@ -618,7 +682,7 @@ export default function BookMove() {
                   </div>
                 )}
 
-                {step === 3 && user && profile && (
+                {step === 3 && !isGuest && (
                   <div className="space-y-6 animate-in fade-in duration-300">
                     <div className="bg-primary/10 p-6 rounded-2xl border border-primary/20">
                       <div className="flex items-center gap-3 text-3xl font-bold text-primary mb-1">
@@ -662,7 +726,7 @@ export default function BookMove() {
                   </div>
                 )}
 
-                {step === 4 && !user && (
+                {step === 4 && isGuest && (
                   <div className="space-y-6 animate-in fade-in duration-300">
                     <div className="bg-primary/10 p-6 rounded-2xl border border-primary/20">
                       <div className="flex items-center gap-3 text-3xl font-bold text-primary mb-1">
@@ -717,12 +781,12 @@ export default function BookMove() {
                     variant="outline" 
                     onClick={() => setStep(s => s - 1)}
                     disabled={step === 0}
+                    data-testid="button-step-back"
                   >
                     {t("common.back")}
                   </Button>
                   
-                  {/* Guest users: 5 steps (0-4), Logged users: 4 steps (0-3) */}
-                  {(!user && step < 4) || (user && profile && step < 3) ? (
+                  {step < lastStep ? (
                     <Button type="button" onClick={nextStep} data-testid="button-next">
                       {t("common.next")}
                     </Button>
