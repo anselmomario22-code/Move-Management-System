@@ -64,8 +64,11 @@ export default function DriverRegister() {
   const [uploadedNames, setUploadedNames] = useState<Record<string, string>>({});
 
   const licenseInputRef = useRef<HTMLInputElement>(null);
+  const licenseCameraRef = useRef<HTMLInputElement>(null);
   const photoInputRef = useRef<HTMLInputElement>(null);
+  const photoCameraRef = useRef<HTMLInputElement>(null);
   const vehicleDocInputRef = useRef<HTMLInputElement>(null);
+  const vehicleDocCameraRef = useRef<HTMLInputElement>(null);
 
   const handleFileUpload = async (
     field: "driverLicenseUrl" | "profilePhotoUrl" | "vehicleRegistrationUrl",
@@ -531,9 +534,31 @@ export default function DriverRegister() {
               }}
             />
             <input
+              ref={licenseCameraRef}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) handleFileUpload("driverLicenseUrl", file);
+              }}
+            />
+            <input
               ref={photoInputRef}
               type="file"
               accept="image/*,.pdf"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) handleFileUpload("profilePhotoUrl", file);
+              }}
+            />
+            <input
+              ref={photoCameraRef}
+              type="file"
+              accept="image/*"
+              capture="user"
               className="hidden"
               onChange={(e) => {
                 const file = e.target.files?.[0];
@@ -550,75 +575,140 @@ export default function DriverRegister() {
                 if (file) handleFileUpload("vehicleRegistrationUrl", file);
               }}
             />
+            <input
+              ref={vehicleDocCameraRef}
+              type="file"
+              accept="image/*"
+              capture="environment"
+              className="hidden"
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) handleFileUpload("vehicleRegistrationUrl", file);
+              }}
+            />
 
             <div className="space-y-3">
               <div className="space-y-2">
                 <Label>{t("driverRegister.driverLicense")}</Label>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="w-full justify-start gap-2"
-                  onClick={() => licenseInputRef.current?.click()}
-                  disabled={uploading.driverLicenseUrl}
-                  data-testid="button-upload-license"
-                >
-                  {uploading.driverLicenseUrl ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : driverLicenseUrl ? (
-                    <CheckCircle2 className="w-4 h-4 text-green-500" />
-                  ) : (
-                    <Upload className="w-4 h-4" />
-                  )}
-                  {driverLicenseUrl
-                    ? uploadedNames.driverLicenseUrl || t("driverRegister.driverLicense")
-                    : t("driverRegister.uploadDoc")}
-                </Button>
+                {driverLicenseUrl ? (
+                  <div className="flex items-center gap-2 p-2 rounded-md bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-800">
+                    <CheckCircle2 className="w-4 h-4 text-green-500 shrink-0" />
+                    <span className="text-sm text-green-700 dark:text-green-400 truncate">
+                      {uploadedNames.driverLicenseUrl || t("driverRegister.driverLicense")}
+                    </span>
+                  </div>
+                ) : (
+                  <div className="flex gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="flex-1 justify-center gap-2"
+                      onClick={() => licenseInputRef.current?.click()}
+                      disabled={uploading.driverLicenseUrl}
+                      data-testid="button-upload-license"
+                    >
+                      {uploading.driverLicenseUrl ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <Upload className="w-4 h-4" />
+                      )}
+                      {t("driverRegister.chooseFile")}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="justify-center gap-2"
+                      onClick={() => licenseCameraRef.current?.click()}
+                      disabled={uploading.driverLicenseUrl}
+                      data-testid="button-camera-license"
+                    >
+                      <Camera className="w-4 h-4" />
+                      {t("driverRegister.takePhoto")}
+                    </Button>
+                  </div>
+                )}
               </div>
 
               <div className="space-y-2">
                 <Label>{t("driverRegister.personalPhoto")}</Label>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="w-full justify-start gap-2"
-                  onClick={() => photoInputRef.current?.click()}
-                  disabled={uploading.profilePhotoUrl}
-                  data-testid="button-upload-photo"
-                >
-                  {uploading.profilePhotoUrl ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : profilePhotoUrl ? (
-                    <CheckCircle2 className="w-4 h-4 text-green-500" />
-                  ) : (
-                    <Camera className="w-4 h-4" />
-                  )}
-                  {profilePhotoUrl
-                    ? uploadedNames.profilePhotoUrl || t("driverRegister.personalPhoto")
-                    : t("driverRegister.uploadPhoto")}
-                </Button>
+                {profilePhotoUrl ? (
+                  <div className="flex items-center gap-2 p-2 rounded-md bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-800">
+                    <CheckCircle2 className="w-4 h-4 text-green-500 shrink-0" />
+                    <span className="text-sm text-green-700 dark:text-green-400 truncate">
+                      {uploadedNames.profilePhotoUrl || t("driverRegister.personalPhoto")}
+                    </span>
+                  </div>
+                ) : (
+                  <div className="flex gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="flex-1 justify-center gap-2"
+                      onClick={() => photoInputRef.current?.click()}
+                      disabled={uploading.profilePhotoUrl}
+                      data-testid="button-upload-photo"
+                    >
+                      {uploading.profilePhotoUrl ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <Upload className="w-4 h-4" />
+                      )}
+                      {t("driverRegister.chooseFile")}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="justify-center gap-2"
+                      onClick={() => photoCameraRef.current?.click()}
+                      disabled={uploading.profilePhotoUrl}
+                      data-testid="button-camera-photo"
+                    >
+                      <Camera className="w-4 h-4" />
+                      {t("driverRegister.takePhoto")}
+                    </Button>
+                  </div>
+                )}
               </div>
 
               <div className="space-y-2">
                 <Label>{t("driverRegister.vehicleDoc")}</Label>
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="w-full justify-start gap-2"
-                  onClick={() => vehicleDocInputRef.current?.click()}
-                  disabled={uploading.vehicleRegistrationUrl}
-                  data-testid="button-upload-vehicle-doc"
-                >
-                  {uploading.vehicleRegistrationUrl ? (
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                  ) : vehicleRegistrationUrl ? (
-                    <CheckCircle2 className="w-4 h-4 text-green-500" />
-                  ) : (
-                    <Upload className="w-4 h-4" />
-                  )}
-                  {vehicleRegistrationUrl
-                    ? uploadedNames.vehicleRegistrationUrl || t("driverRegister.vehicleDoc")
-                    : t("driverRegister.uploadDoc")}
-                </Button>
+                {vehicleRegistrationUrl ? (
+                  <div className="flex items-center gap-2 p-2 rounded-md bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-800">
+                    <CheckCircle2 className="w-4 h-4 text-green-500 shrink-0" />
+                    <span className="text-sm text-green-700 dark:text-green-400 truncate">
+                      {uploadedNames.vehicleRegistrationUrl || t("driverRegister.vehicleDoc")}
+                    </span>
+                  </div>
+                ) : (
+                  <div className="flex gap-2">
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="flex-1 justify-center gap-2"
+                      onClick={() => vehicleDocInputRef.current?.click()}
+                      disabled={uploading.vehicleRegistrationUrl}
+                      data-testid="button-upload-vehicle-doc"
+                    >
+                      {uploading.vehicleRegistrationUrl ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <Upload className="w-4 h-4" />
+                      )}
+                      {t("driverRegister.chooseFile")}
+                    </Button>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="justify-center gap-2"
+                      onClick={() => vehicleDocCameraRef.current?.click()}
+                      disabled={uploading.vehicleRegistrationUrl}
+                      data-testid="button-camera-vehicle-doc"
+                    >
+                      <Camera className="w-4 h-4" />
+                      {t("driverRegister.takePhoto")}
+                    </Button>
+                  </div>
+                )}
               </div>
             </div>
 
