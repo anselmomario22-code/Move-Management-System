@@ -329,7 +329,7 @@ export type MoveWithDetails = Move & {
 };
 
 export type ProfileWithUser = Profile & {
-  user?: { firstName: string | null; lastName: string | null; profileImageUrl: string | null; email: string | null };
+  user?: { firstName: string | null; lastName: string | null; profileImageUrl: string | null; email: string | null; emailVerified: boolean | null };
   vehicleType?: VehicleType;
 };
 

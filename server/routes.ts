@@ -14,6 +14,7 @@ import multer from "multer";
 import path from "path";
 import { randomUUID } from "crypto";
 import bcrypt from "bcryptjs";
+import { sendVerificationEmail, sendWelcomeEmail } from "./email";
 
 const uploadStorage = multer.diskStorage({
   destination: 'uploads/',
@@ -500,6 +501,8 @@ export async function registerRoutes(
           });
         }
 
+        sendVerificationEmail(input.email, input.firstName, verificationCode).catch(() => {});
+
         return res.status(201).json({
           success: true,
           userId: existingByEmail.id,
@@ -527,6 +530,8 @@ export async function registerRoutes(
         phone: input.phone,
         activeRole: 'customer',
       });
+
+      sendVerificationEmail(input.email, input.firstName, verificationCode).catch(() => {});
 
       res.status(201).json({
         success: true,
@@ -575,6 +580,8 @@ export async function registerRoutes(
         verificationCodeExpiresAt: null,
         updatedAt: new Date(),
       }).where(eq(users.id, user.id));
+
+      sendWelcomeEmail(email, user.firstName || "").catch(() => {});
 
       const sessionUser = {
         claims: { sub: user.id },
@@ -731,6 +738,8 @@ export async function registerRoutes(
         verificationCodeExpiresAt: expiresAt,
         updatedAt: new Date(),
       }).where(eq(users.id, user.id));
+
+      sendVerificationEmail(email, user.firstName || "", verificationCode).catch(() => {});
 
       res.json({ success: true, ...(process.env.NODE_ENV !== 'production' && { verificationCode }), message: "Novo código enviado" });
     } catch (err) {

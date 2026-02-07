@@ -31,6 +31,8 @@ import {
   Shield,
   ShieldCheck,
   Mail,
+  MailCheck,
+  MailX,
   Phone,
   Calendar,
   Building2,
@@ -188,6 +190,17 @@ export default function AdminUsers() {
                   </div>
                   <div className="flex items-center gap-2">
                     {getRoleBadge(profile)}
+                    {profile.user?.emailVerified ? (
+                      <Badge variant="outline" className="text-green-600 border-green-300 dark:text-green-400 dark:border-green-700" data-testid={`badge-verified-${profile.id}`}>
+                        <MailCheck className="h-3 w-3 mr-1" />
+                        Verificado
+                      </Badge>
+                    ) : (
+                      <Badge variant="outline" className="text-amber-600 border-amber-300 dark:text-amber-400 dark:border-amber-700" data-testid={`badge-unverified-${profile.id}`}>
+                        <MailX className="h-3 w-3 mr-1" />
+                        Não verificado
+                      </Badge>
+                    )}
                     {profile.accountType === 'company' && (
                       <Badge variant="outline" data-testid={`badge-company-${profile.id}`}>
                         <Building2 className="h-3 w-3 mr-1" />
@@ -247,6 +260,11 @@ export default function AdminUsers() {
                 <div className="flex items-center gap-2">
                   <Mail className="h-4 w-4 text-muted-foreground" />
                   <span>{viewProfile.user?.email || "—"}</span>
+                  {viewProfile.user?.emailVerified ? (
+                    <MailCheck className="h-4 w-4 text-green-500" />
+                  ) : (
+                    <MailX className="h-4 w-4 text-amber-500" />
+                  )}
                 </div>
                 <div className="flex items-center gap-2">
                   <Phone className="h-4 w-4 text-muted-foreground" />

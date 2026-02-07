@@ -3,6 +3,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useProfile } from "@/hooks/use-profiles";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
 import { LayoutDashboard, Truck, LogOut, PlusCircle, ArrowLeftRight, UserPlus, FileText, Wallet, Briefcase, Shield, DollarSign, Globe, Package, ChevronDown, Mail, User, Settings } from "lucide-react";
 import maavLogo from "@assets/05-maav-logo-site-01_1770369362820.png";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
@@ -57,13 +58,13 @@ export function Navigation() {
 
   return (
     <>
-      <nav className="border-b border-border bg-white/80 dark:bg-background/80 backdrop-blur-md sticky top-0 z-50">
+      <nav className={`border-b sticky top-0 z-50 backdrop-blur-md ${isAdmin ? 'border-primary/20 bg-slate-900/95 dark:bg-slate-950/95' : 'border-border bg-white/80 dark:bg-background/80'}`}>
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between h-16 items-center">
             <div className="flex items-center gap-8">
               <Link 
-                href="/" 
-                className="flex items-center cursor-pointer hover:opacity-80 transition-opacity"
+                href={isAdmin ? "/admin" : "/"} 
+                className="flex items-center cursor-pointer hover:opacity-80 transition-opacity gap-2"
                 data-testid="link-home-logo"
               >
                 <img 
@@ -72,29 +73,34 @@ export function Navigation() {
                   className="h-9 w-auto object-contain"
                   data-testid="img-maav-logo"
                 />
+                {isAdmin && (
+                  <Badge variant="outline" className="border-primary/50 text-primary bg-primary/10 text-xs font-bold">
+                    ADMIN
+                  </Badge>
+                )}
               </Link>
 
               <div className="hidden md:flex items-center space-x-1">
                 {isAdmin && (
                   <>
-                    <NavLink href="/admin" active={location === "/admin"} icon={Shield}>
-                      Admin
-                    </NavLink>
-                    <NavLink href="/admin/shipments" active={location === "/admin/shipments"} icon={Package}>
+                    <AdminNavLink href="/admin" active={location === "/admin"} icon={Shield}>
+                      Dashboard
+                    </AdminNavLink>
+                    <AdminNavLink href="/admin/shipments" active={location === "/admin/shipments"} icon={Package}>
                       {t("nav.shipments")}
-                    </NavLink>
-                    <NavLink href="/admin/users" active={location === "/admin/users"} icon={User}>
-                      Usuários
-                    </NavLink>
-                    <NavLink href="/admin/pricing" active={location === "/admin/pricing"} icon={DollarSign}>
+                    </AdminNavLink>
+                    <AdminNavLink href="/admin/users" active={location === "/admin/users"} icon={User}>
+                      {t("admin.users") || "Users"}
+                    </AdminNavLink>
+                    <AdminNavLink href="/admin/pricing" active={location === "/admin/pricing"} icon={DollarSign}>
                       {t("nav.pricing")}
-                    </NavLink>
-                    <NavLink href="/admin/countries" active={location === "/admin/countries"} icon={Globe}>
+                    </AdminNavLink>
+                    <AdminNavLink href="/admin/countries" active={location === "/admin/countries"} icon={Globe}>
                       {t("nav.countries")}
-                    </NavLink>
-                    <NavLink href="/admin/invitations" active={location === "/admin/invitations"} icon={Mail}>
-                      Convites
-                    </NavLink>
+                    </AdminNavLink>
+                    <AdminNavLink href="/admin/invitations" active={location === "/admin/invitations"} icon={Mail}>
+                      {t("admin.invitations") || "Invitations"}
+                    </AdminNavLink>
                   </>
                 )}
 
@@ -133,7 +139,7 @@ export function Navigation() {
               </div>
             </div>
 
-            <div className="flex items-center gap-2 sm:gap-4">
+            <div className={`flex items-center gap-2 sm:gap-4 ${isAdmin ? 'text-white' : ''}`}>
               {canSwitchRoles && (
                 <Button
                   variant="outline"
@@ -181,10 +187,10 @@ export function Navigation() {
               </DropdownMenu>
 
               <div className="hidden sm:flex flex-col items-end">
-                <span className="text-sm font-medium text-foreground" data-testid="text-nav-username">
+                <span className={`text-sm font-medium ${isAdmin ? 'text-white' : 'text-foreground'}`} data-testid="text-nav-username">
                   {user.firstName} {user.lastName}
                 </span>
-                <span className="text-xs text-muted-foreground capitalize" data-testid="text-nav-role">
+                <span className={`text-xs capitalize ${isAdmin ? 'text-slate-300' : 'text-muted-foreground'}`} data-testid="text-nav-role">
                   {isAdmin ? t("nav.admin") : isActingAsDriver ? t("nav.driver") : t("nav.customer")}
                 </span>
               </div>
@@ -276,6 +282,24 @@ function NavLink({ href, children, active, icon: Icon }: { href: string; childre
         ${active 
           ? "bg-primary/10 text-primary" 
           : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
+        }
+      `}
+    >
+      <Icon className="w-4 h-4" />
+      {children}
+    </Link>
+  );
+}
+
+function AdminNavLink({ href, children, active, icon: Icon }: { href: string; children: React.ReactNode; active: boolean; icon: any }) {
+  return (
+    <Link 
+      href={href} 
+      className={`
+        flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium transition-all duration-200
+        ${active 
+          ? "bg-primary/20 text-primary" 
+          : "text-slate-300 hover:text-white hover:bg-white/10"
         }
       `}
     >

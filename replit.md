@@ -25,7 +25,7 @@ Preferred communication style: Simple, everyday language.
 - **State Management**: TanStack Query for server state, React Hook Form for form state
 - **Styling**: Tailwind CSS with shadcn/ui component library (New York style)
 - **Build Tool**: Vite with HMR support
-- **i18n**: Custom hook-based system (`client/src/lib/i18n.ts`) with EN and PT-BR translations
+- **i18n**: Custom hook-based system (`client/src/lib/i18n.ts`) with EN, PT-BR, AR (with RTL), and ES translations
 
 The frontend uses a page-based structure with protected routes wrapped by `AuthWrapper` (auth check) and `AdminGuard` (admin role check for /admin/* routes).
 
