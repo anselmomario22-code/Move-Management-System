@@ -818,16 +818,48 @@ export async function registerRoutes(
         password: z.string().min(1),
       }).parse(req.body);
 
+      const normalizedEmail = email.toLowerCase().trim();
       const user = await db.query.users.findFirst({
-        where: (u, { eq: eq2 }) => eq2(u.email, email)
+        where: (u, { eq: eq2 }) => eq2(u.email, normalizedEmail)
       });
 
-      if (!user || !user.passwordHash) {
+      if (!user) {
+        const userByOriginal = await db.query.users.findFirst({
+          where: (u, { eq: eq2 }) => eq2(u.email, email)
+        });
+        if (!userByOriginal || !userByOriginal.passwordHash) {
+          console.log("[admin-login] User not found for email:", email);
+          return res.status(401).json({ message: "Email ou senha inválidos" });
+        }
+        const isValid = await bcrypt.compare(password, userByOriginal.passwordHash);
+        if (!isValid) {
+          console.log("[admin-login] Invalid password for:", email);
+          return res.status(401).json({ message: "Email ou senha inválidos" });
+        }
+        const profile = await storage.getProfile(userByOriginal.id);
+        if (!profile || profile.role !== 'admin') {
+          return res.status(403).json({ message: "Acesso negado. Esta conta não tem permissões de administrador." });
+        }
+        const sessionUser = { claims: { sub: userByOriginal.id }, auth_type: 'password' };
+        req.login(sessionUser, (loginErr: any) => {
+          if (loginErr) return res.status(500).json({ message: "Erro ao fazer login" });
+          res.json({
+            success: true,
+            user: { id: userByOriginal.id, email: userByOriginal.email, firstName: userByOriginal.firstName, lastName: userByOriginal.lastName },
+            adminLevel: profile.adminLevel,
+          });
+        });
+        return;
+      }
+
+      if (!user.passwordHash) {
+        console.log("[admin-login] No password hash for:", email);
         return res.status(401).json({ message: "Email ou senha inválidos" });
       }
 
       const isValid = await bcrypt.compare(password, user.passwordHash);
       if (!isValid) {
+        console.log("[admin-login] Invalid password for:", email);
         return res.status(401).json({ message: "Email ou senha inválidos" });
       }
 
@@ -855,6 +887,7 @@ export async function registerRoutes(
       if (err instanceof z.ZodError) {
         return res.status(400).json({ message: err.errors[0].message });
       }
+      console.error("[admin-login] Error:", err);
       res.status(500).json({ message: "Erro ao fazer login" });
     }
   });
