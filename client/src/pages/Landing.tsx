@@ -86,8 +86,30 @@ export default function Landing() {
     clientType: "",
     hasInvoice: "",
     pickupLocation: "",
+    pickupNumber: "",
+    pickupNeighborhood: "",
+    pickupCity: "",
+    pickupState: "",
+    pickupPostalCode: "",
     deliveryLocation: "",
+    deliveryNumber: "",
+    deliveryNeighborhood: "",
+    deliveryCity: "",
+    deliveryState: "",
+    deliveryPostalCode: "",
   });
+
+  const applyPostalCodeMask = (value: string): string => {
+    if (regional.countryCode === "BR") {
+      const digits = value.replace(/\D/g, '').slice(0, 8);
+      if (digits.length <= 5) return digits;
+      return `${digits.slice(0, 5)}-${digits.slice(5, 8)}`;
+    }
+    if (regional.countryCode === "US") {
+      return value.replace(/\D/g, '').slice(0, 5);
+    }
+    return value.slice(0, 10);
+  };
   const quoteFormRef = useRef<HTMLDivElement>(null);
 
   const handleShipNow = () => {
@@ -100,7 +122,7 @@ export default function Landing() {
 
   const handleQuoteSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!quoteForm.name || !quoteForm.email || !quoteForm.whatsapp || !quoteForm.clientType || !quoteForm.hasInvoice || !quoteForm.pickupLocation || !quoteForm.deliveryLocation) {
+    if (!quoteForm.name || !quoteForm.email || !quoteForm.whatsapp || !quoteForm.clientType || !quoteForm.hasInvoice || !quoteForm.pickupLocation || !quoteForm.pickupCity || !quoteForm.deliveryLocation || !quoteForm.deliveryCity) {
       toast({ title: t("landing.quoteError"), variant: "destructive" });
       return;
     }
@@ -701,23 +723,154 @@ export default function Landing() {
                   </div>
                 </div>
 
-                <div className="space-y-2">
-                  <Label>{t("landing.quotePickup")}</Label>
+                <div className="space-y-3 p-4 border rounded-md">
+                  <Label className="text-base font-semibold">{t("landing.quotePickup")}</Label>
                   <LocationInput
                     value={quoteForm.pickupLocation}
                     onChange={(address) => setQuoteForm({ ...quoteForm, pickupLocation: address })}
-                    placeholder={t("landing.quotePickup")}
+                    placeholder={regional.addressPlaceholder}
                     data-testid="input-quote-pickup"
                   />
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <Label className="text-xs text-muted-foreground">{t("landing.addressNumber")}</Label>
+                      <Input
+                        value={quoteForm.pickupNumber}
+                        onChange={(e) => setQuoteForm({ ...quoteForm, pickupNumber: e.target.value })}
+                        placeholder={t("landing.addressNumberPlaceholder")}
+                        data-testid="input-quote-pickup-number"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs text-muted-foreground">{t("landing.addressNeighborhood")}</Label>
+                      <Input
+                        value={quoteForm.pickupNeighborhood}
+                        onChange={(e) => setQuoteForm({ ...quoteForm, pickupNeighborhood: e.target.value })}
+                        placeholder={t("landing.addressNeighborhoodPlaceholder")}
+                        data-testid="input-quote-pickup-neighborhood"
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <Label className="text-xs text-muted-foreground">{regional.cityLabel}</Label>
+                      <Input
+                        value={quoteForm.pickupCity}
+                        onChange={(e) => setQuoteForm({ ...quoteForm, pickupCity: e.target.value })}
+                        placeholder={regional.cityLabel}
+                        required
+                        data-testid="input-quote-pickup-city"
+                      />
+                    </div>
+                    {regional.hasStateField && (
+                      <div className="space-y-1">
+                        <Label className="text-xs text-muted-foreground">{regional.stateLabel}</Label>
+                        <Input
+                          value={quoteForm.pickupState}
+                          onChange={(e) => setQuoteForm({ ...quoteForm, pickupState: e.target.value })}
+                          placeholder={regional.statePlaceholder}
+                          data-testid="input-quote-pickup-state"
+                        />
+                      </div>
+                    )}
+                    {!regional.hasStateField && (
+                      <div className="space-y-1">
+                        <Label className="text-xs text-muted-foreground">{regional.postalCodeLabel}</Label>
+                        <Input
+                          value={quoteForm.pickupPostalCode}
+                          onChange={(e) => setQuoteForm({ ...quoteForm, pickupPostalCode: applyPostalCodeMask(e.target.value) })}
+                          placeholder={regional.postalCodePlaceholder}
+                          data-testid="input-quote-pickup-postal"
+                        />
+                      </div>
+                    )}
+                  </div>
+                  {regional.hasStateField && (
+                    <div className="space-y-1">
+                      <Label className="text-xs text-muted-foreground">{regional.postalCodeLabel}</Label>
+                      <Input
+                        value={quoteForm.pickupPostalCode}
+                        onChange={(e) => setQuoteForm({ ...quoteForm, pickupPostalCode: applyPostalCodeMask(e.target.value) })}
+                        placeholder={regional.postalCodePlaceholder}
+                        data-testid="input-quote-pickup-postal"
+                      />
+                    </div>
+                  )}
                 </div>
-                <div className="space-y-2">
-                  <Label>{t("landing.quoteDelivery")}</Label>
+
+                <div className="space-y-3 p-4 border rounded-md">
+                  <Label className="text-base font-semibold">{t("landing.quoteDelivery")}</Label>
                   <LocationInput
                     value={quoteForm.deliveryLocation}
                     onChange={(address) => setQuoteForm({ ...quoteForm, deliveryLocation: address })}
-                    placeholder={t("landing.quoteDelivery")}
+                    placeholder={regional.addressPlaceholder}
                     data-testid="input-quote-delivery"
                   />
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <Label className="text-xs text-muted-foreground">{t("landing.addressNumber")}</Label>
+                      <Input
+                        value={quoteForm.deliveryNumber}
+                        onChange={(e) => setQuoteForm({ ...quoteForm, deliveryNumber: e.target.value })}
+                        placeholder={t("landing.addressNumberPlaceholder")}
+                        data-testid="input-quote-delivery-number"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs text-muted-foreground">{t("landing.addressNeighborhood")}</Label>
+                      <Input
+                        value={quoteForm.deliveryNeighborhood}
+                        onChange={(e) => setQuoteForm({ ...quoteForm, deliveryNeighborhood: e.target.value })}
+                        placeholder={t("landing.addressNeighborhoodPlaceholder")}
+                        data-testid="input-quote-delivery-neighborhood"
+                      />
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <Label className="text-xs text-muted-foreground">{regional.cityLabel}</Label>
+                      <Input
+                        value={quoteForm.deliveryCity}
+                        onChange={(e) => setQuoteForm({ ...quoteForm, deliveryCity: e.target.value })}
+                        placeholder={regional.cityLabel}
+                        required
+                        data-testid="input-quote-delivery-city"
+                      />
+                    </div>
+                    {regional.hasStateField && (
+                      <div className="space-y-1">
+                        <Label className="text-xs text-muted-foreground">{regional.stateLabel}</Label>
+                        <Input
+                          value={quoteForm.deliveryState}
+                          onChange={(e) => setQuoteForm({ ...quoteForm, deliveryState: e.target.value })}
+                          placeholder={regional.statePlaceholder}
+                          data-testid="input-quote-delivery-state"
+                        />
+                      </div>
+                    )}
+                    {!regional.hasStateField && (
+                      <div className="space-y-1">
+                        <Label className="text-xs text-muted-foreground">{regional.postalCodeLabel}</Label>
+                        <Input
+                          value={quoteForm.deliveryPostalCode}
+                          onChange={(e) => setQuoteForm({ ...quoteForm, deliveryPostalCode: applyPostalCodeMask(e.target.value) })}
+                          placeholder={regional.postalCodePlaceholder}
+                          data-testid="input-quote-delivery-postal"
+                        />
+                      </div>
+                    )}
+                  </div>
+                  {regional.hasStateField && (
+                    <div className="space-y-1">
+                      <Label className="text-xs text-muted-foreground">{regional.postalCodeLabel}</Label>
+                      <Input
+                        value={quoteForm.deliveryPostalCode}
+                        onChange={(e) => setQuoteForm({ ...quoteForm, deliveryPostalCode: applyPostalCodeMask(e.target.value) })}
+                        placeholder={regional.postalCodePlaceholder}
+                        data-testid="input-quote-delivery-postal"
+                      />
+                    </div>
+                  )}
                 </div>
 
                 <Button

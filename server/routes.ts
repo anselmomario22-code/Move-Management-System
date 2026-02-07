@@ -2268,9 +2268,12 @@ export async function registerRoutes(
 
   app.post('/api/quote-request', async (req, res) => {
     try {
-      const { name, email, whatsapp, clientType, hasInvoice, pickupLocation, deliveryLocation } = req.body;
+      const { name, email, whatsapp, clientType, hasInvoice, 
+        pickupLocation, pickupNumber, pickupNeighborhood, pickupCity, pickupState, pickupPostalCode,
+        deliveryLocation, deliveryNumber, deliveryNeighborhood, deliveryCity, deliveryState, deliveryPostalCode
+      } = req.body;
 
-      if (!name || !email || !whatsapp || !clientType || !hasInvoice || !pickupLocation || !deliveryLocation) {
+      if (!name || !email || !whatsapp || !clientType || !hasInvoice || !pickupLocation || !pickupCity || !deliveryLocation || !deliveryCity) {
         return res.status(400).json({ message: "All fields are required" });
       }
 
@@ -2279,14 +2282,27 @@ export async function registerRoutes(
         return res.status(400).json({ message: "Invalid email address" });
       }
 
+      const formatFullAddress = (location: string, number: string, neighborhood: string, city: string, state: string, postalCode: string) => {
+        const parts = [location];
+        if (number) parts.push(`N° ${number}`);
+        if (neighborhood) parts.push(neighborhood);
+        if (city) parts.push(city);
+        if (state) parts.push(state);
+        if (postalCode) parts.push(postalCode);
+        return parts.join(', ');
+      };
+
+      const fullPickup = formatFullAddress(pickupLocation, pickupNumber || '', pickupNeighborhood || '', pickupCity, pickupState || '', pickupPostalCode || '');
+      const fullDelivery = formatFullAddress(deliveryLocation, deliveryNumber || '', deliveryNeighborhood || '', deliveryCity, deliveryState || '', deliveryPostalCode || '');
+
       const sent = await sendQuoteRequestEmail({
         name,
         email,
         whatsapp,
         clientType,
         hasInvoice,
-        pickupLocation,
-        deliveryLocation,
+        pickupLocation: fullPickup,
+        deliveryLocation: fullDelivery,
       });
 
       res.json({ success: true, emailSent: sent });
