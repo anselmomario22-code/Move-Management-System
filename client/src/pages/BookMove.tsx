@@ -11,7 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { LocationInput } from "@/components/LocationInput";
-import { ArrowLeft, MapPin, Calendar as CalendarIcon, Package, Bike, Car, Truck, Check, Loader2, LogIn, CreditCard, QrCode, Banknote, Copy, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, MapPin, Calendar as CalendarIcon, Package, Bike, Car, Truck, Check, Loader2, LogIn, CreditCard, QrCode, Banknote, Copy, CheckCircle2, Mail, Lock, Eye, EyeOff, LayoutDashboard } from "lucide-react";
 import { z } from "zod";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -43,6 +43,8 @@ function createFormSchema(t: (key: any) => string) {
     guestEmail: z.string().email("Email inválido").optional().or(z.literal("")),
     guestPhone: z.string().min(8, "Telefone é obrigatório").optional().or(z.literal("")),
     guestWhatsapp: z.string().optional(),
+    guestPassword: z.string().min(6, "Senha deve ter pelo menos 6 caracteres").optional().or(z.literal("")),
+    guestPasswordConfirm: z.string().optional().or(z.literal("")),
   }).refine(
     (data) => data.isImmediate || (data.scheduledDate && data.scheduledDate.length > 0),
     {
@@ -79,13 +81,15 @@ export default function BookMove() {
 
   const isGuest = !user;
 
-  const GUEST_STEPS = [t("booking.stepVehicle"), t("booking.stepLocations"), t("booking.stepDetails"), "Seus Dados", t("booking.stepReview"), "Pagamento"];
+  const GUEST_STEPS = [t("booking.stepVehicle"), t("booking.stepLocations"), t("booking.stepDetails"), "Seus Dados", "Verificação", t("booking.stepReview"), "Pagamento"];
   const LOGGED_STEPS = [t("booking.stepVehicle"), t("booking.stepLocations"), t("booking.stepDetails"), t("booking.stepReview")];
   const STEPS = isGuest ? GUEST_STEPS : LOGGED_STEPS;
   const lastStep = STEPS.length - 1;
 
-  const GUEST_REVIEW_STEP = 4;
-  const GUEST_PAYMENT_STEP = 5;
+  const GUEST_DATA_STEP = 3;
+  const GUEST_VERIFY_STEP = 4;
+  const GUEST_REVIEW_STEP = 5;
+  const GUEST_PAYMENT_STEP = 6;
 
   const form = useForm<BookingForm>({
     resolver: zodResolver(createFormSchema(t)),
@@ -110,6 +114,8 @@ export default function BookMove() {
       guestEmail: "",
       guestPhone: "",
       guestWhatsapp: "",
+      guestPassword: "",
+      guestPasswordConfirm: "",
     },
   });
 
@@ -120,12 +126,16 @@ export default function BookMove() {
   const [priceCurrency, setPriceCurrency] = useState("BRL");
   const [isCalculating, setIsCalculating] = useState(false);
 
-  // Guest booking state
   const [guestMoveId, setGuestMoveId] = useState<number | null>(null);
   const [guestTrackingCode, setGuestTrackingCode] = useState<string | null>(null);
   const [isCreatingBooking, setIsCreatingBooking] = useState(false);
+  const [isRegistering, setIsRegistering] = useState(false);
+  const [isVerifying, setIsVerifying] = useState(false);
+  const [verificationCode, setVerificationCode] = useState("");
+  const [verificationCodeFromServer, setVerificationCodeFromServer] = useState<string | null>(null);
+  const [registeredEmail, setRegisteredEmail] = useState<string | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
 
-  // Payment state
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<PaymentMethod | null>(null);
   const [pixCode, setPixCode] = useState<string | null>(null);
   const [paymentId, setPaymentId] = useState<number | null>(null);
@@ -181,31 +191,128 @@ export default function BookMove() {
     },
   });
 
-  const createGuestBooking = async () => {
+  const registerMutation = useMutation({
+    mutationFn: async (data: { firstName: string; lastName: string; email: string; password: string; phone: string }) => {
+      const res = await apiRequest("POST", "/api/auth/register", data);
+      return res.json();
+    },
+  });
+
+  const verifyEmailMutation = useMutation({
+    mutationFn: async (data: { email: string; code: string }) => {
+      const res = await apiRequest("POST", "/api/auth/verify-email", data);
+      return res.json();
+    },
+  });
+
+  const resendCodeMutation = useMutation({
+    mutationFn: async (data: { email: string }) => {
+      const res = await apiRequest("POST", "/api/auth/resend-code", data);
+      return res.json();
+    },
+  });
+
+  const handleRegister = async () => {
     const data = form.getValues();
 
     const errors: string[] = [];
     if (!data.guestFirstName || data.guestFirstName.length < 2) {
-      errors.push("Nome é obrigatório (mínimo 2 caracteres)");
-      form.setError("guestFirstName", { message: "Nome é obrigatório" });
+      errors.push("Nome é obrigatório");
+      form.setError("guestFirstName", { message: "Nome é obrigatório (mínimo 2 caracteres)" });
     }
     if (!data.guestLastName || data.guestLastName.length < 2) {
-      errors.push("Sobrenome é obrigatório (mínimo 2 caracteres)");
-      form.setError("guestLastName", { message: "Sobrenome é obrigatório" });
+      errors.push("Sobrenome é obrigatório");
+      form.setError("guestLastName", { message: "Sobrenome é obrigatório (mínimo 2 caracteres)" });
     }
     if (!data.guestEmail || !data.guestEmail.includes('@')) {
       errors.push("Email válido é obrigatório");
       form.setError("guestEmail", { message: "Email válido é obrigatório" });
     }
     if (!data.guestPhone || data.guestPhone.length < 8) {
-      errors.push("Telefone é obrigatório (mínimo 8 dígitos)");
-      form.setError("guestPhone", { message: "Telefone é obrigatório" });
+      errors.push("Telefone é obrigatório");
+      form.setError("guestPhone", { message: "Telefone é obrigatório (mínimo 8 dígitos)" });
+    }
+    if (!data.guestPassword || data.guestPassword.length < 6) {
+      errors.push("Senha é obrigatória");
+      form.setError("guestPassword", { message: "Senha deve ter pelo menos 6 caracteres" });
+    }
+    if (data.guestPassword !== data.guestPasswordConfirm) {
+      errors.push("Senhas não conferem");
+      form.setError("guestPasswordConfirm", { message: "As senhas não conferem" });
     }
 
-    if (errors.length > 0) {
+    if (errors.length > 0) return false;
+
+    setIsRegistering(true);
+    try {
+      const result = await registerMutation.mutateAsync({
+        firstName: data.guestFirstName!,
+        lastName: data.guestLastName!,
+        email: data.guestEmail!,
+        password: data.guestPassword!,
+        phone: data.guestPhone!,
+      });
+
+      setRegisteredEmail(data.guestEmail!);
+      setVerificationCodeFromServer(result.verificationCode);
+      setIsRegistering(false);
+      return true;
+    } catch (error: any) {
+      setIsRegistering(false);
+      toast({
+        title: "Erro ao criar conta",
+        description: error.message || "Tente novamente",
+        variant: "destructive",
+      });
       return false;
     }
+  };
 
+  const handleVerifyEmail = async () => {
+    if (!registeredEmail || verificationCode.length !== 6) return;
+
+    setIsVerifying(true);
+    try {
+      await verifyEmailMutation.mutateAsync({
+        email: registeredEmail,
+        code: verificationCode,
+      });
+
+      await queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+      await queryClient.invalidateQueries({ queryKey: ["/api/profiles/me"] });
+
+      toast({
+        title: "Email verificado!",
+        description: "Sua conta foi verificada. Criando sua reserva...",
+      });
+
+      await createBookingAfterVerification();
+
+      setIsVerifying(false);
+      setStep(GUEST_REVIEW_STEP);
+    } catch (error: any) {
+      setIsVerifying(false);
+      toast({
+        title: "Erro na verificação",
+        description: error.message || "Código inválido. Tente novamente.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleResendCode = async () => {
+    if (!registeredEmail) return;
+    try {
+      const result = await resendCodeMutation.mutateAsync({ email: registeredEmail });
+      setVerificationCodeFromServer(result.verificationCode);
+      toast({ title: "Código reenviado", description: "Um novo código foi gerado." });
+    } catch (error: any) {
+      toast({ title: "Erro", description: error.message || "Não foi possível reenviar o código.", variant: "destructive" });
+    }
+  };
+
+  const createBookingAfterVerification = async () => {
+    const data = form.getValues();
     const finalIsImmediate = !data.scheduledDate || data.scheduledDate === "";
 
     setIsCreatingBooking(true);
@@ -237,7 +344,6 @@ export default function BookMove() {
       setGuestMoveId(result.moveId);
       setGuestTrackingCode(result.trackingCode);
       setIsCreatingBooking(false);
-      return true;
     } catch (error: any) {
       setIsCreatingBooking(false);
       toast({
@@ -245,13 +351,12 @@ export default function BookMove() {
         description: error.message || "Tente novamente",
         variant: "destructive",
       });
-      return false;
     }
   };
 
   const handleGuestPay = async () => {
     if (!selectedPaymentMethod || !guestMoveId) return;
-    const email = form.getValues("guestEmail") || "";
+    const email = form.getValues("guestEmail") || registeredEmail || "";
 
     guestPayMutation.mutate(
       { moveId: guestMoveId, method: selectedPaymentMethod, email },
@@ -289,7 +394,7 @@ export default function BookMove() {
 
   const handleGuestConfirmPayment = () => {
     if (!paymentId) return;
-    const email = form.getValues("guestEmail") || "";
+    const email = form.getValues("guestEmail") || registeredEmail || "";
 
     guestConfirmMutation.mutate(
       { paymentId, email },
@@ -328,7 +433,7 @@ export default function BookMove() {
       } catch (e: any) {
         const msg = e?.message || "";
         if (!msg.includes("already exists")) {
-          toast({ title: "Erro", description: msg || t("booking.errorCreatingProfile"), variant: "destructive" });
+          toast({ title: "Erro", description: msg || "Erro ao criar perfil", variant: "destructive" });
           return;
         }
       }
@@ -357,7 +462,7 @@ export default function BookMove() {
         setLocation("/dashboard");
       },
       onError: (error: any) => {
-        toast({ title: "Erro", description: error?.message || t("booking.errorBooking"), variant: "destructive" });
+        toast({ title: "Erro", description: error?.message || "Erro ao criar reserva", variant: "destructive" });
       },
     });
   };
@@ -375,12 +480,9 @@ export default function BookMove() {
       isValid = await form.trigger(["pickupAddress", "dropoffAddress"]);
     }
 
-    if (step === 3 && isGuest) {
-      isValid = await form.trigger(["guestFirstName", "guestLastName", "guestEmail", "guestPhone"]);
-      if (!isValid) return;
-
-      const bookingCreated = await createGuestBooking();
-      if (!bookingCreated) return;
+    if (step === GUEST_DATA_STEP && isGuest) {
+      const registered = await handleRegister();
+      if (!registered) return;
     }
 
     if (isValid) {
@@ -659,13 +761,13 @@ export default function BookMove() {
                   </div>
                 )}
 
-                {/* Guest Step 3: Your Data */}
-                {step === 3 && isGuest && (
+                {/* Guest Step 3: Your Data with Password */}
+                {step === GUEST_DATA_STEP && isGuest && (
                   <div className="space-y-6 animate-in fade-in duration-300">
                     <div className="bg-gradient-to-br from-primary/10 to-accent/10 p-6 rounded-2xl border border-primary/20">
-                      <h3 className="text-lg font-bold mb-2" data-testid="text-guest-data-title">Seus Dados</h3>
+                      <h3 className="text-lg font-bold mb-2" data-testid="text-guest-data-title">Crie sua Conta</h3>
                       <p className="text-sm text-muted-foreground">
-                        Para finalizar, precisamos de algumas informações suas. Sua conta será criada automaticamente.
+                        Para finalizar sua reserva, crie uma conta com email e senha. Você receberá um código de verificação.
                       </p>
                     </div>
 
@@ -709,9 +811,6 @@ export default function BookMove() {
                             <Input type="email" placeholder="seu.email@exemplo.com" {...field} data-testid="input-guest-email" />
                           </FormControl>
                           <FormMessage />
-                          <p className="text-xs text-muted-foreground">
-                            Enviaremos os detalhes da sua reserva para este email
-                          </p>
                         </FormItem>
                       )}
                     />
@@ -739,16 +838,142 @@ export default function BookMove() {
                           <FormControl>
                             <Input type="tel" placeholder="+55 11 98765-4321" {...field} data-testid="input-guest-whatsapp" />
                           </FormControl>
-                          <FormMessage />
                           <p className="text-xs text-muted-foreground">Se diferente do telefone acima</p>
                         </FormItem>
                       )}
                     />
 
+                    <div className="border-t pt-4">
+                      <div className="flex items-center gap-2 mb-4">
+                        <Lock className="w-4 h-4 text-primary" />
+                        <span className="font-semibold text-sm">Crie sua senha</span>
+                      </div>
+
+                      <div className="space-y-4">
+                        <FormField
+                          control={form.control}
+                          name="guestPassword"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Senha *</FormLabel>
+                              <FormControl>
+                                <div className="relative">
+                                  <Input
+                                    type={showPassword ? "text" : "password"}
+                                    placeholder="Mínimo 6 caracteres"
+                                    {...field}
+                                    data-testid="input-guest-password"
+                                  />
+                                  <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="icon"
+                                    className="absolute right-1 top-1/2 -translate-y-1/2"
+                                    onClick={() => setShowPassword(!showPassword)}
+                                    data-testid="button-toggle-password"
+                                    tabIndex={-1}
+                                  >
+                                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                                  </Button>
+                                </div>
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+
+                        <FormField
+                          control={form.control}
+                          name="guestPasswordConfirm"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel>Confirmar Senha *</FormLabel>
+                              <FormControl>
+                                <Input
+                                  type={showPassword ? "text" : "password"}
+                                  placeholder="Repita a senha"
+                                  {...field}
+                                  data-testid="input-guest-password-confirm"
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+                    </div>
+
                     <div className="p-4 bg-muted/50 rounded-lg border border-muted-foreground/20 text-sm">
                       <p className="text-muted-foreground">
                         Seus dados estão seguros conosco e serão usados apenas para confirmação e acompanhamento da sua reserva.
                       </p>
+                    </div>
+                  </div>
+                )}
+
+                {/* Guest Step 4: Email Verification */}
+                {step === GUEST_VERIFY_STEP && isGuest && (
+                  <div className="space-y-6 animate-in fade-in duration-300">
+                    <div className="flex flex-col items-center gap-4 py-4">
+                      <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
+                        <Mail className="w-8 h-8 text-primary" />
+                      </div>
+                      <h3 className="text-xl font-bold text-center" data-testid="text-verify-title">Verifique seu Email</h3>
+                      <p className="text-sm text-muted-foreground text-center max-w-md">
+                        Enviamos um código de verificação de 6 dígitos para <strong className="text-foreground">{registeredEmail}</strong>.
+                        Digite o código abaixo para confirmar sua conta.
+                      </p>
+                    </div>
+
+                    {verificationCodeFromServer && (
+                      <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg p-4 text-center">
+                        <p className="text-xs text-amber-600 dark:text-amber-400 mb-1">Modo Demo - Código de verificação:</p>
+                        <p className="text-2xl font-mono font-bold text-amber-800 dark:text-amber-200 tracking-widest" data-testid="text-demo-code">
+                          {verificationCodeFromServer}
+                        </p>
+                      </div>
+                    )}
+
+                    <div className="flex justify-center">
+                      <Input
+                        type="text"
+                        maxLength={6}
+                        placeholder="000000"
+                        value={verificationCode}
+                        onChange={(e) => setVerificationCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                        className="text-center text-2xl font-mono tracking-[0.5em] w-56 h-14"
+                        data-testid="input-verification-code"
+                      />
+                    </div>
+
+                    <Button
+                      type="button"
+                      className="w-full font-semibold"
+                      disabled={verificationCode.length !== 6 || isVerifying || isCreatingBooking}
+                      onClick={handleVerifyEmail}
+                      data-testid="button-verify-email"
+                    >
+                      {isVerifying || isCreatingBooking ? (
+                        <>
+                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                          {isCreatingBooking ? "Criando reserva..." : "Verificando..."}
+                        </>
+                      ) : (
+                        "Verificar e Continuar"
+                      )}
+                    </Button>
+
+                    <div className="text-center">
+                      <Button
+                        type="button"
+                        variant="link"
+                        className="text-sm"
+                        onClick={handleResendCode}
+                        disabled={resendCodeMutation.isPending}
+                        data-testid="button-resend-code"
+                      >
+                        {resendCodeMutation.isPending ? "Reenviando..." : "Não recebeu o código? Reenviar"}
+                      </Button>
                     </div>
                   </div>
                 )}
@@ -798,7 +1023,7 @@ export default function BookMove() {
                   </div>
                 )}
 
-                {/* Guest Step 4: Review (after booking created) */}
+                {/* Guest Step 5: Review (after verification and booking created) */}
                 {step === GUEST_REVIEW_STEP && isGuest && (
                   <div className="space-y-6 animate-in fade-in duration-300">
                     <div className="bg-green-50 dark:bg-green-900/20 p-4 rounded-xl border border-green-200 dark:border-green-800 flex items-center gap-3">
@@ -845,12 +1070,12 @@ export default function BookMove() {
                     </div>
 
                     <div className="p-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg text-amber-800 dark:text-amber-200 text-sm font-medium">
-                      O pagamento é obrigatório para iniciar a coleta do seu pedido. Clique em "Próximo" para pagar.
+                      O pagamento é obrigatório para iniciar a coleta do seu pedido. Clique em "Pagar agora" para continuar.
                     </div>
                   </div>
                 )}
 
-                {/* Guest Step 5: Payment */}
+                {/* Guest Step 6: Payment */}
                 {step === GUEST_PAYMENT_STEP && isGuest && (
                   <div className="space-y-6 animate-in fade-in duration-300">
                     <div className="flex items-center gap-2 text-lg font-semibold border-b pb-2">
@@ -991,11 +1216,11 @@ export default function BookMove() {
                         <div className="flex flex-col gap-2 w-full mt-4">
                           <Button
                             type="button"
-                            onClick={() => { window.location.href = "/api/login"; }}
-                            data-testid="button-login-after-payment"
+                            onClick={() => setLocation("/dashboard")}
+                            data-testid="button-go-to-dashboard"
                           >
-                            <LogIn className="w-4 h-4 mr-2" />
-                            Entrar para gerenciar seus envios
+                            <LayoutDashboard className="w-4 h-4 mr-2" />
+                            Gerenciar meus envios
                           </Button>
                           <Button
                             type="button"
@@ -1013,17 +1238,14 @@ export default function BookMove() {
 
                 {/* Navigation buttons */}
                 <div className="flex justify-between pt-4 border-t gap-4">
-                  {/* Hide back button on payment success */}
+                  {/* Hide back button on payment success or verification/review/payment steps for guests */}
                   {!(step === GUEST_PAYMENT_STEP && isGuest && paymentStep === "success") && (
                     <Button
                       type="button"
                       variant="outline"
                       onClick={(e) => {
                         e.preventDefault();
-                        if (step === GUEST_PAYMENT_STEP && isGuest) {
-                          return;
-                        }
-                        if (step === GUEST_REVIEW_STEP && isGuest) {
+                        if (isGuest && step >= GUEST_VERIFY_STEP) {
                           return;
                         }
                         if (step > 0) {
@@ -1032,35 +1254,35 @@ export default function BookMove() {
                           setLocation("/");
                         }
                       }}
-                      disabled={(isGuest && (step === GUEST_REVIEW_STEP || step === GUEST_PAYMENT_STEP))}
+                      disabled={isGuest && step >= GUEST_VERIFY_STEP}
                       data-testid="button-step-back"
                     >
                       {t("common.back")}
                     </Button>
                   )}
 
-                  {/* For guest: show Next on steps 0-2 and review step; show nothing on payment step */}
+                  {/* For guest: show Next on steps 0-2 and data step; verification has its own button; review has pay button */}
                   {isGuest ? (
                     <>
-                      {step < 3 && (
+                      {step < GUEST_DATA_STEP && (
                         <Button type="button" onClick={nextStep} data-testid="button-next">
                           {t("common.next")}
                         </Button>
                       )}
-                      {step === 3 && (
+                      {step === GUEST_DATA_STEP && (
                         <Button
                           type="button"
                           onClick={nextStep}
-                          disabled={isCreatingBooking || guestBookingMutation.isPending}
+                          disabled={isRegistering || registerMutation.isPending}
                           data-testid="button-next"
                         >
-                          {isCreatingBooking || guestBookingMutation.isPending ? (
+                          {isRegistering || registerMutation.isPending ? (
                             <>
                               <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                               Criando conta...
                             </>
                           ) : (
-                            t("common.next")
+                            "Criar Conta e Continuar"
                           )}
                         </Button>
                       )}

@@ -13,6 +13,7 @@ import { eq } from "drizzle-orm";
 import multer from "multer";
 import path from "path";
 import { randomUUID } from "crypto";
+import bcrypt from "bcryptjs";
 
 const uploadStorage = multer.diskStorage({
   destination: 'uploads/',
@@ -437,6 +438,229 @@ export async function registerRoutes(
         return res.status(400).json({ message: err.errors[0].message });
       }
       throw err;
+    }
+  });
+
+  // Email/Password Registration
+  app.post("/api/auth/register", async (req: any, res) => {
+    try {
+      const registerSchema = z.object({
+        firstName: z.string().min(2, "Nome é obrigatório"),
+        lastName: z.string().min(2, "Sobrenome é obrigatório"),
+        email: z.string().email("Email inválido"),
+        password: z.string().min(6, "Senha deve ter pelo menos 6 caracteres"),
+        phone: z.string().min(8, "Telefone é obrigatório"),
+      });
+      const input = registerSchema.parse(req.body);
+
+      const existingUser = await db.query.users.findFirst({
+        where: (u, { eq: eq2 }) => eq2(u.id, input.email)
+      });
+      const existingByEmail = await db.query.users.findFirst({
+        where: (u, { eq: eq2 }) => eq2(u.email, input.email)
+      });
+
+      if (existingByEmail) {
+        if (existingByEmail.passwordHash) {
+          return res.status(409).json({ message: "Este email já está cadastrado. Faça login." });
+        }
+        const passwordHash = await bcrypt.hash(input.password, 10);
+        const verificationCode = Math.floor(100000 + Math.random() * 900000).toString();
+        const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+
+        await db.update(users).set({
+          passwordHash,
+          firstName: input.firstName,
+          lastName: input.lastName,
+          verificationCode,
+          verificationCodeExpiresAt: expiresAt,
+          updatedAt: new Date(),
+        }).where(eq(users.id, existingByEmail.id));
+
+        const profile = await storage.getProfile(existingByEmail.id);
+        if (!profile) {
+          await storage.createProfile(existingByEmail.id, {
+            role: 'customer',
+            phone: input.phone,
+            activeRole: 'customer',
+          });
+        }
+
+        return res.status(201).json({
+          success: true,
+          userId: existingByEmail.id,
+          verificationCode,
+          message: "Conta atualizada. Verifique seu email.",
+        });
+      }
+
+      const passwordHash = await bcrypt.hash(input.password, 10);
+      const verificationCode = Math.floor(100000 + Math.random() * 900000).toString();
+      const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+
+      const [newUser] = await db.insert(users).values({
+        email: input.email,
+        firstName: input.firstName,
+        lastName: input.lastName,
+        passwordHash,
+        emailVerified: false,
+        verificationCode,
+        verificationCodeExpiresAt: expiresAt,
+      }).returning();
+
+      await storage.createProfile(newUser.id, {
+        role: 'customer',
+        phone: input.phone,
+        activeRole: 'customer',
+      });
+
+      res.status(201).json({
+        success: true,
+        userId: newUser.id,
+        verificationCode,
+        message: "Conta criada. Verifique seu email.",
+      });
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      console.error("Registration error:", err);
+      res.status(500).json({ message: "Erro ao criar conta" });
+    }
+  });
+
+  // Email Verification
+  app.post("/api/auth/verify-email", async (req: any, res) => {
+    try {
+      const { email, code } = z.object({
+        email: z.string().email(),
+        code: z.string().length(6),
+      }).parse(req.body);
+
+      const user = await db.query.users.findFirst({
+        where: (u, { eq: eq2 }) => eq2(u.email, email)
+      });
+
+      if (!user) return res.status(404).json({ message: "Usuário não encontrado" });
+
+      if (user.emailVerified) {
+        return res.status(400).json({ message: "Email já verificado" });
+      }
+
+      if (user.verificationCode !== code) {
+        return res.status(400).json({ message: "Código de verificação inválido" });
+      }
+
+      if (user.verificationCodeExpiresAt && new Date() > user.verificationCodeExpiresAt) {
+        return res.status(400).json({ message: "Código expirado. Solicite um novo." });
+      }
+
+      await db.update(users).set({
+        emailVerified: true,
+        verificationCode: null,
+        verificationCodeExpiresAt: null,
+        updatedAt: new Date(),
+      }).where(eq(users.id, user.id));
+
+      const sessionUser = {
+        claims: { sub: user.id },
+        auth_type: 'password',
+      };
+
+      req.login(sessionUser, (loginErr: any) => {
+        if (loginErr) {
+          console.error("Auto-login error:", loginErr);
+          return res.status(500).json({ message: "Conta verificada, mas erro ao fazer login" });
+        }
+        res.json({
+          success: true,
+          message: "Email verificado com sucesso!",
+          user: { id: user.id, email: user.email, firstName: user.firstName, lastName: user.lastName },
+        });
+      });
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      console.error("Email verification error:", err);
+      res.status(500).json({ message: "Erro ao verificar email" });
+    }
+  });
+
+  // Password Login
+  app.post("/api/auth/login-password", async (req: any, res) => {
+    try {
+      const { email, password } = z.object({
+        email: z.string().email(),
+        password: z.string().min(1),
+      }).parse(req.body);
+
+      const user = await db.query.users.findFirst({
+        where: (u, { eq: eq2 }) => eq2(u.email, email)
+      });
+
+      if (!user || !user.passwordHash) {
+        return res.status(401).json({ message: "Email ou senha inválidos" });
+      }
+
+      const isValid = await bcrypt.compare(password, user.passwordHash);
+      if (!isValid) {
+        return res.status(401).json({ message: "Email ou senha inválidos" });
+      }
+
+      if (!user.emailVerified) {
+        return res.status(403).json({ message: "Email não verificado. Verifique seu email primeiro." });
+      }
+
+      const sessionUser = {
+        claims: { sub: user.id },
+        auth_type: 'password',
+      };
+
+      req.login(sessionUser, (loginErr: any) => {
+        if (loginErr) {
+          console.error("Login error:", loginErr);
+          return res.status(500).json({ message: "Erro ao fazer login" });
+        }
+        res.json({
+          success: true,
+          user: { id: user.id, email: user.email, firstName: user.firstName, lastName: user.lastName },
+        });
+      });
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      console.error("Login error:", err);
+      res.status(500).json({ message: "Erro ao fazer login" });
+    }
+  });
+
+  // Resend verification code
+  app.post("/api/auth/resend-code", async (req: any, res) => {
+    try {
+      const { email } = z.object({ email: z.string().email() }).parse(req.body);
+
+      const user = await db.query.users.findFirst({
+        where: (u, { eq: eq2 }) => eq2(u.email, email)
+      });
+
+      if (!user) return res.status(404).json({ message: "Usuário não encontrado" });
+      if (user.emailVerified) return res.status(400).json({ message: "Email já verificado" });
+
+      const verificationCode = Math.floor(100000 + Math.random() * 900000).toString();
+      const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+
+      await db.update(users).set({
+        verificationCode,
+        verificationCodeExpiresAt: expiresAt,
+        updatedAt: new Date(),
+      }).where(eq(users.id, user.id));
+
+      res.json({ success: true, verificationCode, message: "Novo código enviado" });
+    } catch (err) {
+      console.error("Resend code error:", err);
+      res.status(500).json({ message: "Erro ao reenviar código" });
     }
   });
 
