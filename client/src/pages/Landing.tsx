@@ -62,9 +62,9 @@ export default function Landing() {
 
   const handleBecomeDriver = () => {
     if (user && profile) {
-      setLocation("/driver");
+      setLocation("/become-driver");
     } else {
-      setLocation("/login");
+      setLocation("/register");
     }
   };
 

@@ -1,0 +1,467 @@
+import { useState, useEffect } from "react";
+import { useLocation, Link } from "wouter";
+import { useQueryClient } from "@tanstack/react-query";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { useToast } from "@/hooks/use-toast";
+import { useAuth } from "@/hooks/use-auth";
+import { useTranslation } from "@/lib/i18n";
+import { Loader2, Eye, EyeOff, ArrowLeft, UserPlus, CheckCircle2, Mail, Phone, User, Lock } from "lucide-react";
+import maavLogo from "@assets/05-maav-logo-site-01_1770369362820.png";
+
+export default function Register() {
+  const [, setLocation] = useLocation();
+  const queryClient = useQueryClient();
+  const { toast } = useToast();
+  const { t } = useTranslation();
+  const { user } = useAuth();
+
+  useEffect(() => {
+    if (user) {
+      setLocation("/dashboard");
+    }
+  }, [user, setLocation]);
+
+  const [step, setStep] = useState<"register" | "verify">("register");
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [email, setEmail] = useState("");
+  const [phone, setPhone] = useState("");
+  const [password, setPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [isLoading, setIsLoading] = useState(false);
+  const [verificationCode, setVerificationCode] = useState("");
+  const [isVerifying, setIsVerifying] = useState(false);
+  const [isResending, setIsResending] = useState(false);
+
+  const handleRegister = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!firstName || !lastName || !email || !phone || !password) {
+      toast({
+        title: t("register.requiredFields"),
+        description: t("register.fillAllFields"),
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (password !== confirmPassword) {
+      toast({
+        title: t("register.error"),
+        description: t("register.passwordMismatch"),
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (password.length < 6) {
+      toast({
+        title: t("register.error"),
+        description: t("register.passwordTooShort"),
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsLoading(true);
+    try {
+      const res = await fetch("/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ firstName, lastName, email, phone, password }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        toast({
+          title: t("register.error"),
+          description: data.message || t("register.genericError"),
+          variant: "destructive",
+        });
+        return;
+      }
+
+      toast({
+        title: t("register.accountCreated"),
+        description: t("register.checkEmail"),
+      });
+
+      setStep("verify");
+    } catch (err) {
+      toast({
+        title: t("common.error"),
+        description: t("register.connectionError"),
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleVerify = async (e: React.FormEvent) => {
+    e.preventDefault();
+
+    if (!verificationCode || verificationCode.length !== 6) {
+      toast({
+        title: t("register.error"),
+        description: t("register.enterCode"),
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsVerifying(true);
+    try {
+      const res = await fetch("/api/auth/verify-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        credentials: "include",
+        body: JSON.stringify({ email, code: verificationCode }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        toast({
+          title: t("register.error"),
+          description: data.message || t("register.invalidCode"),
+          variant: "destructive",
+        });
+        return;
+      }
+
+      await queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+      await queryClient.invalidateQueries({ queryKey: ["/api/profiles/me"] });
+
+      toast({
+        title: t("register.verified"),
+        description: t("register.verifiedDesc"),
+      });
+
+      setLocation("/dashboard");
+    } catch (err) {
+      toast({
+        title: t("common.error"),
+        description: t("register.connectionError"),
+        variant: "destructive",
+      });
+    } finally {
+      setIsVerifying(false);
+    }
+  };
+
+  const handleResendCode = async () => {
+    setIsResending(true);
+    try {
+      const res = await fetch("/api/auth/resend-code", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email }),
+      });
+
+      if (res.ok) {
+        toast({
+          title: t("register.codeSent"),
+          description: t("register.newCodeSent"),
+        });
+      } else {
+        toast({
+          title: t("register.error"),
+          description: t("register.resendFailed"),
+          variant: "destructive",
+        });
+      }
+    } catch {
+      toast({
+        title: t("common.error"),
+        description: t("register.connectionError"),
+        variant: "destructive",
+      });
+    } finally {
+      setIsResending(false);
+    }
+  };
+
+  if (step === "verify") {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-primary/5 via-background to-accent/30 flex items-center justify-center p-4">
+        <div className="w-full max-w-md space-y-6">
+          <div className="flex flex-col items-center gap-4">
+            <Link href="/">
+              <img
+                src={maavLogo}
+                alt="MAAV Logistics"
+                className="h-12 w-auto object-contain cursor-pointer hover:opacity-80 transition-opacity"
+                data-testid="img-register-logo"
+              />
+            </Link>
+            <div className="text-center">
+              <div className="flex items-center justify-center gap-2 mb-2">
+                <Mail className="w-6 h-6 text-primary" />
+              </div>
+              <h1 className="text-2xl font-bold text-foreground" data-testid="text-verify-title">
+                {t("register.verifyTitle")}
+              </h1>
+              <p className="text-sm text-muted-foreground mt-1">
+                {t("register.verifySubtitle")}
+              </p>
+              <p className="text-sm font-medium text-primary mt-2" data-testid="text-verify-email">
+                {email}
+              </p>
+            </div>
+          </div>
+
+          <Card className="p-6">
+            <form onSubmit={handleVerify} className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="code">{t("register.verificationCode")}</Label>
+                <Input
+                  id="code"
+                  type="text"
+                  inputMode="numeric"
+                  placeholder="000000"
+                  value={verificationCode}
+                  onChange={(e) => setVerificationCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  data-testid="input-verification-code"
+                  className="text-center text-2xl tracking-[0.5em] font-mono"
+                  maxLength={6}
+                  autoFocus
+                />
+              </div>
+
+              <Button
+                type="submit"
+                className="w-full"
+                disabled={isVerifying || verificationCode.length !== 6}
+                data-testid="button-verify-submit"
+              >
+                {isVerifying ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    {t("register.verifying")}
+                  </>
+                ) : (
+                  <>
+                    <CheckCircle2 className="w-4 h-4 mr-2" />
+                    {t("register.verifyButton")}
+                  </>
+                )}
+              </Button>
+            </form>
+
+            <div className="mt-4 pt-4 border-t border-border text-center">
+              <p className="text-sm text-muted-foreground mb-2">
+                {t("register.noCodeReceived")}
+              </p>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleResendCode}
+                disabled={isResending}
+                data-testid="button-resend-code"
+              >
+                {isResending ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    {t("register.resending")}
+                  </>
+                ) : (
+                  t("register.resendCode")
+                )}
+              </Button>
+            </div>
+          </Card>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-gradient-to-br from-primary/5 via-background to-accent/30 flex items-center justify-center p-4">
+      <div className="w-full max-w-md space-y-6">
+        <div className="flex flex-col items-center gap-4">
+          <Link href="/">
+            <img
+              src={maavLogo}
+              alt="MAAV Logistics"
+              className="h-12 w-auto object-contain cursor-pointer hover:opacity-80 transition-opacity"
+              data-testid="img-register-logo"
+            />
+          </Link>
+          <div className="text-center">
+            <div className="flex items-center justify-center gap-2 mb-2">
+              <UserPlus className="w-6 h-6 text-primary" />
+            </div>
+            <h1 className="text-2xl font-bold text-foreground" data-testid="text-register-title">
+              {t("register.title")}
+            </h1>
+            <p className="text-sm text-muted-foreground mt-1">
+              {t("register.subtitle")}
+            </p>
+          </div>
+        </div>
+
+        <Card className="p-6">
+          <form onSubmit={handleRegister} className="space-y-4">
+            <div className="grid grid-cols-2 gap-3">
+              <div className="space-y-2">
+                <Label htmlFor="firstName">{t("register.firstName")}</Label>
+                <div className="relative">
+                  <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                  <Input
+                    id="firstName"
+                    type="text"
+                    placeholder={t("register.firstNamePlaceholder")}
+                    value={firstName}
+                    onChange={(e) => setFirstName(e.target.value)}
+                    data-testid="input-register-firstname"
+                    className="pl-9"
+                    autoFocus
+                  />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="lastName">{t("register.lastName")}</Label>
+                <Input
+                  id="lastName"
+                  type="text"
+                  placeholder={t("register.lastNamePlaceholder")}
+                  value={lastName}
+                  onChange={(e) => setLastName(e.target.value)}
+                  data-testid="input-register-lastname"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="email">{t("register.email")}</Label>
+              <div className="relative">
+                <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input
+                  id="email"
+                  type="email"
+                  placeholder={t("register.emailPlaceholder")}
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  data-testid="input-register-email"
+                  autoComplete="email"
+                  className="pl-9"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="phone">{t("register.phone")}</Label>
+              <div className="relative">
+                <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input
+                  id="phone"
+                  type="tel"
+                  placeholder={t("register.phonePlaceholder")}
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  data-testid="input-register-phone"
+                  className="pl-9"
+                />
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="password">{t("register.password")}</Label>
+              <div className="relative">
+                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input
+                  id="password"
+                  type={showPassword ? "text" : "password"}
+                  placeholder={t("register.passwordPlaceholder")}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  data-testid="input-register-password"
+                  autoComplete="new-password"
+                  className="pl-9 pr-10"
+                />
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  className="absolute right-0 top-0 h-full"
+                  onClick={() => setShowPassword(!showPassword)}
+                  data-testid="button-toggle-register-password"
+                  tabIndex={-1}
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </Button>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="confirmPassword">{t("register.confirmPassword")}</Label>
+              <div className="relative">
+                <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input
+                  id="confirmPassword"
+                  type={showPassword ? "text" : "password"}
+                  placeholder={t("register.confirmPasswordPlaceholder")}
+                  value={confirmPassword}
+                  onChange={(e) => setConfirmPassword(e.target.value)}
+                  data-testid="input-register-confirm-password"
+                  autoComplete="new-password"
+                  className="pl-9"
+                />
+              </div>
+            </div>
+
+            <Button
+              type="submit"
+              className="w-full"
+              size="lg"
+              disabled={isLoading}
+              data-testid="button-register-submit"
+            >
+              {isLoading ? (
+                <>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  {t("register.creating")}
+                </>
+              ) : (
+                <>
+                  <UserPlus className="w-4 h-4 mr-2" />
+                  {t("register.createAccount")}
+                </>
+              )}
+            </Button>
+          </form>
+
+          <div className="mt-6 pt-4 border-t border-border text-center">
+            <p className="text-sm text-muted-foreground">
+              {t("register.alreadyHaveAccount")}
+            </p>
+            <Link href="/login">
+              <Button
+                variant="outline"
+                className="w-full mt-3"
+                data-testid="link-go-to-login"
+              >
+                {t("register.goToLogin")}
+              </Button>
+            </Link>
+          </div>
+        </Card>
+
+        <div className="text-center">
+          <Link href="/">
+            <Button variant="ghost" size="sm" data-testid="button-back-home" className="gap-1.5">
+              <ArrowLeft className="w-4 h-4" />
+              {t("register.backHome")}
+            </Button>
+          </Link>
+        </div>
+      </div>
+    </div>
+  );
+}

@@ -25,6 +25,7 @@ import AdminLogin from "@/pages/AdminLogin";
 import AdminUsers from "@/pages/AdminUsers";
 import AdminDrivers from "@/pages/AdminDrivers";
 import Login from "@/pages/Login";
+import Register from "@/pages/Register";
 import ProfileSettings from "@/pages/ProfileSettings";
 import NotFound from "@/pages/not-found";
 import { useAuth } from "@/hooks/use-auth";
@@ -41,6 +42,7 @@ function Router() {
       <Switch>
         <Route path="/" component={Landing} />
         <Route path="/login" component={Login} />
+        <Route path="/register" component={Register} />
         <Route path="/admin/login" component={AdminLogin} />
         
         <Route path="/profile">

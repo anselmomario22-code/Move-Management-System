@@ -8,7 +8,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import { useTranslation } from "@/lib/i18n";
-import { Loader2, Eye, EyeOff, ArrowLeft } from "lucide-react";
+import { Loader2, Eye, EyeOff, ArrowLeft, UserPlus } from "lucide-react";
 import maavLogo from "@assets/05-maav-logo-site-01_1770369362820.png";
 
 export default function Login() {
@@ -163,14 +163,27 @@ export default function Login() {
             </Button>
           </form>
 
-          <div className="mt-6 pt-4 border-t border-border text-center">
-            <p className="text-sm text-muted-foreground">
-              {t("login.noAccount")}{" "}
-              <Link href="/book" className="text-primary font-medium hover:underline" data-testid="link-register">
-                {t("login.proceedBooking")}
-              </Link>{" "}
-              {t("login.registerLater")}
+        </Card>
+
+        <Card className="p-6 border-primary/20 bg-primary/5">
+          <div className="text-center space-y-3">
+            <p className="text-base font-semibold text-foreground">
+              {t("login.noAccountYet")}
             </p>
+            <p className="text-sm text-muted-foreground">
+              {t("login.createAccountDesc")}
+            </p>
+            <Link href="/register">
+              <Button
+                variant="outline"
+                size="lg"
+                className="w-full border-primary text-primary"
+                data-testid="link-go-to-register"
+              >
+                <UserPlus className="w-4 h-4 mr-2" />
+                {t("login.createAccount")}
+              </Button>
+            </Link>
           </div>
         </Card>
 
