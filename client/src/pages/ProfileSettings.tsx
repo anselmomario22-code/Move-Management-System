@@ -17,6 +17,7 @@ import { useTranslation } from "@/lib/i18n";
 import { useUpload } from "@/hooks/use-upload";
 import { getUserCountryCode } from "@/lib/currency";
 import { getRegionalConfig, applyPhoneMask } from "@/lib/regional";
+import { PhoneCountrySelector, getFullPhoneNumber } from "@/components/PhoneCountrySelector";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -89,6 +90,8 @@ export default function ProfileSettings() {
   const [companyAddress, setCompanyAddress] = useState("");
   const [companyPhone, setCompanyPhone] = useState("");
   const [companyEmail, setCompanyEmail] = useState("");
+  const [phoneCountry, setPhoneCountry] = useState(countryCode || "BR");
+  const [companyPhoneCountry, setCompanyPhoneCountry] = useState(countryCode || "BR");
 
   useEffect(() => {
     if (user) {
@@ -134,7 +137,7 @@ export default function ProfileSettings() {
   const handleSavePersonal = async () => {
     try {
       await updateUserMutation.mutateAsync({ firstName, lastName, email });
-      await updateProfileMutation.mutateAsync({ phone, bio });
+      await updateProfileMutation.mutateAsync({ phone: getFullPhoneNumber(phone, phoneCountry), bio });
       toast({
         title: t("profile.dataUpdated"),
         description: t("profile.personalSaved"),
@@ -157,7 +160,7 @@ export default function ProfileSettings() {
         tradingName,
         stateRegistration,
         companyAddress,
-        companyPhone,
+        companyPhone: getFullPhoneNumber(companyPhone, companyPhoneCountry),
         companyEmail,
       });
       toast({
@@ -327,12 +330,11 @@ export default function ProfileSettings() {
 
               <div className="space-y-2">
                 <Label htmlFor="phone">{t("profile.phone")}</Label>
-                <Input
-                  id="phone"
-                  value={phone}
-                  onChange={(e) => setPhone(applyPhoneMask(e.target.value, regionalConfig))}
-                  placeholder={regionalConfig.phonePlaceholder}
-                  maxLength={regionalConfig.phoneMaxLength}
+                <PhoneCountrySelector
+                  selectedCountry={phoneCountry}
+                  onCountryChange={setPhoneCountry}
+                  phone={phone}
+                  onPhoneChange={setPhone}
                   data-testid="input-profile-phone"
                 />
               </div>
@@ -465,12 +467,11 @@ export default function ProfileSettings() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div className="space-y-2">
                       <Label htmlFor="companyPhone">{t("profile.companyPhone")}</Label>
-                      <Input
-                        id="companyPhone"
-                        value={companyPhone}
-                        onChange={(e) => setCompanyPhone(applyPhoneMask(e.target.value, regionalConfig))}
-                        placeholder={regionalConfig.phonePlaceholder}
-                        maxLength={regionalConfig.phoneMaxLength}
+                      <PhoneCountrySelector
+                        selectedCountry={companyPhoneCountry}
+                        onCountryChange={setCompanyPhoneCountry}
+                        phone={companyPhone}
+                        onPhoneChange={setCompanyPhone}
                         data-testid="input-company-phone"
                       />
                     </div>

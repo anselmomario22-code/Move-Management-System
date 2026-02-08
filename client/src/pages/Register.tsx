@@ -13,6 +13,7 @@ import { getRegionalConfig, applyPhoneMask, applyDocumentMask } from "@/lib/regi
 import { Loader2, Eye, EyeOff, ArrowLeft, UserPlus, CheckCircle2, Mail, Phone, User, Lock, FileText, Globe } from "lucide-react";
 import maavLogo from "@assets/05-maav-logo-site-01_1770369362820.png";
 import { validatePassword, checkPasswordStrength, getPasswordRequirements } from "@/lib/password-validation";
+import { PhoneCountrySelector, getFullPhoneNumber } from "@/components/PhoneCountrySelector";
 
 export default function Register() {
   const [, setLocation] = useLocation();
@@ -23,6 +24,7 @@ export default function Register() {
 
   const countryCode = getUserCountryCode();
   const regional = useMemo(() => getRegionalConfig(countryCode), [countryCode]);
+  const [phoneCountry, setPhoneCountry] = useState(countryCode || "BR");
 
   useEffect(() => {
     if (user) {
@@ -79,8 +81,8 @@ export default function Register() {
     try {
       const res = await fetch("/api/auth/register", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ firstName, lastName, email, phone, password, countryCode }),
+        headers: { "Content-Type": "application/json", "X-Language": localStorage.getItem("language") || navigator.language || "en" },
+        body: JSON.stringify({ firstName, lastName, email, phone: getFullPhoneNumber(phone, phoneCountry), password, countryCode }),
       });
 
       const data = await res.json();
@@ -91,6 +93,15 @@ export default function Register() {
           description: data.message || t("register.genericError"),
           variant: "destructive",
         });
+        return;
+      }
+
+      if (data.alreadyVerified) {
+        toast({
+          title: t("register.accountCreated"),
+          description: data.message || t("register.canLoginNow"),
+        });
+        setLocation("/login");
         return;
       }
 
@@ -127,7 +138,7 @@ export default function Register() {
     try {
       const res = await fetch("/api/auth/verify-email", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "X-Language": localStorage.getItem("language") || navigator.language || "en" },
         credentials: "include",
         body: JSON.stringify({ email, code: verificationCode, countryCode }),
       });
@@ -168,7 +179,7 @@ export default function Register() {
     try {
       const res = await fetch("/api/auth/resend-code", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "X-Language": localStorage.getItem("language") || navigator.language || "en" },
         body: JSON.stringify({ email, countryCode }),
       });
 
@@ -366,21 +377,14 @@ export default function Register() {
             <div className="space-y-2">
               <Label htmlFor="phone">
                 {t("register.phone")}
-                <span className="ml-1 text-xs text-muted-foreground font-normal">({regional.phoneCode})</span>
               </Label>
-              <div className="relative">
-                <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <Input
-                  id="phone"
-                  type="tel"
-                  placeholder={regional.phonePlaceholder}
-                  value={phone}
-                  onChange={(e) => setPhone(applyPhoneMask(e.target.value, regional))}
-                  data-testid="input-register-phone"
-                  className="pl-9"
-                  maxLength={regional.phoneMaxLength}
-                />
-              </div>
+              <PhoneCountrySelector
+                selectedCountry={phoneCountry}
+                onCountryChange={setPhoneCountry}
+                phone={phone}
+                onPhoneChange={setPhone}
+                data-testid="input-register-phone"
+              />
             </div>
 
             <div className="space-y-2">

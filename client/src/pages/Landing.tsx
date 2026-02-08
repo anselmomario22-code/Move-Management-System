@@ -54,6 +54,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { getUserCountryCode } from "@/lib/currency";
 import { getRegionalConfig, applyPhoneMask, getPhoneWithCode } from "@/lib/regional";
+import { PhoneCountrySelector, getFullPhoneNumber } from "@/components/PhoneCountrySelector";
 import { LocationInput } from "@/components/LocationInput";
 
 const vehicleIcons: Record<string, any> = {
@@ -116,6 +117,7 @@ export default function Landing() {
   const [showQuoteForm, setShowQuoteForm] = useState(false);
   const [quoteSending, setQuoteSending] = useState(false);
   const [quoteSuccess, setQuoteSuccess] = useState(false);
+  const [quotePhoneCountry, setQuotePhoneCountry] = useState(countryCode || "BR");
   const [quoteForm, setQuoteForm] = useState({
     name: "",
     email: "",
@@ -165,10 +167,9 @@ export default function Landing() {
     }
     setQuoteSending(true);
     try {
-      const fullWhatsapp = getPhoneWithCode(quoteForm.whatsapp, regional);
       await apiRequest("POST", "/api/quote-request", {
         ...quoteForm,
-        whatsapp: fullWhatsapp,
+        whatsapp: getFullPhoneNumber(quoteForm.whatsapp, quotePhoneCountry),
       });
       setQuoteSuccess(true);
       toast({ title: t("landing.quoteSuccess") });
@@ -712,20 +713,13 @@ export default function Landing() {
 
                 <div className="space-y-2">
                   <Label htmlFor="quote-whatsapp">{t("landing.quoteWhatsApp")}</Label>
-                  <div className="flex gap-2">
-                    <div className="flex items-center px-3 border rounded-md bg-muted text-sm text-muted-foreground shrink-0">
-                      {regional.phoneCode}
-                    </div>
-                    <Input
-                      id="quote-whatsapp"
-                      value={quoteForm.whatsapp}
-                      onChange={(e) => setQuoteForm({ ...quoteForm, whatsapp: applyPhoneMask(e.target.value, regional) })}
-                      placeholder={regional.phonePlaceholder}
-                      maxLength={regional.phoneMaxLength}
-                      required
-                      data-testid="input-quote-whatsapp"
-                    />
-                  </div>
+                  <PhoneCountrySelector
+                    selectedCountry={quotePhoneCountry}
+                    onCountryChange={setQuotePhoneCountry}
+                    phone={quoteForm.whatsapp}
+                    onPhoneChange={(val) => setQuoteForm({ ...quoteForm, whatsapp: val })}
+                    data-testid="input-quote-whatsapp"
+                  />
                 </div>
 
                 <div className="grid sm:grid-cols-2 gap-4">

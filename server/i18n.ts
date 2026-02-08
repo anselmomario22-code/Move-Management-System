@@ -1,0 +1,277 @@
+type Lang = "en" | "pt" | "ar" | "es";
+
+const translations: Record<string, Record<Lang, string>> = {
+  "auth.invalidCredentials": {
+    en: "Invalid email or password",
+    pt: "Email ou senha inválidos",
+    ar: "البريد الإلكتروني أو كلمة المرور غير صالحة",
+    es: "Correo o contraseña inválidos",
+  },
+  "auth.emailNotVerified": {
+    en: "Email not verified. Please verify your email first.",
+    pt: "Email não verificado. Verifique seu email primeiro.",
+    ar: "البريد الإلكتروني غير مُتحقق. يرجى التحقق أولاً.",
+    es: "Email no verificado. Verifica tu email primero.",
+  },
+  "auth.loginError": {
+    en: "Login error",
+    pt: "Erro ao fazer login",
+    ar: "خطأ في تسجيل الدخول",
+    es: "Error al iniciar sesión",
+  },
+  "auth.noDriverAccount": {
+    en: "No driver account found with this email. Register as a driver first.",
+    pt: "Nenhuma conta de motorista encontrada com este email. Cadastre-se como motorista primeiro.",
+    ar: "لم يتم العثور على حساب سائق بهذا البريد. سجّل كسائق أولاً.",
+    es: "No se encontró cuenta de conductor con este email. Regístrate como conductor primero.",
+  },
+  "auth.noCustomerAccount": {
+    en: "No customer account found with this email. Register as a customer first.",
+    pt: "Nenhuma conta de cliente encontrada com este email. Cadastre-se como cliente primeiro.",
+    ar: "لم يتم العثور على حساب عميل بهذا البريد. سجّل كعميل أولاً.",
+    es: "No se encontró cuenta de cliente con este email. Regístrate como cliente primero.",
+  },
+  "auth.emailRegisteredCustomer": {
+    en: "This email is already registered as a customer. Log in instead.",
+    pt: "Este email já está cadastrado como cliente. Faça login.",
+    ar: "هذا البريد مسجل بالفعل كعميل. قم بتسجيل الدخول.",
+    es: "Este email ya está registrado como cliente. Inicia sesión.",
+  },
+  "auth.emailRegisteredDriver": {
+    en: "This email is already registered as a driver. Log in instead.",
+    pt: "Este email já está cadastrado como motorista. Faça login.",
+    ar: "هذا البريد مسجل بالفعل كسائق. قم بتسجيل الدخول.",
+    es: "Este email ya está registrado como conductor. Inicia sesión.",
+  },
+  "auth.emailRegistered": {
+    en: "This email is already registered. Log in instead.",
+    pt: "Este email já está cadastrado. Faça login.",
+    ar: "هذا البريد مسجل بالفعل. قم بتسجيل الدخول.",
+    es: "Este email ya está registrado. Inicia sesión.",
+  },
+  "auth.accountUpdated": {
+    en: "Account updated. Verify your email.",
+    pt: "Conta atualizada. Verifique seu email.",
+    ar: "تم تحديث الحساب. تحقق من بريدك الإلكتروني.",
+    es: "Cuenta actualizada. Verifica tu email.",
+  },
+  "auth.accountCreated": {
+    en: "Account created. Verify your email.",
+    pt: "Conta criada. Verifique seu email.",
+    ar: "تم إنشاء الحساب. تحقق من بريدك الإلكتروني.",
+    es: "Cuenta creada. Verifica tu email.",
+  },
+  "auth.createError": {
+    en: "Error creating account",
+    pt: "Erro ao criar conta",
+    ar: "خطأ في إنشاء الحساب",
+    es: "Error al crear cuenta",
+  },
+  "auth.driverAccountCreated": {
+    en: "Driver account created. Verify your email.",
+    pt: "Conta de motorista criada. Verifique seu email.",
+    ar: "تم إنشاء حساب السائق. تحقق من بريدك الإلكتروني.",
+    es: "Cuenta de conductor creada. Verifica tu email.",
+  },
+  "auth.driverAccountUpdated": {
+    en: "Driver account updated. Verify your email.",
+    pt: "Conta de motorista atualizada. Verifique seu email.",
+    ar: "تم تحديث حساب السائق. تحقق من بريدك الإلكتروني.",
+    es: "Cuenta de conductor actualizada. Verifica tu email.",
+  },
+  "auth.driverCreateError": {
+    en: "Error creating driver account",
+    pt: "Erro ao criar conta de motorista",
+    ar: "خطأ في إنشاء حساب السائق",
+    es: "Error al crear cuenta de conductor",
+  },
+  "auth.customerCreatedFromDriver": {
+    en: "Customer account created successfully. You can now log in.",
+    pt: "Conta de cliente criada com sucesso. Você já pode fazer login.",
+    ar: "تم إنشاء حساب العميل بنجاح. يمكنك تسجيل الدخول الآن.",
+    es: "Cuenta de cliente creada exitosamente. Ya puedes iniciar sesión.",
+  },
+  "auth.driverCreatedFromCustomer": {
+    en: "Driver account created successfully. You can now log in.",
+    pt: "Conta de motorista criada com sucesso. Você já pode fazer login.",
+    ar: "تم إنشاء حساب السائق بنجاح. يمكنك تسجيل الدخول الآن.",
+    es: "Cuenta de conductor creada exitosamente. Ya puedes iniciar sesión.",
+  },
+  "auth.userNotFound": {
+    en: "User not found",
+    pt: "Usuário não encontrado",
+    ar: "المستخدم غير موجود",
+    es: "Usuario no encontrado",
+  },
+  "auth.emailAlreadyVerified": {
+    en: "Email already verified",
+    pt: "Email já verificado",
+    ar: "البريد الإلكتروني مُتحقق بالفعل",
+    es: "Email ya verificado",
+  },
+  "auth.codeExpired": {
+    en: "Verification code expired. Request a new one.",
+    pt: "Código expirado. Solicite um novo.",
+    ar: "انتهت صلاحية الرمز. اطلب رمزًا جديدًا.",
+    es: "Código expirado. Solicita uno nuevo.",
+  },
+  "auth.invalidCode": {
+    en: "Invalid verification code",
+    pt: "Código de verificação inválido",
+    ar: "رمز التحقق غير صالح",
+    es: "Código de verificación inválido",
+  },
+  "auth.emailVerified": {
+    en: "Email verified successfully!",
+    pt: "Email verificado com sucesso!",
+    ar: "تم التحقق من البريد الإلكتروني بنجاح!",
+    es: "¡Email verificado exitosamente!",
+  },
+  "auth.verificationError": {
+    en: "Error verifying email",
+    pt: "Erro ao verificar email",
+    ar: "خطأ في التحقق من البريد الإلكتروني",
+    es: "Error al verificar email",
+  },
+  "auth.resendSuccess": {
+    en: "Verification code resent",
+    pt: "Código de verificação reenviado",
+    ar: "تم إعادة إرسال رمز التحقق",
+    es: "Código de verificación reenviado",
+  },
+  "auth.resendError": {
+    en: "Error resending code",
+    pt: "Erro ao reenviar código",
+    ar: "خطأ في إعادة إرسال الرمز",
+    es: "Error al reenviar código",
+  },
+  "auth.resendWait": {
+    en: "Please wait before requesting a new code",
+    pt: "Aguarde antes de solicitar um novo código",
+    ar: "يرجى الانتظار قبل طلب رمز جديد",
+    es: "Espera antes de solicitar un nuevo código",
+  },
+  "auth.adminNotFound": {
+    en: "Admin not found",
+    pt: "Administrador não encontrado",
+    ar: "المسؤول غير موجود",
+    es: "Administrador no encontrado",
+  },
+  "auth.notAdmin": {
+    en: "This account is not an admin",
+    pt: "Esta conta não é de administrador",
+    ar: "هذا الحساب ليس مسؤولاً",
+    es: "Esta cuenta no es de administrador",
+  },
+  "profile.notFound": {
+    en: "Profile not found",
+    pt: "Perfil não encontrado",
+    ar: "الملف الشخصي غير موجود",
+    es: "Perfil no encontrado",
+  },
+  "profile.alreadyExists": {
+    en: "Profile already exists",
+    pt: "Perfil já existe",
+    ar: "الملف الشخصي موجود بالفعل",
+    es: "El perfil ya existe",
+  },
+  "profile.needsInvitation": {
+    en: "You need an invitation to join. Please contact the administrator.",
+    pt: "Você precisa de um convite para participar. Entre em contato com o administrador.",
+    ar: "تحتاج إلى دعوة للانضمام. يرجى الاتصال بالمسؤول.",
+    es: "Necesitas una invitación para unirte. Contacta al administrador.",
+  },
+  "profile.updateError": {
+    en: "Error updating profile",
+    pt: "Erro ao atualizar perfil",
+    ar: "خطأ في تحديث الملف الشخصي",
+    es: "Error al actualizar perfil",
+  },
+  "driver.alreadyRegistered": {
+    en: "You are already registered as a driver",
+    pt: "Você já está registrado como motorista",
+    ar: "أنت مسجل بالفعل كسائق",
+    es: "Ya estás registrado como conductor",
+  },
+  "driver.vehicleRequired": {
+    en: "Vehicle type and license plate are required",
+    pt: "Tipo de veículo e placa são obrigatórios",
+    ar: "نوع المركبة ورقم اللوحة مطلوبان",
+    es: "Tipo de vehículo y placa son requeridos",
+  },
+  "driver.applicationSubmitted": {
+    en: "Driver application submitted",
+    pt: "Solicitação de motorista enviada",
+    ar: "تم تقديم طلب السائق",
+    es: "Solicitud de conductor enviada",
+  },
+  "driver.mustBeApproved": {
+    en: "You must be an approved driver to switch to driver mode",
+    pt: "Você deve ser um motorista aprovado para mudar para o modo motorista",
+    ar: "يجب أن تكون سائقًا معتمدًا للتبديل إلى وضع السائق",
+    es: "Debes ser un conductor aprobado para cambiar al modo conductor",
+  },
+  "move.notFound": {
+    en: "Move not found",
+    pt: "Serviço não encontrado",
+    ar: "الخدمة غير موجودة",
+    es: "Servicio no encontrado",
+  },
+  "move.createError": {
+    en: "Error creating move",
+    pt: "Erro ao criar serviço",
+    ar: "خطأ في إنشاء الخدمة",
+    es: "Error al crear servicio",
+  },
+  "move.unauthorized": {
+    en: "Not authorized",
+    pt: "Não autorizado",
+    ar: "غير مصرح",
+    es: "No autorizado",
+  },
+  "common.error": {
+    en: "An error occurred",
+    pt: "Ocorreu um erro",
+    ar: "حدث خطأ",
+    es: "Ocurrió un error",
+  },
+  "common.unauthorized": {
+    en: "Unauthorized",
+    pt: "Não autorizado",
+    ar: "غير مصرح",
+    es: "No autorizado",
+  },
+  "invitation.alreadyInvited": {
+    en: "This email has already been invited",
+    pt: "Este email já foi convidado",
+    ar: "تم دعوة هذا البريد الإلكتروني بالفعل",
+    es: "Este email ya fue invitado",
+  },
+  "invitation.sent": {
+    en: "Invitation sent successfully",
+    pt: "Convite enviado com sucesso",
+    ar: "تم إرسال الدعوة بنجاح",
+    es: "Invitación enviada exitosamente",
+  },
+  "payment.invalidAmount": {
+    en: "Invalid payment amount",
+    pt: "Valor de pagamento inválido",
+    ar: "مبلغ الدفع غير صالح",
+    es: "Monto de pago inválido",
+  },
+};
+
+export function getLangFromRequest(req: any): Lang {
+  const headerLang = req.headers?.["x-language"] || req.headers?.["accept-language"] || "";
+  const lang = headerLang.split(",")[0]?.trim()?.toLowerCase() || "";
+  
+  if (lang.startsWith("pt")) return "pt";
+  if (lang.startsWith("ar")) return "ar";
+  if (lang.startsWith("es")) return "es";
+  return "en";
+}
+
+export function t(key: string, req: any): string {
+  const lang = getLangFromRequest(req);
+  return translations[key]?.[lang] || translations[key]?.["en"] || key;
+}

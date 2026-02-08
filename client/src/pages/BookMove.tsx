@@ -6,17 +6,19 @@ import { useVehicleTypes } from "@/hooks/use-vehicle-types";
 import { useLocation } from "wouter";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { LocationInput } from "@/components/LocationInput";
-import { ArrowLeft, ArrowDown, MapPin, Calendar as CalendarIcon, Package, Bike, Car, Truck, Check, Loader2, LogIn, CreditCard, QrCode, Banknote, Copy, CheckCircle2, Mail, Lock, Eye, EyeOff, LayoutDashboard, CircleDot, Flag } from "lucide-react";
+import { ArrowLeft, ArrowDown, MapPin, Calendar as CalendarIcon, Package, Bike, Car, Truck, Check, Loader2, LogIn, CreditCard, QrCode, Banknote, Copy, CheckCircle2, Mail, Lock, Eye, EyeOff, LayoutDashboard, CircleDot, Flag, Smartphone, Wallet, FileText } from "lucide-react";
 import { z } from "zod";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { formatCurrency, getUserCurrencyCode, getUserCountryCode } from "@/lib/currency";
 import { getRegionalConfig, applyPhoneMask } from "@/lib/regional";
+import { PhoneCountrySelector, getFullPhoneNumber } from "@/components/PhoneCountrySelector";
 import { useTranslation, tVehicleName, tVehicleDesc } from "@/lib/i18n";
 import { validatePassword } from "@/lib/password-validation";
 import { useAuth } from "@/hooks/use-auth";
@@ -58,7 +60,7 @@ function createFormSchema(t: (key: any) => string) {
 
 type BookingForm = z.infer<ReturnType<typeof createFormSchema>>;
 
-type PaymentMethod = "pix" | "card" | "cash";
+type PaymentMethod = "pix" | "card" | "boleto" | "apple_pay" | "google_pay" | "paypal" | "cash";
 
 const vehicleIcons: Record<string, any> = {
   motorcycle: Bike,
@@ -83,6 +85,7 @@ export default function BookMove() {
   const countryCode = getUserCountryCode();
   const regional = useMemo(() => getRegionalConfig(countryCode), [countryCode]);
 
+  const [guestPhoneCountry, setGuestPhoneCountry] = useState(countryCode || "BR");
   const [startedAsGuest, setStartedAsGuest] = useState(!user);
   const isGuestFlow = startedAsGuest;
 
@@ -145,6 +148,10 @@ export default function BookMove() {
   const [pixCode, setPixCode] = useState<string | null>(null);
   const [paymentId, setPaymentId] = useState<number | null>(null);
   const [paymentStep, setPaymentStep] = useState<"select" | "processing" | "success">("select");
+  const [cardNumber, setCardNumber] = useState("");
+  const [cardName, setCardName] = useState("");
+  const [cardExpiry, setCardExpiry] = useState("");
+  const [cardCvv, setCardCvv] = useState("");
 
   const calculatePriceMutation = useMutation({
     mutationFn: async (params: { vehicleTypeId: number; distanceKm: number; requiresHelper: boolean; scheduledDate?: string }) => {
@@ -261,7 +268,7 @@ export default function BookMove() {
         lastName: data.guestLastName!,
         email: data.guestEmail!,
         password: data.guestPassword!,
-        phone: data.guestPhone!,
+        phone: getFullPhoneNumber(data.guestPhone!, guestPhoneCountry),
         countryCode,
       });
 
@@ -334,8 +341,8 @@ export default function BookMove() {
         firstName: data.guestFirstName,
         lastName: data.guestLastName,
         email: data.guestEmail,
-        phone: data.guestPhone,
-        whatsapp: data.guestWhatsapp || data.guestPhone,
+        phone: getFullPhoneNumber(data.guestPhone || "", guestPhoneCountry),
+        whatsapp: getFullPhoneNumber(data.guestWhatsapp || data.guestPhone || "", guestPhoneCountry),
         vehicleTypeId: data.vehicleTypeId,
         pickupAddress: data.pickupAddress,
         pickupDetails: data.pickupDetails || null,
@@ -389,7 +396,9 @@ export default function BookMove() {
             return;
           }
 
-          if (selectedPaymentMethod === "card") {
+          if (selectedPaymentMethod === "card" || selectedPaymentMethod === "boleto" || 
+              selectedPaymentMethod === "apple_pay" || selectedPaymentMethod === "google_pay" || 
+              selectedPaymentMethod === "paypal") {
             setPaymentStep("processing");
             return;
           }
@@ -505,11 +514,29 @@ export default function BookMove() {
 
   const selectedVehicle = vehicleTypes?.find(v => v.id === selectedVehicleId);
 
+  const isBrazil = countryCode === "BR";
   const paymentMethods = [
-    { id: "pix" as const, label: t("payment.pix"), description: t("payment.pixDesc"), icon: QrCode },
-    { id: "card" as const, label: t("payment.creditCard"), description: t("payment.creditCardDesc"), icon: CreditCard },
-    { id: "cash" as const, label: t("payment.cash"), description: t("payment.cashDesc"), icon: Banknote },
+    { id: "card" as const, label: t("payment.creditCard"), description: t("payment.creditCardDesc"), icon: CreditCard, category: "card" as const },
+    ...(isBrazil ? [
+      { id: "pix" as const, label: t("payment.pix"), description: t("payment.pixDesc"), icon: QrCode, category: "brazil" as const },
+      { id: "boleto" as const, label: t("payment.boleto"), description: t("payment.boletoDesc"), icon: FileText, category: "brazil" as const },
+    ] : []),
+    { id: "apple_pay" as const, label: "Apple Pay", description: t("payment.digitalWalletDesc"), icon: Smartphone, category: "wallet" as const },
+    { id: "google_pay" as const, label: "Google Pay", description: t("payment.digitalWalletDesc"), icon: Wallet, category: "wallet" as const },
+    { id: "paypal" as const, label: "PayPal", description: t("payment.paypalDesc"), icon: Wallet, category: "wallet" as const },
+    { id: "cash" as const, label: t("payment.cash"), description: t("payment.cashDesc"), icon: Banknote, category: "other" as const },
   ];
+
+  const formatCardNumber = (value: string) => {
+    const nums = value.replace(/\D/g, "").slice(0, 16);
+    return nums.replace(/(\d{4})(?=\d)/g, "$1 ");
+  };
+
+  const formatCardExpiry = (value: string) => {
+    const nums = value.replace(/\D/g, "").slice(0, 4);
+    if (nums.length >= 3) return nums.slice(0, 2) + "/" + nums.slice(2);
+    return nums;
+  };
 
   return (
     <div className="min-h-screen bg-muted/20 py-8 pb-20">
@@ -865,15 +892,13 @@ export default function BookMove() {
                         <FormItem>
                           <FormLabel>
                             {t("guest.phone")}
-                            <span className="ml-1 text-xs text-muted-foreground font-normal">({regional.phoneCode})</span>
                           </FormLabel>
                           <FormControl>
-                            <Input
-                              type="tel"
-                              placeholder={regional.phonePlaceholder}
-                              {...field}
-                              onChange={(e) => field.onChange(applyPhoneMask(e.target.value, regional))}
-                              maxLength={regional.phoneMaxLength}
+                            <PhoneCountrySelector
+                              selectedCountry={guestPhoneCountry}
+                              onCountryChange={setGuestPhoneCountry}
+                              phone={field.value || ""}
+                              onPhoneChange={field.onChange}
                               data-testid="input-guest-phone"
                             />
                           </FormControl>
@@ -889,15 +914,13 @@ export default function BookMove() {
                         <FormItem>
                           <FormLabel>
                             {t("guest.whatsapp")}
-                            <span className="ml-1 text-xs text-muted-foreground font-normal">({regional.phoneCode})</span>
                           </FormLabel>
                           <FormControl>
-                            <Input
-                              type="tel"
-                              placeholder={regional.phonePlaceholder}
-                              {...field}
-                              onChange={(e) => field.onChange(applyPhoneMask(e.target.value, regional))}
-                              maxLength={regional.phoneMaxLength}
+                            <PhoneCountrySelector
+                              selectedCountry={guestPhoneCountry}
+                              onCountryChange={setGuestPhoneCountry}
+                              phone={field.value || ""}
+                              onPhoneChange={field.onChange}
                               data-testid="input-guest-whatsapp"
                             />
                           </FormControl>
@@ -1187,6 +1210,80 @@ export default function BookMove() {
                             </Card>
                           ))}
                         </div>
+
+                        {selectedPaymentMethod === "card" && (
+                          <div className="space-y-3 p-4 bg-muted/30 rounded-md border border-border">
+                            <div className="flex items-center gap-2 mb-1">
+                              <CreditCard className="w-4 h-4 text-primary" />
+                              <span className="text-sm font-medium text-foreground">{t("payment.cardDetails")}</span>
+                            </div>
+                            <div>
+                              <Label className="text-xs text-muted-foreground">{t("payment.cardNumber")}</Label>
+                              <Input
+                                type="text"
+                                placeholder="0000 0000 0000 0000"
+                                value={cardNumber}
+                                onChange={(e) => setCardNumber(formatCardNumber(e.target.value))}
+                                maxLength={19}
+                                data-testid="input-card-number"
+                              />
+                            </div>
+                            <div>
+                              <Label className="text-xs text-muted-foreground">{t("payment.cardHolder")}</Label>
+                              <Input
+                                type="text"
+                                placeholder={t("payment.cardHolderPlaceholder")}
+                                value={cardName}
+                                onChange={(e) => setCardName(e.target.value.toUpperCase())}
+                                data-testid="input-card-name"
+                              />
+                            </div>
+                            <div className="grid grid-cols-2 gap-3">
+                              <div>
+                                <Label className="text-xs text-muted-foreground">{t("payment.cardExpiry")}</Label>
+                                <Input
+                                  type="text"
+                                  placeholder="MM/YY"
+                                  value={cardExpiry}
+                                  onChange={(e) => setCardExpiry(formatCardExpiry(e.target.value))}
+                                  maxLength={5}
+                                  data-testid="input-card-expiry"
+                                />
+                              </div>
+                              <div>
+                                <Label className="text-xs text-muted-foreground">CVV</Label>
+                                <Input
+                                  type="password"
+                                  placeholder="***"
+                                  value={cardCvv}
+                                  onChange={(e) => setCardCvv(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                                  maxLength={4}
+                                  data-testid="input-card-cvv"
+                                />
+                              </div>
+                            </div>
+                          </div>
+                        )}
+
+                        {(selectedPaymentMethod === "apple_pay" || selectedPaymentMethod === "google_pay" || selectedPaymentMethod === "paypal") && (
+                          <div className="p-4 bg-muted/30 rounded-md border border-border text-center space-y-2">
+                            <p className="text-sm text-muted-foreground">
+                              {t("payment.walletRedirectDesc")}
+                            </p>
+                            <p className="text-xs text-muted-foreground/70">
+                              {t("payment.walletSecureNote")}
+                            </p>
+                          </div>
+                        )}
+
+                        {selectedPaymentMethod === "boleto" && (
+                          <div className="p-4 bg-muted/30 rounded-md border border-border text-center space-y-2">
+                            <FileText className="w-8 h-8 text-primary mx-auto" />
+                            <p className="text-sm text-muted-foreground">
+                              {t("payment.boletoNote")}
+                            </p>
+                          </div>
+                        )}
 
                         <Button
                           type="button"

@@ -47,7 +47,7 @@ export default function AdminLogin() {
     try {
       const res = await fetch("/api/auth/admin-login", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "X-Language": localStorage.getItem("language") || navigator.language || "en" },
         credentials: "include",
         body: JSON.stringify({ email, password }),
       });

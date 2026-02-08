@@ -12,6 +12,7 @@ import { useVehicleTypes } from "@/hooks/use-vehicle-types";
 import { useTranslation, tVehicleName } from "@/lib/i18n";
 import { getUserCountryCode } from "@/lib/currency";
 import { getRegionalConfig, applyPhoneMask } from "@/lib/regional";
+import { PhoneCountrySelector, getFullPhoneNumber } from "@/components/PhoneCountrySelector";
 import { Loader2, Eye, EyeOff, ArrowLeft, Truck, CheckCircle2, Mail, Phone, User, Lock, FileText, Camera, Upload, Car } from "lucide-react";
 import maavLogo from "@assets/05-maav-logo-site-01_1770369362820.png";
 import { validatePassword } from "@/lib/password-validation";
@@ -45,6 +46,7 @@ export default function DriverRegister() {
     }
   }, [user, setLocation]);
 
+  const [phoneCountry, setPhoneCountry] = useState(countryCode || "BR");
   const [step, setStep] = useState<"register" | "verify">("register");
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
@@ -129,13 +131,13 @@ export default function DriverRegister() {
     try {
       const res = await fetch("/api/auth/register-driver", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "X-Language": localStorage.getItem("language") || navigator.language || "en" },
         body: JSON.stringify({
           firstName,
           lastName,
           email,
           password,
-          phone,
+          phone: getFullPhoneNumber(phone, phoneCountry),
           vehicleTypeId: parseInt(vehicleTypeId),
           driverLicenseUrl,
           vehicleRegistrationUrl,
@@ -152,6 +154,15 @@ export default function DriverRegister() {
           description: data.message || t("register.genericError"),
           variant: "destructive",
         });
+        return;
+      }
+
+      if (data.alreadyVerified) {
+        toast({
+          title: t("driverRegister.accountCreated"),
+          description: data.message || t("register.canLoginNow"),
+        });
+        setLocation("/driver-login");
         return;
       }
 
@@ -188,7 +199,7 @@ export default function DriverRegister() {
     try {
       const res = await fetch("/api/auth/verify-email", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "X-Language": localStorage.getItem("language") || navigator.language || "en" },
         credentials: "include",
         body: JSON.stringify({ email, code: verificationCode, countryCode }),
       });
@@ -229,7 +240,7 @@ export default function DriverRegister() {
     try {
       const res = await fetch("/api/auth/resend-code", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "X-Language": localStorage.getItem("language") || navigator.language || "en" },
         body: JSON.stringify({ email, countryCode }),
       });
 
@@ -434,21 +445,14 @@ export default function DriverRegister() {
             <div className="space-y-2">
               <Label htmlFor="phone">
                 {t("register.phone")}
-                <span className="ml-1 text-xs text-muted-foreground font-normal">({regional.phoneCode})</span>
               </Label>
-              <div className="relative">
-                <Phone className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <Input
-                  id="phone"
-                  type="tel"
-                  placeholder={regional.phonePlaceholder}
-                  value={phone}
-                  onChange={(e) => setPhone(applyPhoneMask(e.target.value, regional))}
-                  data-testid="input-driver-phone"
-                  className="pl-9"
-                  maxLength={regional.phoneMaxLength}
-                />
-              </div>
+              <PhoneCountrySelector
+                selectedCountry={phoneCountry}
+                onCountryChange={setPhoneCountry}
+                phone={phone}
+                onPhoneChange={setPhone}
+                data-testid="input-driver-phone"
+              />
             </div>
 
             <div className="space-y-2">

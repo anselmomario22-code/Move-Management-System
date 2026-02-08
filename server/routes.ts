@@ -15,6 +15,7 @@ import path from "path";
 import { randomUUID } from "crypto";
 import bcrypt from "bcryptjs";
 import { sendVerificationEmail, sendWelcomeEmail, sendQuoteRequestEmail, getEmailLanguage } from "./email";
+import { t } from "./i18n";
 
 const uploadStorage = multer.diskStorage({
   destination: 'uploads/',
@@ -213,9 +214,16 @@ export async function registerRoutes(
   // === Profiles ===
   app.get(api.profiles.me.path, isAuthenticated, async (req: any, res) => {
     const userId = req.user.claims.sub;
-    const profile = await storage.getProfile(userId);
+    const activeRole = req.user.activeRole;
+    let profile;
+    if (activeRole) {
+      profile = await storage.getProfileByRole(userId, activeRole);
+    }
     if (!profile) {
-      return res.status(404).json({ message: "Profile not found" });
+      profile = await storage.getProfile(userId);
+    }
+    if (!profile) {
+      return res.status(404).json({ message: t("profile.notFound", req) });
     }
     res.json(profile);
   });
@@ -228,14 +236,14 @@ export async function registerRoutes(
       
       const existing = await storage.getProfile(userId);
       if (existing) {
-        return res.status(400).json({ message: "Profile already exists" });
+        return res.status(400).json({ message: t("profile.alreadyExists", req) });
       }
 
       // Check invitation for non-admin users
       if (userEmail) {
         const invitation = await storage.getInvitationByEmail(userEmail);
         if (!invitation) {
-          return res.status(403).json({ message: "You need an invitation to join. Please contact the administrator." });
+          return res.status(403).json({ message: t("profile.needsInvitation", req) });
         }
         if (invitation.status === 'pending') {
           await storage.updateInvitationStatus(invitation.id, 'accepted');
@@ -269,7 +277,14 @@ export async function registerRoutes(
   app.patch(api.profiles.update.path, isAuthenticated, async (req: any, res) => {
     const userId = req.user.claims.sub;
     const input = api.profiles.update.input.parse(req.body);
-    const updated = await storage.updateProfile(userId, input);
+    const activeRole = req.session?.activeRole;
+    let updated;
+    if (activeRole) {
+      updated = await storage.updateProfileByRole(userId, activeRole, input);
+    }
+    if (!updated) {
+      updated = await storage.updateProfile(userId, input);
+    }
     res.json(updated);
   });
 
@@ -340,27 +355,42 @@ export async function registerRoutes(
 
   app.post(api.profiles.switchRole.path, isAuthenticated, async (req: any, res) => {
     const userId = req.user.claims.sub;
-    const profile = await storage.getProfile(userId);
-    
-    if (!profile) {
-      return res.status(404).json({ message: "Profile not found" });
-    }
-
     const { activeRole } = req.body;
     
+    const targetProfile = await storage.getProfileByRole(userId, activeRole);
+    
     if (activeRole === 'driver') {
-      const canSwitchToDriver = profile.role === 'driver' || 
-        (profile.canBeDriver && profile.verificationStatus === 'approved');
-      
+      if (targetProfile) {
+        req.user.activeRole = 'driver';
+        return res.json(targetProfile);
+      }
+      const currentProfile = await storage.getProfile(userId);
+      if (!currentProfile) {
+        return res.status(404).json({ message: t("profile.notFound", req) });
+      }
+      const canSwitchToDriver = currentProfile.role === 'driver' || 
+        (currentProfile.canBeDriver && currentProfile.verificationStatus === 'approved');
       if (!canSwitchToDriver) {
         return res.status(403).json({ 
-          message: "You must be an approved driver to switch to driver mode" 
+          message: t("driver.mustBeApproved", req) 
         });
       }
+      const updated = await storage.updateProfile(userId, { activeRole });
+      req.user.activeRole = 'driver';
+      res.json(updated);
+    } else {
+      if (targetProfile) {
+        req.user.activeRole = 'customer';
+        return res.json(targetProfile);
+      }
+      const currentProfile = await storage.getProfile(userId);
+      if (!currentProfile) {
+        return res.status(404).json({ message: t("profile.notFound", req) });
+      }
+      const updated = await storage.updateProfile(userId, { activeRole });
+      req.user.activeRole = 'customer';
+      res.json(updated);
     }
-
-    const updated = await storage.updateProfile(userId, { activeRole });
-    res.json(updated);
   });
 
   app.post(api.profiles.applyAsDriver.path, isAuthenticated, async (req: any, res) => {
@@ -368,11 +398,11 @@ export async function registerRoutes(
     const profile = await storage.getProfile(userId);
     
     if (!profile) {
-      return res.status(404).json({ message: "Profile not found" });
+      return res.status(404).json({ message: t("profile.notFound", req) });
     }
 
     if (profile.role === 'driver') {
-      return res.status(400).json({ message: "You are already registered as a driver" });
+      return res.status(400).json({ message: t("driver.alreadyRegistered", req) });
     }
 
     const { 
@@ -383,7 +413,7 @@ export async function registerRoutes(
     } = req.body;
 
     if (!vehicleTypeId || !licensePlate) {
-      return res.status(400).json({ message: "Vehicle type and license plate are required" });
+      return res.status(400).json({ message: t("driver.vehicleRequired", req) });
     }
 
     const updateData: Record<string, any> = {
@@ -512,7 +542,26 @@ export async function registerRoutes(
 
       if (existingByEmail) {
         if (existingByEmail.emailVerified) {
-          return res.status(409).json({ message: "Este email já está cadastrado. Faça login." });
+          const existingCustomerProfile = await storage.getProfileByRole(existingByEmail.id, 'customer');
+          if (existingCustomerProfile) {
+            return res.status(409).json({ message: t("auth.emailRegisteredCustomer", req) });
+          }
+          const existingDriverProfile = await storage.getProfileByRole(existingByEmail.id, 'driver');
+          if (existingDriverProfile) {
+            await storage.createProfile(existingByEmail.id, {
+              role: 'customer',
+              phone: input.phone,
+              activeRole: 'customer',
+            });
+            return res.status(201).json({
+              success: true,
+              userId: existingByEmail.id,
+              needsVerification: false,
+              alreadyVerified: true,
+              message: t("auth.customerCreatedFromDriver", req),
+            });
+          }
+          return res.status(409).json({ message: t("auth.emailRegistered", req) });
         }
 
         const passwordHash = await bcrypt.hash(input.password, 10);
@@ -548,7 +597,7 @@ export async function registerRoutes(
           userId: existingByEmail.id,
           needsVerification: true,
           ...(process.env.NODE_ENV !== 'production' && { verificationCode }),
-          message: "Conta atualizada. Verifique seu email.",
+          message: t("auth.accountUpdated", req),
         });
       }
 
@@ -578,14 +627,14 @@ export async function registerRoutes(
         success: true,
         userId: newUser.id,
         ...(process.env.NODE_ENV !== 'production' && { verificationCode }),
-        message: "Conta criada. Verifique seu email.",
+        message: t("auth.accountCreated", req),
       });
     } catch (err) {
       if (err instanceof z.ZodError) {
         return res.status(400).json({ message: err.errors[0].message });
       }
       console.error("Registration error:", err);
-      res.status(500).json({ message: "Erro ao criar conta" });
+      res.status(500).json({ message: t("auth.createError", req) });
     }
   });
 
@@ -602,18 +651,18 @@ export async function registerRoutes(
         where: (u, { eq: eq2 }) => eq2(u.email, email)
       });
 
-      if (!user) return res.status(404).json({ message: "Usuário não encontrado" });
+      if (!user) return res.status(404).json({ message: t("auth.userNotFound", req) });
 
       if (user.emailVerified) {
-        return res.status(400).json({ message: "Email já verificado" });
+        return res.status(400).json({ message: t("auth.emailAlreadyVerified", req) });
       }
 
       if (user.verificationCode !== code) {
-        return res.status(400).json({ message: "Código de verificação inválido" });
+        return res.status(400).json({ message: t("auth.invalidCode", req) });
       }
 
       if (user.verificationCodeExpiresAt && new Date() > user.verificationCodeExpiresAt) {
-        return res.status(400).json({ message: "Código expirado. Solicite um novo." });
+        return res.status(400).json({ message: t("auth.codeExpired", req) });
       }
 
       await db.update(users).set({
@@ -637,7 +686,7 @@ export async function registerRoutes(
         }
         res.json({
           success: true,
-          message: "Email verificado com sucesso!",
+          message: t("auth.emailVerified", req),
           user: { id: user.id, email: user.email, firstName: user.firstName, lastName: user.lastName },
         });
       });
@@ -646,7 +695,7 @@ export async function registerRoutes(
         return res.status(400).json({ message: err.errors[0].message });
       }
       console.error("Email verification error:", err);
-      res.status(500).json({ message: "Erro ao verificar email" });
+      res.status(500).json({ message: t("auth.verificationError", req) });
     }
   });
 
@@ -664,47 +713,53 @@ export async function registerRoutes(
       });
 
       if (!user || !user.passwordHash) {
-        return res.status(401).json({ message: "Email ou senha inválidos" });
+        return res.status(401).json({ message: t("auth.invalidCredentials", req) });
       }
 
       const isValid = await bcrypt.compare(password, user.passwordHash);
       if (!isValid) {
-        return res.status(401).json({ message: "Email ou senha inválidos" });
+        return res.status(401).json({ message: t("auth.invalidCredentials", req) });
       }
 
       if (!user.emailVerified) {
-        return res.status(403).json({ message: "Email não verificado. Verifique seu email primeiro." });
+        return res.status(403).json({ message: t("auth.emailNotVerified", req) });
       }
 
-      const profile = await storage.getProfile(user.id);
-      if (profile && loginType === "driver" && profile.role !== "driver" && profile.role !== "admin") {
-        return res.status(403).json({ 
-          message: "Esta conta é de cliente. Use o login de cliente.",
-          redirectTo: "customer",
-          mismatch: true,
-        });
+      const profileByRole = await storage.getProfileByRole(user.id, loginType);
+      const anyProfile = await storage.getProfile(user.id);
+
+      if (!profileByRole && anyProfile) {
+        const otherRole = anyProfile.role === 'driver' ? 'customer' : 'driver';
+        if (anyProfile.role === 'admin') {
+          // admins can login from any panel
+        } else {
+          return res.status(403).json({ 
+            message: loginType === "driver" 
+              ? t("auth.noDriverAccount", req)
+              : t("auth.noCustomerAccount", req),
+            redirectTo: otherRole,
+            mismatch: true,
+          });
+        }
       }
-      if (profile && loginType === "customer" && profile.role === "driver") {
-        return res.status(403).json({ 
-          message: "Esta conta é de motorista. Use o login de motorista.",
-          redirectTo: "driver",
-          mismatch: true,
-        });
-      }
+
+      const activeProfile = profileByRole || anyProfile;
+      const activeRole = activeProfile?.role || loginType;
 
       const sessionUser = {
         claims: { sub: user.id },
         auth_type: 'password',
+        activeRole: activeRole,
       };
 
       req.login(sessionUser, (loginErr: any) => {
         if (loginErr) {
           console.error("Login error:", loginErr);
-          return res.status(500).json({ message: "Erro ao fazer login" });
+          return res.status(500).json({ message: t("auth.loginError", req) });
         }
         res.json({
           success: true,
-          role: profile?.role || "customer",
+          role: activeRole,
           user: { id: user.id, email: user.email, firstName: user.firstName, lastName: user.lastName },
         });
       });
@@ -713,7 +768,7 @@ export async function registerRoutes(
         return res.status(400).json({ message: err.errors[0].message });
       }
       console.error("Login error:", err);
-      res.status(500).json({ message: "Erro ao fazer login" });
+      res.status(500).json({ message: t("auth.loginError", req) });
     }
   });
 
@@ -744,7 +799,32 @@ export async function registerRoutes(
 
       if (existingByEmail) {
         if (existingByEmail.emailVerified) {
-          return res.status(409).json({ message: "Este email já está cadastrado. Faça login." });
+          const existingDriverProfile = await storage.getProfileByRole(existingByEmail.id, 'driver');
+          if (existingDriverProfile) {
+            return res.status(409).json({ message: t("auth.emailRegisteredDriver", req) });
+          }
+          const existingCustomerProfile = await storage.getProfileByRole(existingByEmail.id, 'customer');
+          if (existingCustomerProfile) {
+            await storage.createProfile(existingByEmail.id, {
+              role: 'driver',
+              phone: input.phone,
+              activeRole: 'driver',
+              vehicleTypeId: input.vehicleTypeId || null,
+              driverLicenseUrl: input.driverLicenseUrl || null,
+              vehicleRegistrationUrl: input.vehicleRegistrationUrl || null,
+              profilePhotoUrl: input.profilePhotoUrl || null,
+              verificationStatus: 'pending',
+              driverApplicationDate: new Date(),
+            });
+            return res.status(201).json({
+              success: true,
+              userId: existingByEmail.id,
+              needsVerification: false,
+              alreadyVerified: true,
+              message: t("auth.driverCreatedFromCustomer", req),
+            });
+          }
+          return res.status(409).json({ message: t("auth.emailRegistered", req) });
         }
 
         const passwordHash = await bcrypt.hash(input.password, 10);
@@ -790,7 +870,7 @@ export async function registerRoutes(
           userId: existingByEmail.id,
           needsVerification: true,
           ...(process.env.NODE_ENV !== 'production' && { verificationCode }),
-          message: "Conta de motorista atualizada. Verifique seu email.",
+          message: t("auth.driverAccountUpdated", req),
         });
       }
 
@@ -826,14 +906,14 @@ export async function registerRoutes(
         success: true,
         userId: newUser.id,
         ...(process.env.NODE_ENV !== 'production' && { verificationCode }),
-        message: "Conta de motorista criada. Verifique seu email.",
+        message: t("auth.driverAccountCreated", req),
       });
     } catch (err) {
       if (err instanceof z.ZodError) {
         return res.status(400).json({ message: err.errors[0].message });
       }
       console.error("Driver registration error:", err);
-      res.status(500).json({ message: "Erro ao criar conta de motorista" });
+      res.status(500).json({ message: t("auth.driverCreateError", req) });
     }
   });
 
@@ -855,12 +935,12 @@ export async function registerRoutes(
         });
         if (!userByOriginal || !userByOriginal.passwordHash) {
           console.log("[admin-login] User not found for email:", email);
-          return res.status(401).json({ message: "Email ou senha inválidos" });
+          return res.status(401).json({ message: t("auth.invalidCredentials", req) });
         }
         const isValid = await bcrypt.compare(password, userByOriginal.passwordHash);
         if (!isValid) {
           console.log("[admin-login] Invalid password for:", email);
-          return res.status(401).json({ message: "Email ou senha inválidos" });
+          return res.status(401).json({ message: t("auth.invalidCredentials", req) });
         }
         const profile = await storage.getProfile(userByOriginal.id);
         if (!profile || profile.role !== 'admin') {
@@ -868,7 +948,7 @@ export async function registerRoutes(
         }
         const sessionUser = { claims: { sub: userByOriginal.id }, auth_type: 'password' };
         req.login(sessionUser, (loginErr: any) => {
-          if (loginErr) return res.status(500).json({ message: "Erro ao fazer login" });
+          if (loginErr) return res.status(500).json({ message: t("auth.loginError", req) });
           res.json({
             success: true,
             user: { id: userByOriginal.id, email: userByOriginal.email, firstName: userByOriginal.firstName, lastName: userByOriginal.lastName },
@@ -880,13 +960,13 @@ export async function registerRoutes(
 
       if (!user.passwordHash) {
         console.log("[admin-login] No password hash for:", email);
-        return res.status(401).json({ message: "Email ou senha inválidos" });
+        return res.status(401).json({ message: t("auth.invalidCredentials", req) });
       }
 
       const isValid = await bcrypt.compare(password, user.passwordHash);
       if (!isValid) {
         console.log("[admin-login] Invalid password for:", email);
-        return res.status(401).json({ message: "Email ou senha inválidos" });
+        return res.status(401).json({ message: t("auth.invalidCredentials", req) });
       }
 
       const profile = await storage.getProfile(user.id);
@@ -901,7 +981,7 @@ export async function registerRoutes(
 
       req.login(sessionUser, (loginErr: any) => {
         if (loginErr) {
-          return res.status(500).json({ message: "Erro ao fazer login" });
+          return res.status(500).json({ message: t("auth.loginError", req) });
         }
         res.json({
           success: true,
@@ -914,7 +994,7 @@ export async function registerRoutes(
         return res.status(400).json({ message: err.errors[0].message });
       }
       console.error("[admin-login] Error:", err);
-      res.status(500).json({ message: "Erro ao fazer login" });
+      res.status(500).json({ message: t("auth.loginError", req) });
     }
   });
 
@@ -940,8 +1020,8 @@ export async function registerRoutes(
         where: (u, { eq: eq2 }) => eq2(u.email, email)
       });
 
-      if (!user) return res.status(404).json({ message: "Usuário não encontrado" });
-      if (user.emailVerified) return res.status(400).json({ message: "Email já verificado" });
+      if (!user) return res.status(404).json({ message: t("auth.userNotFound", req) });
+      if (user.emailVerified) return res.status(400).json({ message: t("auth.emailAlreadyVerified", req) });
 
       const verificationCode = Math.floor(100000 + Math.random() * 900000).toString();
       const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
@@ -957,7 +1037,7 @@ export async function registerRoutes(
       res.json({ success: true, ...(process.env.NODE_ENV !== 'production' && { verificationCode }), message: "Novo código enviado" });
     } catch (err) {
       console.error("Resend code error:", err);
-      res.status(500).json({ message: "Erro ao reenviar código" });
+      res.status(500).json({ message: t("auth.resendError", req) });
     }
   });
 
@@ -1105,7 +1185,7 @@ export async function registerRoutes(
     try {
       const moveId = parseInt(req.params.id);
       const { method, email } = z.object({
-        method: z.enum(["pix", "card", "cash"]),
+        method: z.enum(["pix", "card", "cash", "boleto", "apple_pay", "google_pay", "paypal"]),
         email: z.string().email(),
       }).parse(req.body);
 
@@ -1283,7 +1363,7 @@ export async function registerRoutes(
     const id = parseInt(req.params.id);
     
     if (!profile) {
-      return res.status(403).json({ message: "Profile not found" });
+      return res.status(403).json({ message: t("profile.notFound", req) });
     }
     
     const isActingAsDriver = profile.role === 'driver' || 

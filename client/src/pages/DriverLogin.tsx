@@ -45,7 +45,7 @@ export default function DriverLogin() {
     try {
       const res = await fetch("/api/auth/login-password", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json", "X-Language": localStorage.getItem("language") || navigator.language || "en" },
         credentials: "include",
         body: JSON.stringify({ email, password, loginType: "driver" }),
       });

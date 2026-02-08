@@ -15,9 +15,11 @@ export interface IStorage {
   getVehicleTypes(): Promise<VehicleType[]>;
   getVehicleType(id: number): Promise<VehicleType | undefined>;
   getProfile(userId: string): Promise<ProfileWithUser | undefined>;
+  getProfileByRole(userId: string, role: string): Promise<ProfileWithUser | undefined>;
   getProfileById(id: number): Promise<Profile | undefined>;
   createProfile(userId: string, profile: Partial<InsertProfile>): Promise<Profile>;
   updateProfile(userId: string, updates: Partial<InsertProfile>): Promise<Profile>;
+  updateProfileByRole(userId: string, role: string, updates: Partial<InsertProfile>): Promise<Profile>;
   toggleAvailability(userId: string): Promise<Profile>;
   adminExists(): Promise<boolean>;
   getAllProfiles(): Promise<ProfileWithUser[]>;
@@ -89,6 +91,17 @@ export class DatabaseStorage implements IStorage {
     return result as ProfileWithUser | undefined;
   }
 
+  async getProfileByRole(userId: string, role: string): Promise<ProfileWithUser | undefined> {
+    const result = await db.query.profiles.findFirst({
+      where: and(eq(profiles.userId, userId), eq(profiles.role, role as any)),
+      with: {
+        user: true,
+        vehicleType: true,
+      }
+    });
+    return result as ProfileWithUser | undefined;
+  }
+
   async getProfileById(id: number): Promise<Profile | undefined> {
     const [profile] = await db.select().from(profiles).where(eq(profiles.id, id));
     return profile;
@@ -107,6 +120,14 @@ export class DatabaseStorage implements IStorage {
     const [updated] = await db.update(profiles)
       .set(updates)
       .where(eq(profiles.userId, userId))
+      .returning();
+    return updated;
+  }
+
+  async updateProfileByRole(userId: string, role: string, updates: Partial<InsertProfile>): Promise<Profile> {
+    const [updated] = await db.update(profiles)
+      .set(updates)
+      .where(and(eq(profiles.userId, userId), eq(profiles.role, role as any)))
       .returning();
     return updated;
   }

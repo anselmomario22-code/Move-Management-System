@@ -34,6 +34,7 @@ import { api } from "@shared/routes";
 import { tVehicleName, tVehicleDesc, useTranslation } from "@/lib/i18n";
 import { getUserCountryCode } from "@/lib/currency";
 import { getRegionalConfig, applyPhoneMask, applyDocumentMask } from "@/lib/regional";
+import { PhoneCountrySelector, getFullPhoneNumber } from "@/components/PhoneCountrySelector";
 
 const STEPS = [
   { id: 1, icon: User, key: "personal" },
@@ -66,6 +67,8 @@ export default function BecomeDriver() {
 
   const countryCode = getUserCountryCode();
   const regional = useMemo(() => getRegionalConfig(countryCode), [countryCode]);
+  const [phoneCountry, setPhoneCountry] = useState(countryCode || "BR");
+  const [emergencyPhoneCountry, setEmergencyPhoneCountry] = useState(countryCode || "BR");
 
   const profilePhotoRef = useRef<HTMLInputElement>(null);
   const driverLicenseRef = useRef<HTMLInputElement>(null);
@@ -268,7 +271,11 @@ export default function BecomeDriver() {
       });
       return;
     }
-    applyAsDriver.mutate(formData);
+    applyAsDriver.mutate({
+      ...formData,
+      phone: getFullPhoneNumber(formData.phone || "", phoneCountry),
+      emergencyContactPhone: getFullPhoneNumber(formData.emergencyContactPhone || "", emergencyPhoneCountry),
+    });
   };
 
   const selectedVehicleType = vehicleTypes?.find((vt) => vt.id.toString() === formData.vehicleTypeId);
@@ -356,11 +363,11 @@ export default function BecomeDriver() {
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <div className="space-y-2">
           <Label>{t("driverReg.phone")} *</Label>
-          <Input
-            placeholder={regional.phonePlaceholder}
-            maxLength={regional.phoneMaxLength}
-            value={formData.phone}
-            onChange={(e) => updateField("phone", applyPhoneMask(e.target.value, regional))}
+          <PhoneCountrySelector
+            selectedCountry={phoneCountry}
+            onCountryChange={setPhoneCountry}
+            phone={formData.phone}
+            onPhoneChange={(val) => updateField("phone", val)}
             data-testid="input-phone"
           />
         </div>
@@ -428,11 +435,11 @@ export default function BecomeDriver() {
         </div>
         <div className="space-y-2">
           <Label>{t("driverReg.emergencyContactPhone")}</Label>
-          <Input
-            placeholder={regional.phonePlaceholder}
-            maxLength={regional.phoneMaxLength}
-            value={formData.emergencyContactPhone}
-            onChange={(e) => updateField("emergencyContactPhone", applyPhoneMask(e.target.value, regional))}
+          <PhoneCountrySelector
+            selectedCountry={emergencyPhoneCountry}
+            onCountryChange={setEmergencyPhoneCountry}
+            phone={formData.emergencyContactPhone}
+            onPhoneChange={(val) => updateField("emergencyContactPhone", val)}
             data-testid="input-emergency-phone"
           />
         </div>
