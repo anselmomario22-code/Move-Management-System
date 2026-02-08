@@ -197,21 +197,21 @@ export default function BookMove() {
   });
 
   const registerMutation = useMutation({
-    mutationFn: async (data: { firstName: string; lastName: string; email: string; password: string; phone: string }) => {
+    mutationFn: async (data: { firstName: string; lastName: string; email: string; password: string; phone: string; countryCode?: string }) => {
       const res = await apiRequest("POST", "/api/auth/register", data);
       return res.json();
     },
   });
 
   const verifyEmailMutation = useMutation({
-    mutationFn: async (data: { email: string; code: string }) => {
+    mutationFn: async (data: { email: string; code: string; countryCode?: string }) => {
       const res = await apiRequest("POST", "/api/auth/verify-email", data);
       return res.json();
     },
   });
 
   const resendCodeMutation = useMutation({
-    mutationFn: async (data: { email: string }) => {
+    mutationFn: async (data: { email: string; countryCode?: string }) => {
       const res = await apiRequest("POST", "/api/auth/resend-code", data);
       return res.json();
     },
@@ -262,6 +262,7 @@ export default function BookMove() {
         email: data.guestEmail!,
         password: data.guestPassword!,
         phone: data.guestPhone!,
+        countryCode,
       });
 
       setRegisteredEmail(data.guestEmail!);
@@ -287,6 +288,7 @@ export default function BookMove() {
       await verifyEmailMutation.mutateAsync({
         email: registeredEmail,
         code: verificationCode,
+        countryCode,
       });
 
       await queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
@@ -314,7 +316,7 @@ export default function BookMove() {
   const handleResendCode = async () => {
     if (!registeredEmail) return;
     try {
-      const result = await resendCodeMutation.mutateAsync({ email: registeredEmail });
+      const result = await resendCodeMutation.mutateAsync({ email: registeredEmail, countryCode });
       setVerificationCodeFromServer(result.verificationCode);
       toast({ title: t("toast.codeResent"), description: t("toast.codeResentDesc") });
     } catch (error: any) {

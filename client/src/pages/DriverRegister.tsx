@@ -140,6 +140,7 @@ export default function DriverRegister() {
           driverLicenseUrl,
           vehicleRegistrationUrl,
           profilePhotoUrl,
+          countryCode,
         }),
       });
 
@@ -189,7 +190,7 @@ export default function DriverRegister() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ email, code: verificationCode }),
+        body: JSON.stringify({ email, code: verificationCode, countryCode }),
       });
 
       const data = await res.json();
@@ -229,7 +230,7 @@ export default function DriverRegister() {
       const res = await fetch("/api/auth/resend-code", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, countryCode }),
       });
 
       if (res.ok) {

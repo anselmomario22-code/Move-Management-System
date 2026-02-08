@@ -9,7 +9,8 @@ The application follows a monorepo structure with a React frontend, Express back
 ## Recent Changes
 
 ### Feb 2026
-- **Dynamic Landing Page Hero**: Hero subtitle adapts based on user's detected country (BR, US, AE, SA, QA, KW, BH, OM, GB, PT, MX, AR, CO, CL) with country-specific marketing messages in all 4 languages. Falls back to a global default message for unrecognized countries.
+- **Dynamic Landing Page Hero**: Hero subtitle rotates between country-specific message and 6 inspirational sales messages every 5 seconds with fade animation. Country detection supports BR, US, AE, SA, QA, KW, BH, OM, GB, PT, MX, AR, CO, CL with fallback for unrecognized countries. All messages available in 4 languages.
+- **Multilingual Emails**: Verification and welcome emails sent in Portuguese (BR, PT, AO, MZ, CV, GW, ST, TL), Spanish (MX, AR, CO, CL, ES, PE, VE, etc.), or English (default) based on user's detected country code. Language detection via `getEmailLanguage()` in `server/email.ts`.
 - **Strong Password Requirements**: All registration flows (client, driver, guest booking, admin creation) now require passwords with: 8+ characters, at least one uppercase letter, one lowercase letter, one number, and one special character. Visual password strength indicator with live checkmarks added to registration forms. Shared validation utility at `client/src/lib/password-validation.ts`.
 - **Registration Verification Fix**: Unverified users can now re-register (data is updated, new verification code is sent) instead of being blocked. Only verified accounts are protected from re-registration. Prevents the issue where users who navigated away from verification screen couldn't complete the process.
 - **Detailed Address Fields**: Quote form collects number, neighborhood, city, state, and postal code for both pickup and delivery locations with regional adaptation.

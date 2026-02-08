@@ -80,7 +80,7 @@ export default function Register() {
       const res = await fetch("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ firstName, lastName, email, phone, password }),
+        body: JSON.stringify({ firstName, lastName, email, phone, password, countryCode }),
       });
 
       const data = await res.json();
@@ -129,7 +129,7 @@ export default function Register() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         credentials: "include",
-        body: JSON.stringify({ email, code: verificationCode }),
+        body: JSON.stringify({ email, code: verificationCode, countryCode }),
       });
 
       const data = await res.json();
@@ -169,7 +169,7 @@ export default function Register() {
       const res = await fetch("/api/auth/resend-code", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, countryCode }),
       });
 
       if (res.ok) {

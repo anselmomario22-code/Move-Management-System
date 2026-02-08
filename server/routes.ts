@@ -14,7 +14,7 @@ import multer from "multer";
 import path from "path";
 import { randomUUID } from "crypto";
 import bcrypt from "bcryptjs";
-import { sendVerificationEmail, sendWelcomeEmail, sendQuoteRequestEmail } from "./email";
+import { sendVerificationEmail, sendWelcomeEmail, sendQuoteRequestEmail, getEmailLanguage } from "./email";
 
 const uploadStorage = multer.diskStorage({
   destination: 'uploads/',
@@ -499,6 +499,7 @@ export async function registerRoutes(
           .regex(/[0-9]/, "Senha deve conter pelo menos um número")
           .regex(/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?`~]/, "Senha deve conter pelo menos um caractere especial"),
         phone: z.string().min(8, "Telefone é obrigatório"),
+        countryCode: z.string().optional(),
       });
       const input = registerSchema.parse(req.body);
 
@@ -540,7 +541,7 @@ export async function registerRoutes(
           }).where(eq(profiles.userId, existingByEmail.id));
         }
 
-        sendVerificationEmail(input.email, input.firstName, verificationCode).catch(() => {});
+        sendVerificationEmail(input.email, input.firstName, verificationCode, input.countryCode).catch(() => {});
 
         return res.status(201).json({
           success: true,
@@ -571,7 +572,7 @@ export async function registerRoutes(
         activeRole: 'customer',
       });
 
-      sendVerificationEmail(input.email, input.firstName, verificationCode).catch(() => {});
+      sendVerificationEmail(input.email, input.firstName, verificationCode, input.countryCode).catch(() => {});
 
       res.status(201).json({
         success: true,
@@ -591,9 +592,10 @@ export async function registerRoutes(
   // Email Verification
   app.post("/api/auth/verify-email", async (req: any, res) => {
     try {
-      const { email, code } = z.object({
+      const { email, code, countryCode } = z.object({
         email: z.string().email(),
         code: z.string().length(6),
+        countryCode: z.string().optional(),
       }).parse(req.body);
 
       const user = await db.query.users.findFirst({
@@ -621,7 +623,7 @@ export async function registerRoutes(
         updatedAt: new Date(),
       }).where(eq(users.id, user.id));
 
-      sendWelcomeEmail(email, user.firstName || "").catch(() => {});
+      sendWelcomeEmail(email, user.firstName || "", countryCode).catch(() => {});
 
       const sessionUser = {
         claims: { sub: user.id },
@@ -732,6 +734,7 @@ export async function registerRoutes(
         driverLicenseUrl: z.string().optional(),
         vehicleRegistrationUrl: z.string().optional(),
         profilePhotoUrl: z.string().optional(),
+        countryCode: z.string().optional(),
       });
       const input = registerDriverSchema.parse(req.body);
 
@@ -780,7 +783,7 @@ export async function registerRoutes(
           }).where(eq(profiles.userId, existingByEmail.id));
         }
 
-        sendVerificationEmail(input.email, input.firstName, verificationCode).catch(() => {});
+        sendVerificationEmail(input.email, input.firstName, verificationCode, input.countryCode).catch(() => {});
 
         return res.status(201).json({
           success: true,
@@ -817,7 +820,7 @@ export async function registerRoutes(
         driverApplicationDate: new Date(),
       });
 
-      sendVerificationEmail(input.email, input.firstName, verificationCode).catch(() => {});
+      sendVerificationEmail(input.email, input.firstName, verificationCode, input.countryCode).catch(() => {});
 
       res.status(201).json({
         success: true,
@@ -931,7 +934,7 @@ export async function registerRoutes(
   // Resend verification code
   app.post("/api/auth/resend-code", async (req: any, res) => {
     try {
-      const { email } = z.object({ email: z.string().email() }).parse(req.body);
+      const { email, countryCode } = z.object({ email: z.string().email(), countryCode: z.string().optional() }).parse(req.body);
 
       const user = await db.query.users.findFirst({
         where: (u, { eq: eq2 }) => eq2(u.email, email)
@@ -949,7 +952,7 @@ export async function registerRoutes(
         updatedAt: new Date(),
       }).where(eq(users.id, user.id));
 
-      sendVerificationEmail(email, user.firstName || "", verificationCode).catch(() => {});
+      sendVerificationEmail(email, user.firstName || "", verificationCode, countryCode).catch(() => {});
 
       res.json({ success: true, ...(process.env.NODE_ENV !== 'production' && { verificationCode }), message: "Novo código enviado" });
     } catch (err) {

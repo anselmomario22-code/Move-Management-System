@@ -15,55 +15,136 @@ const transporter = nodemailer.createTransport({
 const FROM_EMAIL = process.env.SMTP_USER || "noreply@maavlog.com.br";
 const APP_NAME = process.env.SMTP_FROM || "MAAV Logistics";
 
+type EmailLang = "pt" | "es" | "en";
+
+const PORTUGUESE_COUNTRIES = ["BR", "PT", "AO", "MZ", "CV", "GW", "ST", "TL"];
+const SPANISH_COUNTRIES = ["MX", "AR", "CO", "CL", "PE", "VE", "EC", "GT", "CU", "BO", "DO", "HN", "PY", "SV", "NI", "CR", "PA", "UY", "ES"];
+
+export function getEmailLanguage(countryCode?: string): EmailLang {
+  if (!countryCode) return "en";
+  const cc = countryCode.toUpperCase();
+  if (PORTUGUESE_COUNTRIES.includes(cc)) return "pt";
+  if (SPANISH_COUNTRIES.includes(cc)) return "es";
+  return "en";
+}
+
+const emailStrings: Record<EmailLang, {
+  verificationSubject: string;
+  verificationGreeting: (name: string) => string;
+  verificationBody: string;
+  verificationCodeLabel: string;
+  verificationExpiry: string;
+  verificationFooter: string;
+  welcomeSubject: string;
+  welcomeGreeting: (name: string) => string;
+  welcomeBody1: string;
+  welcomeBody2: string;
+  welcomeFooter: string;
+}> = {
+  pt: {
+    verificationSubject: "Confirme seu email",
+    verificationGreeting: (name) => `Bem-vindo(a), ${name}!`,
+    verificationBody: "Obrigado por se cadastrar na MAAV Logistics. Para confirmar sua conta, use o código abaixo:",
+    verificationCodeLabel: "Seu código de verificação:",
+    verificationExpiry: "Este código é válido por 15 minutos. Se você não solicitou este cadastro, ignore este email.",
+    verificationFooter: "Seu parceiro logístico",
+    welcomeSubject: "Conta verificada com sucesso!",
+    welcomeGreeting: (name) => `${name}, sua conta foi verificada!`,
+    welcomeBody1: "Parabéns! Seu email foi confirmado com sucesso. Agora você tem acesso completo à plataforma MAAV Logistics.",
+    welcomeBody2: "Você já pode fazer suas reservas de envio, acompanhar entregas em tempo real e muito mais.",
+    welcomeFooter: "Seu parceiro logístico",
+  },
+  es: {
+    verificationSubject: "Confirma tu correo electrónico",
+    verificationGreeting: (name) => `¡Bienvenido/a, ${name}!`,
+    verificationBody: "Gracias por registrarte en MAAV Logistics. Para confirmar tu cuenta, usa el código a continuación:",
+    verificationCodeLabel: "Tu código de verificación:",
+    verificationExpiry: "Este código es válido por 15 minutos. Si no solicitaste este registro, ignora este correo.",
+    verificationFooter: "Tu socio logístico",
+    welcomeSubject: "¡Cuenta verificada con éxito!",
+    welcomeGreeting: (name) => `${name}, ¡tu cuenta ha sido verificada!`,
+    welcomeBody1: "¡Felicidades! Tu correo ha sido confirmado exitosamente. Ahora tienes acceso completo a la plataforma MAAV Logistics.",
+    welcomeBody2: "Ya puedes hacer tus reservas de envío, rastrear entregas en tiempo real y mucho más.",
+    welcomeFooter: "Tu socio logístico",
+  },
+  en: {
+    verificationSubject: "Confirm your email",
+    verificationGreeting: (name) => `Welcome, ${name}!`,
+    verificationBody: "Thank you for signing up with MAAV Logistics. To confirm your account, use the code below:",
+    verificationCodeLabel: "Your verification code:",
+    verificationExpiry: "This code is valid for 15 minutes. If you did not request this registration, please ignore this email.",
+    verificationFooter: "Your logistics partner",
+    welcomeSubject: "Account verified successfully!",
+    welcomeGreeting: (name) => `${name}, your account has been verified!`,
+    welcomeBody1: "Congratulations! Your email has been confirmed successfully. You now have full access to the MAAV Logistics platform.",
+    welcomeBody2: "You can now book shipments, track deliveries in real time, and much more.",
+    welcomeFooter: "Your logistics partner",
+  },
+};
+
+function emailHeader() {
+  return `
+    <div style="text-align: center; padding: 20px 0; border-bottom: 2px solid #2bb5a0;">
+      <h1 style="color: #333; margin: 0; font-size: 28px;">MAAV</h1>
+      <p style="color: #2bb5a0; margin: 4px 0 0; font-size: 14px;">Part of Your Business</p>
+    </div>`;
+}
+
+function emailFooter(footerText: string) {
+  return `
+    <div style="border-top: 1px solid #eee; padding: 16px 0; text-align: center;">
+      <p style="color: #aaa; font-size: 12px; margin: 0;">
+        MAAV Logistics &copy; ${new Date().getFullYear()} - ${footerText}
+      </p>
+    </div>`;
+}
+
 export async function sendVerificationEmail(
   to: string,
   firstName: string,
   verificationCode: string,
+  countryCode?: string,
 ): Promise<boolean> {
   if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {
     console.log(`[email] SMTP not configured. Verification code for ${to}: ${verificationCode}`);
     return false;
   }
 
+  const lang = getEmailLanguage(countryCode);
+  const s = emailStrings[lang];
+
   try {
     await transporter.sendMail({
       from: `"${APP_NAME}" <${FROM_EMAIL}>`,
       to,
-      subject: `${APP_NAME} - Confirme seu email`,
+      subject: `${APP_NAME} - ${s.verificationSubject}`,
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-          <div style="text-align: center; padding: 20px 0; border-bottom: 2px solid #2bb5a0;">
-            <h1 style="color: #333; margin: 0; font-size: 28px;">MAAV</h1>
-            <p style="color: #2bb5a0; margin: 4px 0 0; font-size: 14px;">Part of Your Business</p>
-          </div>
+          ${emailHeader()}
           
           <div style="padding: 30px 0;">
-            <h2 style="color: #333; font-size: 20px;">Bem-vindo(a), ${firstName}!</h2>
+            <h2 style="color: #333; font-size: 20px;">${s.verificationGreeting(firstName)}</h2>
             <p style="color: #555; font-size: 16px; line-height: 1.6;">
-              Obrigado por se cadastrar na MAAV Logistics. Para confirmar sua conta, use o código abaixo:
+              ${s.verificationBody}
             </p>
             
             <div style="background: #f0faf8; border: 2px solid #2bb5a0; border-radius: 12px; padding: 24px; text-align: center; margin: 24px 0;">
-              <p style="color: #666; font-size: 14px; margin: 0 0 8px;">Seu código de verificação:</p>
+              <p style="color: #666; font-size: 14px; margin: 0 0 8px;">${s.verificationCodeLabel}</p>
               <p style="font-size: 36px; font-weight: bold; letter-spacing: 8px; color: #2bb5a0; margin: 0; font-family: monospace;">
                 ${verificationCode}
               </p>
             </div>
             
             <p style="color: #888; font-size: 13px;">
-              Este código é válido por 15 minutos. Se você não solicitou este cadastro, ignore este email.
+              ${s.verificationExpiry}
             </p>
           </div>
           
-          <div style="border-top: 1px solid #eee; padding: 16px 0; text-align: center;">
-            <p style="color: #aaa; font-size: 12px; margin: 0;">
-              MAAV Logistics &copy; ${new Date().getFullYear()} - Seu parceiro logístico
-            </p>
-          </div>
+          ${emailFooter(s.verificationFooter)}
         </div>
       `,
     });
-    console.log(`[email] Verification email sent to ${to}`);
+    console.log(`[email] Verification email sent to ${to} (lang: ${lang})`);
     return true;
   } catch (error) {
     console.error(`[email] Failed to send verification email to ${to}:`, error);
@@ -107,10 +188,7 @@ export async function sendQuoteRequestEmail(data: {
       subject: `${APP_NAME} - Nova Solicitação de Orçamento - ${data.name}`,
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-          <div style="text-align: center; padding: 20px 0; border-bottom: 2px solid #2bb5a0;">
-            <h1 style="color: #333; margin: 0; font-size: 28px;">MAAV</h1>
-            <p style="color: #2bb5a0; margin: 4px 0 0; font-size: 14px;">Part of Your Business</p>
-          </div>
+          ${emailHeader()}
           
           <div style="padding: 30px 0;">
             <h2 style="color: #333; font-size: 20px;">Nova Solicitação de Orçamento</h2>
@@ -148,11 +226,7 @@ export async function sendQuoteRequestEmail(data: {
             </table>
           </div>
           
-          <div style="border-top: 1px solid #eee; padding: 16px 0; text-align: center;">
-            <p style="color: #aaa; font-size: 12px; margin: 0;">
-              MAAV Logistics &copy; ${new Date().getFullYear()} - Seu parceiro logístico
-            </p>
-          </div>
+          ${emailFooter("Seu parceiro logístico")}
         </div>
       `,
     });
@@ -167,43 +241,40 @@ export async function sendQuoteRequestEmail(data: {
 export async function sendWelcomeEmail(
   to: string,
   firstName: string,
+  countryCode?: string,
 ): Promise<boolean> {
   if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {
     console.log(`[email] SMTP not configured. Skipping welcome email for ${to}`);
     return false;
   }
 
+  const lang = getEmailLanguage(countryCode);
+  const s = emailStrings[lang];
+
   try {
     await transporter.sendMail({
       from: `"${APP_NAME}" <${FROM_EMAIL}>`,
       to,
-      subject: `${APP_NAME} - Conta verificada com sucesso!`,
+      subject: `${APP_NAME} - ${s.welcomeSubject}`,
       html: `
         <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-          <div style="text-align: center; padding: 20px 0; border-bottom: 2px solid #2bb5a0;">
-            <h1 style="color: #333; margin: 0; font-size: 28px;">MAAV</h1>
-            <p style="color: #2bb5a0; margin: 4px 0 0; font-size: 14px;">Part of Your Business</p>
-          </div>
+          ${emailHeader()}
           
           <div style="padding: 30px 0;">
-            <h2 style="color: #333; font-size: 20px;">${firstName}, sua conta foi verificada!</h2>
+            <h2 style="color: #333; font-size: 20px;">${s.welcomeGreeting(firstName)}</h2>
             <p style="color: #555; font-size: 16px; line-height: 1.6;">
-              Parabéns! Seu email foi confirmado com sucesso. Agora você tem acesso completo à plataforma MAAV Logistics.
+              ${s.welcomeBody1}
             </p>
             <p style="color: #555; font-size: 16px; line-height: 1.6;">
-              Você já pode fazer suas reservas de envio, acompanhar entregas em tempo real e muito mais.
+              ${s.welcomeBody2}
             </p>
           </div>
           
-          <div style="border-top: 1px solid #eee; padding: 16px 0; text-align: center;">
-            <p style="color: #aaa; font-size: 12px; margin: 0;">
-              MAAV Logistics &copy; ${new Date().getFullYear()} - Seu parceiro logístico
-            </p>
-          </div>
+          ${emailFooter(s.welcomeFooter)}
         </div>
       `,
     });
-    console.log(`[email] Welcome email sent to ${to}`);
+    console.log(`[email] Welcome email sent to ${to} (lang: ${lang})`);
     return true;
   } catch (error) {
     console.error(`[email] Failed to send welcome email to ${to}:`, error);

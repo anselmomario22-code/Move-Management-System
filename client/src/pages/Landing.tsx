@@ -1,4 +1,4 @@
-import { useState, useRef, useMemo } from "react";
+import { useState, useRef, useMemo, useEffect, useCallback } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { useProfile } from "@/hooks/use-profiles";
 import { useVehicleTypes } from "@/hooks/use-vehicle-types";
@@ -75,6 +75,43 @@ export default function Landing() {
   const { toast } = useToast();
   const countryCode = getUserCountryCode();
   const regional = useMemo(() => getRegionalConfig(countryCode), [countryCode]);
+
+  const HERO_ROTATING_COUNT = 6;
+  const HERO_ROTATE_INTERVAL = 5000;
+  const [heroMessageIndex, setHeroMessageIndex] = useState(-1);
+  const [heroFading, setHeroFading] = useState(false);
+
+  useEffect(() => {
+    let fadeTimeout: ReturnType<typeof setTimeout>;
+    const interval = setInterval(() => {
+      setHeroFading(true);
+      fadeTimeout = setTimeout(() => {
+        setHeroMessageIndex((prev) => {
+          const next = prev + 1;
+          return next >= HERO_ROTATING_COUNT ? -1 : next;
+        });
+        setHeroFading(false);
+      }, 400);
+    }, HERO_ROTATE_INTERVAL);
+    return () => {
+      clearInterval(interval);
+      clearTimeout(fadeTimeout);
+    };
+  }, []);
+
+  const heroSubtitle = useMemo(() => {
+    if (heroMessageIndex === -1) {
+      const countryKey = `landing.heroSubtitle.${countryCode}` as any;
+      const countryText = t(countryKey);
+      return countryText !== countryKey ? countryText : t("landing.heroSubtitle.DEFAULT" as any);
+    }
+    const rotatingKey = `landing.heroRotating.${heroMessageIndex}` as any;
+    const rotatingText = t(rotatingKey);
+    if (rotatingText !== rotatingKey) return rotatingText;
+    const countryKey = `landing.heroSubtitle.${countryCode}` as any;
+    const countryText = t(countryKey);
+    return countryText !== countryKey ? countryText : t("landing.heroSubtitle.DEFAULT" as any);
+  }, [countryCode, heroMessageIndex, t]);
 
   const [showQuoteForm, setShowQuoteForm] = useState(false);
   const [quoteSending, setQuoteSending] = useState(false);
@@ -296,12 +333,11 @@ export default function Landing() {
               </h1>
 
               <p
-                className="text-lg text-muted-foreground leading-relaxed max-w-lg"
+                className="text-lg text-muted-foreground leading-relaxed max-w-lg min-h-[4.5rem] transition-opacity duration-400"
+                style={{ opacity: heroFading ? 0 : 1, transition: 'opacity 0.4s ease-in-out' }}
                 data-testid="text-hero-subtitle"
               >
-                {t(`landing.heroSubtitle.${countryCode}` as any) !== `landing.heroSubtitle.${countryCode}` 
-                  ? t(`landing.heroSubtitle.${countryCode}` as any) 
-                  : t("landing.heroSubtitle.DEFAULT" as any)}
+                {heroSubtitle}
               </p>
 
               <div className="flex flex-col sm:flex-row gap-3 pt-2">
