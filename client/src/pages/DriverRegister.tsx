@@ -14,6 +14,7 @@ import { getUserCountryCode } from "@/lib/currency";
 import { getRegionalConfig, applyPhoneMask } from "@/lib/regional";
 import { Loader2, Eye, EyeOff, ArrowLeft, Truck, CheckCircle2, Mail, Phone, User, Lock, FileText, Camera, Upload, Car } from "lucide-react";
 import maavLogo from "@assets/05-maav-logo-site-01_1770369362820.png";
+import { validatePassword } from "@/lib/password-validation";
 
 async function uploadFilePublic(file: File): Promise<string> {
   const formData = new FormData();
@@ -114,10 +115,11 @@ export default function DriverRegister() {
       return;
     }
 
-    if (password.length < 6) {
+    const passwordErrors = validatePassword(password, t);
+    if (passwordErrors.length > 0) {
       toast({
         title: t("register.error"),
-        description: t("register.passwordTooShort"),
+        description: passwordErrors[0],
         variant: "destructive",
       });
       return;

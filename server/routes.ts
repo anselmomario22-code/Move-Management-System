@@ -8,7 +8,7 @@ import { calculatePrice } from "./pricing";
 import { api } from "@shared/routes";
 import { z } from "zod";
 import { db } from "./db";
-import { vehicleTypes, payments as paymentsTable, users } from "@shared/schema";
+import { vehicleTypes, payments as paymentsTable, users, profiles } from "@shared/schema";
 import { eq } from "drizzle-orm";
 import multer from "multer";
 import path from "path";
@@ -493,7 +493,11 @@ export async function registerRoutes(
         firstName: z.string().min(2, "Nome é obrigatório"),
         lastName: z.string().min(2, "Sobrenome é obrigatório"),
         email: z.string().email("Email inválido"),
-        password: z.string().min(6, "Senha deve ter pelo menos 6 caracteres"),
+        password: z.string().min(8, "Senha deve ter pelo menos 8 caracteres")
+          .regex(/[A-Z]/, "Senha deve conter pelo menos uma letra maiúscula")
+          .regex(/[a-z]/, "Senha deve conter pelo menos uma letra minúscula")
+          .regex(/[0-9]/, "Senha deve conter pelo menos um número")
+          .regex(/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?`~]/, "Senha deve conter pelo menos um caractere especial"),
         phone: z.string().min(8, "Telefone é obrigatório"),
       });
       const input = registerSchema.parse(req.body);
@@ -506,9 +510,10 @@ export async function registerRoutes(
       });
 
       if (existingByEmail) {
-        if (existingByEmail.passwordHash) {
+        if (existingByEmail.emailVerified) {
           return res.status(409).json({ message: "Este email já está cadastrado. Faça login." });
         }
+
         const passwordHash = await bcrypt.hash(input.password, 10);
         const verificationCode = Math.floor(100000 + Math.random() * 900000).toString();
         const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
@@ -529,6 +534,10 @@ export async function registerRoutes(
             phone: input.phone,
             activeRole: 'customer',
           });
+        } else {
+          await db.update(profiles).set({
+            phone: input.phone,
+          }).where(eq(profiles.userId, existingByEmail.id));
         }
 
         sendVerificationEmail(input.email, input.firstName, verificationCode).catch(() => {});
@@ -536,6 +545,7 @@ export async function registerRoutes(
         return res.status(201).json({
           success: true,
           userId: existingByEmail.id,
+          needsVerification: true,
           ...(process.env.NODE_ENV !== 'production' && { verificationCode }),
           message: "Conta atualizada. Verifique seu email.",
         });
@@ -712,7 +722,11 @@ export async function registerRoutes(
         firstName: z.string().min(2, "Nome é obrigatório"),
         lastName: z.string().min(2, "Sobrenome é obrigatório"),
         email: z.string().email("Email inválido"),
-        password: z.string().min(6, "Senha deve ter pelo menos 6 caracteres"),
+        password: z.string().min(8, "Senha deve ter pelo menos 8 caracteres")
+          .regex(/[A-Z]/, "Senha deve conter pelo menos uma letra maiúscula")
+          .regex(/[a-z]/, "Senha deve conter pelo menos uma letra minúscula")
+          .regex(/[0-9]/, "Senha deve conter pelo menos um número")
+          .regex(/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?`~]/, "Senha deve conter pelo menos um caractere especial"),
         phone: z.string().min(8, "Telefone é obrigatório"),
         vehicleTypeId: z.number().optional(),
         driverLicenseUrl: z.string().optional(),
@@ -726,13 +740,10 @@ export async function registerRoutes(
       });
 
       if (existingByEmail) {
-        const existingProfile = await storage.getProfile(existingByEmail.id);
-        if (existingProfile) {
+        if (existingByEmail.emailVerified) {
           return res.status(409).json({ message: "Este email já está cadastrado. Faça login." });
         }
-      }
 
-      if (existingByEmail) {
         const passwordHash = await bcrypt.hash(input.password, 10);
         const verificationCode = Math.floor(100000 + Math.random() * 900000).toString();
         const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
@@ -746,25 +757,37 @@ export async function registerRoutes(
           updatedAt: new Date(),
         }).where(eq(users.id, existingByEmail.id));
 
-        await storage.createProfile(existingByEmail.id, {
-          role: 'driver',
-          phone: input.phone,
-          activeRole: 'driver',
-          vehicleTypeId: input.vehicleTypeId || null,
-          driverLicenseUrl: input.driverLicenseUrl || null,
-          vehicleRegistrationUrl: input.vehicleRegistrationUrl || null,
-          profilePhotoUrl: input.profilePhotoUrl || null,
-          verificationStatus: 'pending',
-          driverApplicationDate: new Date(),
-        });
+        const existingProfile = await storage.getProfile(existingByEmail.id);
+        if (!existingProfile) {
+          await storage.createProfile(existingByEmail.id, {
+            role: 'driver',
+            phone: input.phone,
+            activeRole: 'driver',
+            vehicleTypeId: input.vehicleTypeId || null,
+            driverLicenseUrl: input.driverLicenseUrl || null,
+            vehicleRegistrationUrl: input.vehicleRegistrationUrl || null,
+            profilePhotoUrl: input.profilePhotoUrl || null,
+            verificationStatus: 'pending',
+            driverApplicationDate: new Date(),
+          });
+        } else {
+          await db.update(profiles).set({
+            phone: input.phone,
+            vehicleTypeId: input.vehicleTypeId || null,
+            driverLicenseUrl: input.driverLicenseUrl || null,
+            vehicleRegistrationUrl: input.vehicleRegistrationUrl || null,
+            profilePhotoUrl: input.profilePhotoUrl || null,
+          }).where(eq(profiles.userId, existingByEmail.id));
+        }
 
         sendVerificationEmail(input.email, input.firstName, verificationCode).catch(() => {});
 
         return res.status(201).json({
           success: true,
           userId: existingByEmail.id,
+          needsVerification: true,
           ...(process.env.NODE_ENV !== 'production' && { verificationCode }),
-          message: "Conta de motorista criada. Verifique seu email.",
+          message: "Conta de motorista atualizada. Verifique seu email.",
         });
       }
 
@@ -1661,7 +1684,11 @@ export async function registerRoutes(
     try {
       const { email, password, firstName, lastName, adminLevel, adminPermissions } = z.object({
         email: z.string().email(),
-        password: z.string().min(6),
+        password: z.string().min(8)
+          .regex(/[A-Z]/, "Password must contain uppercase")
+          .regex(/[a-z]/, "Password must contain lowercase")
+          .regex(/[0-9]/, "Password must contain a number")
+          .regex(/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?`~]/, "Password must contain a special character"),
         firstName: z.string().min(1),
         lastName: z.string().min(1),
         adminLevel: z.enum(['master', 'restricted']),

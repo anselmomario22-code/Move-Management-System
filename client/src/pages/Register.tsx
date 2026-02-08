@@ -12,6 +12,7 @@ import { getUserCountryCode } from "@/lib/currency";
 import { getRegionalConfig, applyPhoneMask, applyDocumentMask } from "@/lib/regional";
 import { Loader2, Eye, EyeOff, ArrowLeft, UserPlus, CheckCircle2, Mail, Phone, User, Lock, FileText, Globe } from "lucide-react";
 import maavLogo from "@assets/05-maav-logo-site-01_1770369362820.png";
+import { validatePassword, checkPasswordStrength, getPasswordRequirements } from "@/lib/password-validation";
 
 export default function Register() {
   const [, setLocation] = useLocation();
@@ -64,10 +65,11 @@ export default function Register() {
       return;
     }
 
-    if (password.length < 6) {
+    const passwordErrors = validatePassword(password, t);
+    if (passwordErrors.length > 0) {
       toast({
         title: t("register.error"),
-        description: t("register.passwordTooShort"),
+        description: passwordErrors[0],
         variant: "destructive",
       });
       return;
@@ -430,6 +432,20 @@ export default function Register() {
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </Button>
               </div>
+              {password && (
+                <div className="space-y-1.5 pt-1" data-testid="password-strength-indicator">
+                  {(() => {
+                    const { met } = checkPasswordStrength(password);
+                    const requirements = getPasswordRequirements(t);
+                    return requirements.map((req: string, i: number) => (
+                      <div key={i} className={`flex items-center gap-2 text-xs ${met[i] ? 'text-green-600 dark:text-green-400' : 'text-muted-foreground'}`}>
+                        <CheckCircle2 className={`w-3 h-3 flex-shrink-0 ${met[i] ? 'opacity-100' : 'opacity-30'}`} />
+                        <span>{req}</span>
+                      </div>
+                    ));
+                  })()}
+                </div>
+              )}
             </div>
 
             <div className="space-y-2">

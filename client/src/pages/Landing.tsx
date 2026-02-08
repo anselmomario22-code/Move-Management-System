@@ -299,7 +299,9 @@ export default function Landing() {
                 className="text-lg text-muted-foreground leading-relaxed max-w-lg"
                 data-testid="text-hero-subtitle"
               >
-                {t("landing.heroSubtitle")}
+                {t(`landing.heroSubtitle.${countryCode}` as any) !== `landing.heroSubtitle.${countryCode}` 
+                  ? t(`landing.heroSubtitle.${countryCode}` as any) 
+                  : t("landing.heroSubtitle.DEFAULT" as any)}
               </p>
 
               <div className="flex flex-col sm:flex-row gap-3 pt-2">

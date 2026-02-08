@@ -18,6 +18,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { formatCurrency, getUserCurrencyCode, getUserCountryCode } from "@/lib/currency";
 import { getRegionalConfig, applyPhoneMask } from "@/lib/regional";
 import { useTranslation, tVehicleName, tVehicleDesc } from "@/lib/i18n";
+import { validatePassword } from "@/lib/password-validation";
 import { useAuth } from "@/hooks/use-auth";
 import { useProfile } from "@/hooks/use-profiles";
 import { useToast } from "@/hooks/use-toast";
@@ -44,7 +45,7 @@ function createFormSchema(t: (key: any) => string) {
     guestEmail: z.string().email(t("validation.invalidEmail")).optional().or(z.literal("")),
     guestPhone: z.string().min(8, t("validation.phoneMinDigits")).optional().or(z.literal("")),
     guestWhatsapp: z.string().optional(),
-    guestPassword: z.string().min(6, t("validation.passwordMinChars")).optional().or(z.literal("")),
+    guestPassword: z.string().min(8, t("validation.passwordMinLength")).optional().or(z.literal("")),
     guestPasswordConfirm: z.string().optional().or(z.literal("")),
   }).refine(
     (data) => data.isImmediate || (data.scheduledDate && data.scheduledDate.length > 0),
@@ -236,9 +237,15 @@ export default function BookMove() {
       errors.push(t("validation.phoneRequired"));
       form.setError("guestPhone", { message: t("validation.phoneMinDigits") });
     }
-    if (!data.guestPassword || data.guestPassword.length < 6) {
+    if (!data.guestPassword) {
       errors.push(t("validation.passwordRequired"));
-      form.setError("guestPassword", { message: t("validation.passwordMinChars") });
+      form.setError("guestPassword", { message: t("validation.passwordRequired") });
+    } else {
+      const pwdErrors = validatePassword(data.guestPassword, t);
+      if (pwdErrors.length > 0) {
+        errors.push(pwdErrors[0]);
+        form.setError("guestPassword", { message: pwdErrors[0] });
+      }
     }
     if (data.guestPassword !== data.guestPasswordConfirm) {
       errors.push(t("validation.passwordsMismatch"));
