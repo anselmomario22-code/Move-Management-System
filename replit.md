@@ -16,6 +16,10 @@ The application follows a monorepo structure with a React frontend, Express back
 - **Detailed Address Fields**: Quote form collects number, neighborhood, city, state, and postal code for both pickup and delivery locations with regional adaptation.
 - **Profile Photo Upload**: Camera capture + file upload in ProfileSettings, stored in object storage.
 - **Phone Auto-Formatting**: Dynamic regional phone masks applied across all phone inputs.
+- **Phone Country Selector**: Manual country code selection independent of IP detection. Component at `client/src/components/PhoneCountrySelector.tsx` supports 18 countries. `getFullPhoneNumber()` utility prepends calling code (e.g., +55, +1) to phone digits on form submission. Integrated into Register, DriverRegister, ProfileSettings, BookMove, BecomeDriver, and Landing pages.
+- **Dual-Role System (Same Email)**: Same email can register as both client and driver with separate profiles. `getProfileByRole()` in storage.ts, login finds profile by role, registration allows second profile for verified users with different roles, session stores activeRole, profile update route uses role-aware method `updateProfileByRole()`.
+- **Server-Side i18n**: `server/i18n.ts` with EN/PT-BR/AR/ES translations for all server error messages. `t(key, req)` function detects language from X-Language header. Client sends X-Language header via queryClient and direct fetch calls.
+- **Enhanced Payment UI**: Credit card form (number, expiry, CVV, holder name), digital wallet options (Apple Pay, Google Pay, PayPal), Brazil-specific methods (PIX, boleto shown conditionally based on detected country). Payment type enum: "card", "pix", "boleto", "apple_pay", "google_pay", "paypal", "cash".
 
 ## User Preferences
 
