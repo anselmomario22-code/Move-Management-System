@@ -530,6 +530,7 @@ export async function registerRoutes(
           .regex(/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?`~]/, "Senha deve conter pelo menos um caractere especial"),
         phone: z.string().min(8, "Telefone é obrigatório"),
         countryCode: z.string().optional(),
+        cpf: z.string().optional(),
       });
       const input = registerSchema.parse(req.body);
 
@@ -552,6 +553,7 @@ export async function registerRoutes(
               role: 'customer',
               phone: input.phone,
               activeRole: 'customer',
+              cpf: input.cpf || undefined,
             });
             return res.status(201).json({
               success: true,
@@ -583,10 +585,12 @@ export async function registerRoutes(
             role: 'customer',
             phone: input.phone,
             activeRole: 'customer',
+            cpf: input.cpf || undefined,
           });
         } else {
           await db.update(profiles).set({
             phone: input.phone,
+            ...(input.cpf ? { cpf: input.cpf } : {}),
           }).where(eq(profiles.userId, existingByEmail.id));
         }
 
@@ -619,6 +623,7 @@ export async function registerRoutes(
         role: 'customer',
         phone: input.phone,
         activeRole: 'customer',
+        cpf: input.cpf || undefined,
       });
 
       sendVerificationEmail(input.email, input.firstName, verificationCode, input.countryCode).catch(() => {});
@@ -785,6 +790,7 @@ export async function registerRoutes(
           .regex(/[0-9]/, "Senha deve conter pelo menos um número")
           .regex(/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?`~]/, "Senha deve conter pelo menos um caractere especial"),
         phone: z.string().min(8, "Telefone é obrigatório"),
+        cpf: z.string().optional(),
         vehicleTypeId: z.number().optional(),
         driverLicenseUrl: z.string().optional(),
         vehicleRegistrationUrl: z.string().optional(),
@@ -809,6 +815,7 @@ export async function registerRoutes(
               role: 'driver',
               phone: input.phone,
               activeRole: 'driver',
+              cpf: input.cpf || undefined,
               vehicleTypeId: input.vehicleTypeId || null,
               driverLicenseUrl: input.driverLicenseUrl || null,
               vehicleRegistrationUrl: input.vehicleRegistrationUrl || null,
@@ -846,6 +853,7 @@ export async function registerRoutes(
             role: 'driver',
             phone: input.phone,
             activeRole: 'driver',
+            cpf: input.cpf || undefined,
             vehicleTypeId: input.vehicleTypeId || null,
             driverLicenseUrl: input.driverLicenseUrl || null,
             vehicleRegistrationUrl: input.vehicleRegistrationUrl || null,
@@ -856,6 +864,7 @@ export async function registerRoutes(
         } else {
           await db.update(profiles).set({
             phone: input.phone,
+            ...(input.cpf ? { cpf: input.cpf } : {}),
             vehicleTypeId: input.vehicleTypeId || null,
             driverLicenseUrl: input.driverLicenseUrl || null,
             vehicleRegistrationUrl: input.vehicleRegistrationUrl || null,
@@ -892,6 +901,7 @@ export async function registerRoutes(
         role: 'driver',
         phone: input.phone,
         activeRole: 'driver',
+        cpf: input.cpf || undefined,
         vehicleTypeId: input.vehicleTypeId || null,
         driverLicenseUrl: input.driverLicenseUrl || null,
         vehicleRegistrationUrl: input.vehicleRegistrationUrl || null,
@@ -1504,22 +1514,37 @@ export async function registerRoutes(
       return res.status(403).json({ message: "You can only cancel your own moves" });
     }
 
-    if (move.status !== 'pending') {
-      return res.status(400).json({ message: "Can only cancel pending moves" });
+    if (!['pending', 'accepted'].includes(move.status)) {
+      return res.status(400).json({ message: "Can only cancel pending or accepted moves" });
     }
+
+    let cancellationFee = 0;
+    let refundAmount = move.price || 0;
+    let feeApplied = false;
 
     if (move.createdAt) {
       const createdAt = new Date(move.createdAt);
       const now = new Date();
       const diffMinutes = (now.getTime() - createdAt.getTime()) / (1000 * 60);
       
-      if (diffMinutes > 5) {
-        return res.status(400).json({ message: "Cancellation period has expired (5 minutes)" });
+      if (diffMinutes > 30) {
+        cancellationFee = Math.round((move.price || 0) * 0.05);
+        refundAmount = (move.price || 0) - cancellationFee;
+        feeApplied = true;
       }
     }
 
-    const updated = await storage.updateMove(id, { status: 'cancelled', cancelledAt: new Date() });
-    res.json(stripBase64FromMove(updated));
+    const updated = await storage.updateMove(id, { 
+      status: 'cancelled', 
+      cancelledAt: new Date(),
+      cancellationReason: feeApplied ? `5% cancellation fee: ${cancellationFee}` : 'Cancelled by customer (free)'
+    });
+    res.json({ 
+      ...stripBase64FromMove(updated), 
+      cancellationFee,
+      refundAmount,
+      feeApplied 
+    });
   });
 
   // === Stats ===

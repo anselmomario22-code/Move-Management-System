@@ -11,7 +11,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useVehicleTypes } from "@/hooks/use-vehicle-types";
 import { useTranslation, tVehicleName } from "@/lib/i18n";
 import { getUserCountryCode } from "@/lib/currency";
-import { getRegionalConfig, applyPhoneMask } from "@/lib/regional";
+import { getRegionalConfig, applyPhoneMask, applyDocumentMask } from "@/lib/regional";
 import { PhoneCountrySelector, getFullPhoneNumber } from "@/components/PhoneCountrySelector";
 import { Loader2, Eye, EyeOff, ArrowLeft, Truck, CheckCircle2, Mail, Phone, User, Lock, FileText, Camera, Upload, Car } from "lucide-react";
 import maavLogo from "@assets/05-maav-logo-site-01_1770369362820.png";
@@ -52,6 +52,7 @@ export default function DriverRegister() {
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+  const [driverDocument, setDriverDocument] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -138,6 +139,7 @@ export default function DriverRegister() {
           email,
           password,
           phone: getFullPhoneNumber(phone, phoneCountry),
+          cpf: driverDocument,
           vehicleTypeId: parseInt(vehicleTypeId),
           driverLicenseUrl,
           vehicleRegistrationUrl,
@@ -453,6 +455,22 @@ export default function DriverRegister() {
                 onPhoneChange={setPhone}
                 data-testid="input-driver-phone"
               />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="driverDocument">{regional.documentLabel}</Label>
+              <div className="relative">
+                <FileText className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+                <Input
+                  id="driverDocument"
+                  type="text"
+                  placeholder={regional.documentPlaceholder}
+                  value={driverDocument}
+                  onChange={(e) => setDriverDocument(applyDocumentMask(e.target.value, regional))}
+                  data-testid="input-driver-document"
+                  className="pl-9"
+                />
+              </div>
             </div>
 
             <div className="space-y-2">

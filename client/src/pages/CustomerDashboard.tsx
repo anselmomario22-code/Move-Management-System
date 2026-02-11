@@ -8,6 +8,7 @@ import { useTranslation } from "@/lib/i18n";
 import { useAuth } from "@/hooks/use-auth";
 import { useProfile } from "@/hooks/use-profiles";
 import { Card, CardContent } from "@/components/ui/card";
+import { RoleSwitchBanner } from "@/components/RoleSwitchBanner";
 
 export default function CustomerDashboard() {
   const { user } = useAuth();
@@ -65,6 +66,7 @@ export default function CustomerDashboard() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      <RoleSwitchBanner currentRole="customer" />
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-display font-bold text-foreground" data-testid="text-page-title">{t("customer.myMoves")}</h1>

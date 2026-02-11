@@ -4,7 +4,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useTranslation, tVehicleName } from "@/lib/i18n";
 import { useVehicleTypes } from "@/hooks/use-vehicle-types";
-import { format } from "date-fns";
+import { formatDate, formatDateTime } from "@/lib/date-format";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -85,14 +85,7 @@ function getVerificationBadge(status: string | null) {
   }
 }
 
-function formatDate(dateStr: string | Date | null | undefined): string {
-  if (!dateStr) return "—";
-  try {
-    return format(new Date(dateStr), "MMM dd, yyyy");
-  } catch {
-    return "—";
-  }
-}
+
 
 function DocumentLink({ url, label }: { url: string | null | undefined; label: string }) {
   if (!url) {

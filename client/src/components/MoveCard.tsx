@@ -2,8 +2,9 @@ import { useState } from "react";
 import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { format, differenceInMinutes } from "date-fns";
-import { MapPin, Calendar, Package, ArrowRight, Truck, Clock, User, Navigation, X, ExternalLink, CreditCard, CheckCircle2 } from "lucide-react";
+import { differenceInMinutes } from "date-fns";
+import { MapPin, Calendar, Package, ArrowRight, Truck, Clock, User, Navigation, X, ExternalLink, CreditCard, CheckCircle2, AlertTriangle } from "lucide-react";
+import { formatShortDate } from "@/lib/date-format";
 import { useLocation } from "wouter";
 import type { MoveWithDetails } from "@shared/schema";
 import { useMutation } from "@tanstack/react-query";
@@ -12,6 +13,7 @@ import { useToast } from "@/hooks/use-toast";
 import { PaymentDialog } from "./PaymentDialog";
 import { formatCurrency } from "@/lib/currency";
 import { useTranslation, tVehicleName } from "@/lib/i18n";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 
 interface MoveCardProps {
   move: MoveWithDetails;
@@ -35,6 +37,7 @@ export function MoveCard({ move, isDriverView, onAction, actionLabel, actionVari
   const { toast } = useToast();
   const { t } = useTranslation();
   const [paymentOpen, setPaymentOpen] = useState(false);
+  const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
   const displayDate = move.scheduledDate || move.createdAt;
 
   const statusLabels: Record<string, string> = {
@@ -49,17 +52,30 @@ export function MoveCard({ move, isDriverView, onAction, actionLabel, actionVari
     ? `${move.customer.user.firstName || ''} ${move.customer.user.lastName || ''}`.trim() || t("moveCard.customer")
     : t("moveCard.customer");
 
-  const canCancel = move.status === 'pending' && move.createdAt && 
-    differenceInMinutes(new Date(), new Date(move.createdAt)) < 5;
+  const canCancel = ['pending', 'accepted'].includes(move.status);
+  
+  const minutesSinceCreation = move.createdAt 
+    ? differenceInMinutes(new Date(), new Date(move.createdAt)) 
+    : 0;
+  const willChargeFee = minutesSinceCreation > 30;
+  const feeAmount = willChargeFee ? Math.round((move.price || 0) * 0.05) : 0;
+  const refundAmount = (move.price || 0) - feeAmount;
 
   const isPaid = move.paymentStatus === 'completed';
   const showPayment = !isDriverView && move.status !== 'cancelled';
 
   const cancelMutation = useMutation({
-    mutationFn: () => apiRequest("POST", `/api/moves/${move.id}/cancel`),
-    onSuccess: () => {
+    mutationFn: async () => {
+      const res = await apiRequest("POST", `/api/moves/${move.id}/cancel`);
+      return res.json();
+    },
+    onSuccess: (data: any) => {
       queryClient.invalidateQueries({ queryKey: ['/api/moves'] });
-      toast({ title: t("moveCard.moveCancelled"), description: t("moveCard.moveCancelledDesc") });
+      setCancelDialogOpen(false);
+      toast({ 
+        title: t("moveCard.moveCancelled"), 
+        description: data.feeApplied ? t("cancel.successFee") : t("cancel.successFree") 
+      });
     },
     onError: (error: any) => {
       toast({ 
@@ -91,7 +107,7 @@ export function MoveCard({ move, isDriverView, onAction, actionLabel, actionVari
           {displayDate && (
             <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-2">
               <Clock className="w-3.5 h-3.5" />
-              {move.isImmediate ? t("booking.asap") : format(new Date(displayDate), "MMM d, h:mm a")}
+              {move.isImmediate ? t("booking.asap") : formatShortDate(displayDate)}
             </div>
           )}
         </div>
@@ -221,12 +237,11 @@ export function MoveCard({ move, isDriverView, onAction, actionLabel, actionVari
             <Button 
               className="flex-1 font-semibold"
               variant="destructive"
-              onClick={() => cancelMutation.mutate()}
-              disabled={cancelMutation.isPending}
+              onClick={() => setCancelDialogOpen(true)}
               data-testid={`button-cancel-${move.id}`}
             >
               <X className="w-4 h-4 mr-2" />
-              {cancelMutation.isPending ? t("moveCard.cancelling") : t("moveCard.cancelMove")}
+              {t("moveCard.cancelMove")}
             </Button>
           )}
           {onAction && actionLabel && (
@@ -244,6 +259,66 @@ export function MoveCard({ move, isDriverView, onAction, actionLabel, actionVari
       ) : null}
 
       <PaymentDialog move={move} open={paymentOpen} onOpenChange={setPaymentOpen} />
+
+      <Dialog open={cancelDialogOpen} onOpenChange={setCancelDialogOpen}>
+        <DialogContent data-testid="cancel-confirmation-dialog">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              {willChargeFee && <AlertTriangle className="w-5 h-5 text-amber-500" />}
+              {t("cancel.confirmTitle")}
+            </DialogTitle>
+            <DialogDescription>
+              {willChargeFee 
+                ? t("cancel.feeWarning")
+                : t("cancel.freeCancel")
+              }
+            </DialogDescription>
+          </DialogHeader>
+
+          {willChargeFee && (
+            <div className="space-y-3 p-4 rounded-md bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800">
+              <div className="flex justify-between items-center text-sm">
+                <span className="text-muted-foreground">{t("cancel.originalPrice")}</span>
+                <span className="font-medium">{formatCurrency((move.price || 0) / 100)}</span>
+              </div>
+              <div className="flex justify-between items-center text-sm text-amber-700 dark:text-amber-400">
+                <span>{t("cancel.feeLabel")} (5%)</span>
+                <span className="font-medium">-{formatCurrency(feeAmount / 100)}</span>
+              </div>
+              <div className="border-t border-amber-200 dark:border-amber-700 pt-2 flex justify-between items-center">
+                <span className="font-medium">{t("cancel.refundAmount")}</span>
+                <span className="font-bold text-primary">{formatCurrency(refundAmount / 100)}</span>
+              </div>
+            </div>
+          )}
+
+          {!willChargeFee && (
+            <div className="p-4 rounded-md bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-800">
+              <p className="text-sm text-green-700 dark:text-green-400">
+                {t("cancel.freeInfo")}
+              </p>
+            </div>
+          )}
+
+          <DialogFooter className="gap-2 sm:gap-0">
+            <Button
+              variant="outline"
+              onClick={() => setCancelDialogOpen(false)}
+              data-testid="button-cancel-dialog-close"
+            >
+              {t("cancel.keepShipment")}
+            </Button>
+            <Button
+              variant="destructive"
+              onClick={() => cancelMutation.mutate()}
+              disabled={cancelMutation.isPending}
+              data-testid="button-confirm-cancel"
+            >
+              {cancelMutation.isPending ? t("moveCard.cancelling") : t("cancel.confirmCancel")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </Card>
   );
 }

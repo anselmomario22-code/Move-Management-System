@@ -9,7 +9,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { CalendarIcon, Truck, Box, DollarSign } from "lucide-react";
-import { format } from "date-fns";
+import { formatDate } from "@/lib/date-format";
 import { cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 
@@ -139,7 +139,7 @@ export function CreateMoveDialog() {
                 </div>
                 <div className="flex justify-between items-center">
                   <span className="text-muted-foreground">Date</span>
-                  <span className="font-medium">{date ? format(date, "PPP") : "Not set"}</span>
+                  <span className="font-medium">{date ? formatDate(date) : "Not set"}</span>
                 </div>
                 <div className="pt-2 border-t flex justify-between items-center text-lg font-bold text-primary">
                   <span>Estimated Price</span>

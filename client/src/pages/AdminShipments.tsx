@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
-import { format } from "date-fns";
+import { formatDate, formatDateTime } from "@/lib/date-format";
 import { tVehicleName, useTranslation } from "@/lib/i18n";
 import {
   Table,
@@ -89,7 +89,7 @@ function TimelineEvent({ label, date, icon: Icon, isLast }: { label: string; dat
         <p className={`text-sm font-medium ${date ? "text-foreground" : "text-muted-foreground"}`}>{label}</p>
         {date && (
           <p className="text-xs text-muted-foreground">
-            {format(new Date(date), "MMM dd, yyyy HH:mm")}
+            {formatDateTime(date)}
           </p>
         )}
       </div>
@@ -430,7 +430,7 @@ export default function AdminShipments() {
                     </TableCell>
                     <TableCell data-testid={`text-date-${shipment.id}`}>
                       {shipment.createdAt
-                        ? format(new Date(shipment.createdAt), "MMM dd, yyyy")
+                        ? formatDate(shipment.createdAt)
                         : "N/A"}
                     </TableCell>
                     <TableCell>
@@ -535,7 +535,7 @@ export default function AdminShipments() {
                   <p className="text-muted-foreground">{t("common.date")}</p>
                   <p className="font-medium text-foreground" data-testid="text-detail-date">
                     {selectedShipment.createdAt
-                      ? format(new Date(selectedShipment.createdAt), "MMM dd, yyyy HH:mm")
+                      ? formatDateTime(selectedShipment.createdAt)
                       : "N/A"}
                   </p>
                 </div>

@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, DollarSign, Clock, Wallet, TrendingUp, ExternalLink, AlertCircle } from "lucide-react";
 import { Link } from "wouter";
-import { format } from "date-fns";
+import { formatShortDate } from "@/lib/date-format";
 import type { MoveWithDetails } from "@shared/schema";
 import { formatCurrency } from "@/lib/currency";
 import { useTranslation } from "@/lib/i18n";
@@ -111,7 +111,7 @@ export default function DriverEarnings() {
                   <div className="space-y-1">
                     <div className="font-medium text-sm">{move.pickupAddress?.split(',')[0]} → {move.dropoffAddress?.split(',')[0]}</div>
                     <div className="text-xs text-muted-foreground flex items-center gap-2">
-                      <span>{move.completedAt ? format(new Date(move.completedAt), "MMM d, h:mm a") : "—"}</span>
+                      <span>{move.completedAt ? formatShortDate(move.completedAt) : "—"}</span>
                     </div>
                   </div>
                   <div className="text-right">

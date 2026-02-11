@@ -82,7 +82,7 @@ export default function Register() {
       const res = await fetch("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-Language": localStorage.getItem("language") || navigator.language || "en" },
-        body: JSON.stringify({ firstName, lastName, email, phone: getFullPhoneNumber(phone, phoneCountry), password, countryCode }),
+        body: JSON.stringify({ firstName, lastName, email, phone: getFullPhoneNumber(phone, phoneCountry), password, countryCode, cpf: document }),
       });
 
       const data = await res.json();

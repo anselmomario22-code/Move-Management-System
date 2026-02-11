@@ -15,6 +15,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { MoveWithDetails } from "@shared/schema";
 import { useTranslation } from "@/lib/i18n";
 import { formatCurrency } from "@/lib/currency";
+import { RoleSwitchBanner } from "@/components/RoleSwitchBanner";
 
 export default function DriverDashboard() {
   const { data: moves, isLoading } = useMoves();
@@ -123,6 +124,7 @@ export default function DriverDashboard() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+      <RoleSwitchBanner currentRole="driver" />
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground" data-testid="text-page-title">{t("driver.dashboard")}</h1>
