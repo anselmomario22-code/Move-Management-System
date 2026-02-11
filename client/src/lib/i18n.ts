@@ -4726,14 +4726,17 @@ function getDefaultLocale(): Locale {
   return 'en';
 }
 
-let currentLocale: Locale = 'en';
+let currentLocale: Locale = getDefaultLocale();
 const listeners = new Set<() => void>();
 
 function applyDirection(locale: Locale) {
+  if (typeof document === 'undefined') return;
   const isRtl = RTL_LOCALES.includes(locale);
   document.documentElement.dir = isRtl ? 'rtl' : 'ltr';
   document.documentElement.lang = locale;
 }
+
+applyDirection(currentLocale);
 
 export function setLocale(locale: Locale) {
   currentLocale = locale;
