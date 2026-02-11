@@ -96,6 +96,8 @@ export default function AdminUsers() {
   });
   const [deleteUserOpen, setDeleteUserOpen] = useState(false);
   const [deletingUser, setDeletingUser] = useState<ProfileWithUser | null>(null);
+  const [deleteProfileMode, setDeleteProfileMode] = useState<"user" | "profile">("user");
+  const [deletingProfileId, setDeletingProfileId] = useState<number | null>(null);
 
   const { data: profiles, isLoading } = useQuery<ProfileWithUser[]>({
     queryKey: ["/api/admin/profiles"],
@@ -134,15 +136,20 @@ export default function AdminUsers() {
   });
 
   const deleteUserMutation = useMutation({
-    mutationFn: async (userId: string) => {
-      const res = await apiRequest("DELETE", `/api/admin/profiles/${userId}`);
+    mutationFn: async ({ userId, profileId, mode }: { userId: string; profileId?: number; mode: "user" | "profile" }) => {
+      const url = mode === "profile" && profileId
+        ? `/api/admin/profiles/${userId}?profileId=${profileId}`
+        : `/api/admin/profiles/${userId}`;
+      const res = await apiRequest("DELETE", url);
       return res.json();
     },
-    onSuccess: () => {
+    onSuccess: (_data: any) => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/profiles"] });
-      toast({ title: t("admin.userDeleted") || "User deleted" });
+      toast({ title: deleteProfileMode === "profile" ? (t("role.deleteSuccess") || "Role removed") : (t("admin.userDeleted") || "User deleted") });
       setDeleteUserOpen(false);
       setDeletingUser(null);
+      setDeletingProfileId(null);
+      setDeleteProfileMode("user");
       setViewProfile(null);
     },
     onError: (error: Error) => {
@@ -195,14 +202,20 @@ export default function AdminUsers() {
     editUserMutation.mutate({ userId: editingUser.userId, data });
   }
 
-  function openDeleteUser(profile: ProfileWithUser) {
+  function openDeleteUser(profile: ProfileWithUser, mode: "user" | "profile" = "user") {
     setDeletingUser(profile);
+    setDeleteProfileMode(mode);
+    setDeletingProfileId(mode === "profile" ? profile.id : null);
     setDeleteUserOpen(true);
   }
 
   function handleDeleteUser() {
     if (!deletingUser) return;
-    deleteUserMutation.mutate(deletingUser.userId);
+    deleteUserMutation.mutate({
+      userId: deletingUser.userId,
+      profileId: deletingProfileId || undefined,
+      mode: deleteProfileMode,
+    });
   }
 
   const getRoleBadge = (profile: ProfileWithUser) => {
@@ -216,6 +229,11 @@ export default function AdminUsers() {
       return <Badge variant="outline" data-testid={`badge-role-${profile.id}`}>{t("admin.driverBadge")}</Badge>;
     }
     return <Badge variant="outline" data-testid={`badge-role-${profile.id}`}>{t("admin.customerBadge")}</Badge>;
+  };
+
+  const getUserOtherRoles = (profile: ProfileWithUser): ProfileWithUser[] => {
+    if (!profiles) return [];
+    return profiles.filter(p => p.userId === profile.userId && p.id !== profile.id);
   };
 
   return (
@@ -287,8 +305,13 @@ export default function AdminUsers() {
                       </p>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
                     {getRoleBadge(profile)}
+                    {getUserOtherRoles(profile).map(otherProfile => (
+                      <Badge key={otherProfile.id} variant="outline" className="text-muted-foreground" data-testid={`badge-other-role-${otherProfile.id}`}>
+                        {otherProfile.role === 'admin' ? t("role.admin") : otherProfile.role === 'driver' ? t("role.driver") : t("role.customer")}
+                      </Badge>
+                    ))}
                     {profile.user?.emailVerified ? (
                       <Badge variant="outline" className="text-green-600 border-green-300 dark:text-green-400 dark:border-green-700" data-testid={`badge-verified-${profile.id}`}>
                         <MailCheck className="h-3 w-3 mr-1" />
@@ -318,8 +341,8 @@ export default function AdminUsers() {
                       <Button
                         variant="ghost"
                         size="icon"
-                        onClick={() => openDeleteUser(profile)}
-                        data-testid={`button-delete-user-${profile.id}`}
+                        onClick={() => openDeleteUser(profile, "profile")}
+                        data-testid={`button-delete-role-${profile.id}`}
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>
@@ -441,6 +464,31 @@ export default function AdminUsers() {
                 </div>
               )}
 
+              {getUserOtherRoles(viewProfile).length > 0 && (
+                <div className="border-t pt-3 space-y-2">
+                  <h4 className="font-medium">{t("role.allRoles")}</h4>
+                  <div className="flex flex-wrap gap-2">
+                    {getRoleBadge(viewProfile)}
+                    {getUserOtherRoles(viewProfile).map(otherProfile => (
+                      <div key={otherProfile.id} className="flex items-center gap-1">
+                        {getRoleBadge(otherProfile)}
+                        {isMaster && viewProfile.userId !== myProfile?.userId && (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-6 w-6"
+                            onClick={() => { setViewProfile(null); openDeleteUser(otherProfile, "profile"); }}
+                            data-testid={`button-detail-delete-role-${otherProfile.id}`}
+                          >
+                            <Trash2 className="h-3 w-3" />
+                          </Button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               <div className="flex flex-row flex-wrap gap-2 pt-3 border-t">
                 <Button
                   size="sm"
@@ -452,15 +500,26 @@ export default function AdminUsers() {
                   {t("admin.editUser") || "Edit User"}
                 </Button>
                 {isMaster && viewProfile.userId !== myProfile?.userId && (
-                  <Button
-                    size="sm"
-                    variant="destructive"
-                    onClick={() => { setViewProfile(null); openDeleteUser(viewProfile); }}
-                    data-testid="button-detail-delete-user"
-                  >
-                    <Trash2 className="h-4 w-4 mr-1" />
-                    {t("admin.deleteUser") || "Delete User"}
-                  </Button>
+                  <>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => { setViewProfile(null); openDeleteUser(viewProfile, "profile"); }}
+                      data-testid="button-detail-delete-role"
+                    >
+                      <Trash2 className="h-4 w-4 mr-1" />
+                      {t("role.deleteConfirm") || "Remove Role"}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="destructive"
+                      onClick={() => { setViewProfile(null); openDeleteUser(viewProfile, "user"); }}
+                      data-testid="button-detail-delete-user"
+                    >
+                      <Trash2 className="h-4 w-4 mr-1" />
+                      {t("admin.deleteUser") || "Delete User"}
+                    </Button>
+                  </>
                 )}
               </div>
             </div>
@@ -662,9 +721,13 @@ export default function AdminUsers() {
       <AlertDialog open={deleteUserOpen} onOpenChange={setDeleteUserOpen}>
         <AlertDialogContent data-testid="dialog-delete-user">
           <AlertDialogHeader>
-            <AlertDialogTitle>{t("admin.deleteUser") || "Delete User"}</AlertDialogTitle>
+            <AlertDialogTitle>
+              {deleteProfileMode === "profile" ? (t("role.deleteConfirm") || "Remove this role?") : (t("admin.deleteUser") || "Delete User")}
+            </AlertDialogTitle>
             <AlertDialogDescription>
-              {t("admin.deleteUserConfirm") || "Are you sure you want to delete this user? This action cannot be undone. All their shipments, reviews, and data will be permanently removed."}
+              {deleteProfileMode === "profile"
+                ? `${t("role.deleteConfirm") || "Remove this role?"} (${deletingUser?.role === 'admin' ? t("role.admin") : deletingUser?.role === 'driver' ? t("role.driver") : t("role.customer")})`
+                : (t("admin.deleteUserConfirm") || "Are you sure you want to delete this user? This action cannot be undone.")}
               {deletingUser && (
                 <span className="block mt-2 font-medium">
                   {deletingUser.user?.firstName} {deletingUser.user?.lastName} ({deletingUser.user?.email})

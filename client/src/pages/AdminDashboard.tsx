@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Link } from "wouter";
+import { RoleSwitchBanner } from "@/components/RoleSwitchBanner";
 import {
   Package,
   Truck,
@@ -156,6 +157,7 @@ export default function AdminDashboard() {
 
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      <RoleSwitchBanner currentRole="admin" />
       <div>
         <h1 className="text-3xl font-bold text-foreground" data-testid="text-admin-title">
           {t("admin.dashboard")}

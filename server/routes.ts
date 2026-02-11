@@ -8,7 +8,7 @@ import { calculatePrice } from "./pricing";
 import { api } from "@shared/routes";
 import { z } from "zod";
 import { db } from "./db";
-import { vehicleTypes, payments as paymentsTable, users, profiles } from "@shared/schema";
+import { vehicleTypes, payments as paymentsTable, users, profiles, auditLogs, invitations } from "@shared/schema";
 import { eq } from "drizzle-orm";
 import multer from "multer";
 import path from "path";
@@ -353,15 +353,37 @@ export async function registerRoutes(
     });
   });
 
+  app.get('/api/profiles/roles', isAuthenticated, async (req: any, res) => {
+    const userId = req.user.claims.sub;
+    const allProfiles = await storage.getProfilesByUserId(userId);
+    const roles = allProfiles.map(p => ({
+      role: p.role,
+      profileId: p.id,
+      verificationStatus: p.verificationStatus,
+      adminLevel: p.adminLevel,
+    }));
+    res.json({ roles });
+  });
+
   app.post(api.profiles.switchRole.path, isAuthenticated, async (req: any, res) => {
     const userId = req.user.claims.sub;
     const { activeRole } = req.body;
     
     const targetProfile = await storage.getProfileByRole(userId, activeRole);
     
+    if (activeRole === 'admin') {
+      if (targetProfile) {
+        req.user.activeRole = 'admin';
+        if (req.session) req.session.activeRole = 'admin';
+        return res.json(targetProfile);
+      }
+      return res.status(403).json({ message: t("profile.notFound", req) });
+    }
+    
     if (activeRole === 'driver') {
       if (targetProfile) {
         req.user.activeRole = 'driver';
+        if (req.session) req.session.activeRole = 'driver';
         return res.json(targetProfile);
       }
       const currentProfile = await storage.getProfile(userId);
@@ -377,10 +399,12 @@ export async function registerRoutes(
       }
       const updated = await storage.updateProfile(userId, { activeRole });
       req.user.activeRole = 'driver';
+      if (req.session) req.session.activeRole = 'driver';
       res.json(updated);
     } else {
       if (targetProfile) {
         req.user.activeRole = 'customer';
+        if (req.session) req.session.activeRole = 'customer';
         return res.json(targetProfile);
       }
       const currentProfile = await storage.getProfile(userId);
@@ -389,6 +413,7 @@ export async function registerRoutes(
       }
       const updated = await storage.updateProfile(userId, { activeRole });
       req.user.activeRole = 'customer';
+      if (req.session) req.session.activeRole = 'customer';
       res.json(updated);
     }
   });
@@ -451,13 +476,21 @@ export async function registerRoutes(
   // === Moves ===
   app.get(api.moves.list.path, isAuthenticated, async (req: any, res) => {
     const userId = req.user.claims.sub;
-    const profile = await storage.getProfile(userId);
+    const activeRole = req.user.activeRole || req.session?.activeRole;
+    
+    let profile;
+    if (activeRole) {
+      profile = await storage.getProfileByRole(userId, activeRole);
+    }
+    if (!profile) {
+      profile = await storage.getProfile(userId);
+    }
     
     if (!profile) return res.status(404).json({ message: "Complete your profile first" });
 
     const isActingAsDriver = profile.role === 'driver' || 
       (profile.activeRole === 'driver' && profile.canBeDriver && profile.verificationStatus === 'approved');
-    const effectiveRole = isActingAsDriver ? 'driver' : 'customer';
+    const effectiveRole = profile.role === 'admin' ? 'admin' : (isActingAsDriver ? 'driver' : 'customer');
     
     const moves = await storage.getMovesByProfile(profile.id, effectiveRole as any);
     res.json(moves.map(stripBase64FromMove));
@@ -603,13 +636,15 @@ export async function registerRoutes(
             return res.status(409).json({ message: t("auth.emailRegisteredCustomer", req) });
           }
           const existingDriverProfile = await storage.getProfileByRole(existingByEmail.id, 'driver');
-          if (existingDriverProfile) {
+          const existingAdminProfile = await storage.getProfileByRole(existingByEmail.id, 'admin');
+          if (existingDriverProfile || existingAdminProfile) {
             await storage.createProfile(existingByEmail.id, {
               role: 'customer',
               phone: input.phone,
               activeRole: 'customer',
               cpf: input.cpf || undefined,
             });
+            sendWelcomeEmail(input.email, input.firstName, input.countryCode).catch(() => {});
             return res.status(201).json({
               success: true,
               userId: existingByEmail.id,
@@ -1866,8 +1901,33 @@ export async function registerRoutes(
       const existingUser = await db.query.users.findFirst({
         where: (u, { eq: eq2 }) => eq2(u.email, email)
       });
+      
       if (existingUser) {
-        return res.status(400).json({ message: "Já existe um usuário com este email" });
+        const existingAdminProfile = await storage.getProfileByRole(existingUser.id, 'admin');
+        if (existingAdminProfile) {
+          return res.status(400).json({ message: t("auth.emailRegisteredAdmin", req) || "This email already has an admin profile" });
+        }
+        
+        await storage.createProfile(existingUser.id, {
+          role: 'admin',
+          activeRole: 'admin' as any,
+          adminLevel: adminLevel as any,
+          adminPermissions: adminPermissions,
+        });
+        
+        if (!existingUser.emailVerified) {
+          await db.update(users).set({ emailVerified: true, updatedAt: new Date() }).where(eq(users.id, existingUser.id));
+        }
+
+        await storage.createAuditLog({
+          userId: req.user.claims.sub,
+          action: 'admin_created',
+          entityType: 'user',
+          entityId: existingUser.id,
+          details: { email, adminLevel, adminPermissions, addedToExisting: true } as any,
+        });
+
+        return res.status(201).json({ success: true, userId: existingUser.id, email });
       }
 
       const passwordHash = await bcrypt.hash(password, 10);
@@ -1908,11 +1968,41 @@ export async function registerRoutes(
     try {
       const targetUserId = req.params.userId;
       const adminUserId = req.user.claims.sub;
+      const profileId = req.query.profileId ? parseInt(req.query.profileId as string) : undefined;
       
       if (targetUserId === adminUserId) {
         return res.status(400).json({ message: "Cannot delete your own account" });
       }
       
+      if (profileId) {
+        const targetProfile = await storage.getProfileById(profileId);
+        if (!targetProfile || targetProfile.userId !== targetUserId) {
+          return res.status(404).json({ message: "Profile not found" });
+        }
+        
+        await storage.createAuditLog({
+          userId: adminUserId,
+          action: 'profile_deleted',
+          entityType: 'profile',
+          entityId: String(profileId),
+          details: { 
+            userId: targetUserId,
+            role: targetProfile.role,
+          } as any,
+        });
+        
+        await storage.deleteProfile(profileId);
+        
+        const remaining = await storage.getProfilesByUserId(targetUserId);
+        if (remaining.length === 0) {
+          await db.delete(auditLogs).where(eq(auditLogs.userId, targetUserId));
+          await db.delete(invitations).where(eq(invitations.invitedByUserId, targetUserId));
+          await db.delete(users).where(eq(users.id, targetUserId));
+        }
+        
+        return res.json({ success: true, deletedProfile: true, remainingProfiles: remaining.length });
+      }
+
       const targetProfile = await storage.getProfile(targetUserId);
       if (!targetProfile) {
         return res.status(404).json({ message: "User not found" });
