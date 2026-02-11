@@ -140,7 +140,7 @@ export async function registerRoutes(
 
   app.post('/api/upload', isAuthenticated, upload.single('file'), (req: any, res) => {
     if (!req.file) {
-      return res.status(400).json({ message: "No file uploaded" });
+      return res.status(400).json({ message: t("upload.noFile", req) });
     }
     const url = `/uploads/${req.file.filename}`;
     res.json({ url });
@@ -148,7 +148,7 @@ export async function registerRoutes(
 
   app.post('/api/upload-public', upload.single('file'), (req: any, res) => {
     if (!req.file) {
-      return res.status(400).json({ message: "No file uploaded" });
+      return res.status(400).json({ message: t("upload.noFile", req) });
     }
     const url = `/uploads/${req.file.filename}`;
     res.json({ url });
@@ -156,7 +156,7 @@ export async function registerRoutes(
 
   app.post('/api/ocr/extract', isAuthenticated, upload.single('file'), async (req: any, res) => {
     if (!req.file) {
-      return res.status(400).json({ message: "No file uploaded" });
+      return res.status(400).json({ message: t("upload.noFile", req) });
     }
     try {
       const TesseractModule = await import('tesseract.js');
@@ -201,7 +201,7 @@ export async function registerRoutes(
       res.json({ extracted, rawText: text, fileUrl });
     } catch (err) {
       console.error('OCR error:', err);
-      res.status(500).json({ message: "Failed to process document" });
+      res.status(500).json({ message: t("upload.processError", req) });
     }
   });
 
@@ -299,7 +299,7 @@ export async function registerRoutes(
       (profile?.activeRole === 'driver' && profile?.canBeDriver && profile?.verificationStatus === 'approved');
     
     if (!profile || !isActingAsDriver) {
-      return res.status(403).json({ message: "Only drivers can toggle availability" });
+      return res.status(403).json({ message: t("driver.onlyDriversToggle", req) });
     }
     
     const updated = await storage.toggleAvailability(userId);
@@ -315,7 +315,7 @@ export async function registerRoutes(
       profile?.driverApplicationDate;
     
     if (!profile || !isDriverOrApplying) {
-      return res.status(403).json({ message: "Only drivers or driver applicants can upload documents" });
+      return res.status(403).json({ message: t("driver.onlyDriversUpload", req) });
     }
     
     try {
@@ -495,7 +495,7 @@ export async function registerRoutes(
       profile = await storage.getProfile(userId);
     }
     
-    if (!profile) return res.status(404).json({ message: "Complete your profile first" });
+    if (!profile) return res.status(404).json({ message: t("profile.completeFirst", req) });
 
     let effectiveRole: 'customer' | 'driver' | 'admin';
     if (activeRole === 'admin' && profile.role === 'admin') {
@@ -513,7 +513,7 @@ export async function registerRoutes(
   app.get(api.moves.get.path, isAuthenticated, async (req: any, res) => {
     const id = parseInt(req.params.id);
     const move = await storage.getMove(id);
-    if (!move) return res.status(404).json({ message: "Move not found" });
+    if (!move) return res.status(404).json({ message: t("move.notFound", req) });
     res.json(stripBase64FromMove(move));
   });
 
@@ -523,7 +523,7 @@ export async function registerRoutes(
       const vehicleType = await storage.getVehicleType(input.vehicleTypeId);
       
       if (!vehicleType) {
-        return res.status(404).json({ message: "Vehicle type not found" });
+        return res.status(404).json({ message: t("vehicle.notFound", req) });
       }
 
       const rules = await storage.getPricingRules({ vehicleType: vehicleType.type });
@@ -791,7 +791,7 @@ export async function registerRoutes(
       req.login(sessionUser, (loginErr: any) => {
         if (loginErr) {
           console.error("Auto-login error:", loginErr);
-          return res.status(500).json({ message: "Conta verificada, mas erro ao fazer login" });
+          return res.status(500).json({ message: t("auth.verifiedLoginError", req) });
         }
         res.json({
           success: true,
@@ -1058,7 +1058,7 @@ export async function registerRoutes(
         }
         const profile = await storage.getProfile(userByOriginal.id);
         if (!profile || profile.role !== 'admin') {
-          return res.status(403).json({ message: "Acesso negado. Esta conta não tem permissões de administrador." });
+          return res.status(403).json({ message: t("auth.accessDeniedNotAdmin", req) });
         }
         const sessionUser = { claims: { sub: userByOriginal.id }, auth_type: 'password' };
         req.login(sessionUser, (loginErr: any) => {
@@ -1085,7 +1085,7 @@ export async function registerRoutes(
 
       const profile = await storage.getProfile(user.id);
       if (!profile || profile.role !== 'admin') {
-        return res.status(403).json({ message: "Acesso negado. Esta conta não tem permissões de administrador." });
+        return res.status(403).json({ message: t("auth.accessDeniedNotAdmin", req) });
       }
 
       const sessionUser = {
@@ -1117,7 +1117,7 @@ export async function registerRoutes(
     req.logout(() => {
       req.session.destroy((err: any) => {
         if (err) {
-          return res.status(500).json({ message: "Erro ao sair" });
+          return res.status(500).json({ message: t("auth.logoutError", req) });
         }
         res.clearCookie("connect.sid");
         res.json({ success: true });
@@ -1397,19 +1397,19 @@ export async function registerRoutes(
       }).parse(req.body);
 
       const move = await storage.getMove(moveId);
-      if (!move) return res.status(404).json({ message: "Move not found" });
+      if (!move) return res.status(404).json({ message: t("move.notFound", req) });
 
       const profile = await storage.getProfileById(move.customerId);
-      if (!profile) return res.status(403).json({ message: "Not authorized" });
+      if (!profile) return res.status(403).json({ message: t("move.unauthorized", req) });
       const customerUser = await db.query.users.findFirst({
         where: (u, { eq: eq2 }) => eq2(u.id, profile.userId)
       });
       if (!customerUser || customerUser.email !== email) {
-        return res.status(403).json({ message: "Email does not match the booking owner" });
+        return res.status(403).json({ message: t("payment.emailMismatch", req) });
       }
 
       if (move.paymentStatus === 'completed') {
-        return res.status(400).json({ message: "This move has already been paid" });
+        return res.status(400).json({ message: t("payment.alreadyPaid", req) });
       }
 
       const existingPayments = await storage.getPaymentsByMove(moveId);
@@ -1455,7 +1455,7 @@ export async function registerRoutes(
         return res.status(400).json({ message: err.errors[0].message });
       }
       console.error("Guest payment error:", err);
-      res.status(500).json({ message: "Payment processing failed" });
+      res.status(500).json({ message: t("payment.processingFailed", req) });
     }
   });
 
@@ -1466,22 +1466,22 @@ export async function registerRoutes(
       const { email } = z.object({ email: z.string().email() }).parse(req.body);
 
       const [payment] = await db.select().from(paymentsTable).where(eq(paymentsTable.id, paymentId));
-      if (!payment) return res.status(404).json({ message: "Payment not found" });
+      if (!payment) return res.status(404).json({ message: t("payment.notFound", req) });
 
       const move = await storage.getMove(payment.moveId);
-      if (!move) return res.status(404).json({ message: "Move not found" });
+      if (!move) return res.status(404).json({ message: t("move.notFound", req) });
 
       const profile = await storage.getProfileById(move.customerId);
-      if (!profile) return res.status(403).json({ message: "Not authorized" });
+      if (!profile) return res.status(403).json({ message: t("move.unauthorized", req) });
       const customerUser = await db.query.users.findFirst({
         where: (u, { eq: eq2 }) => eq2(u.id, profile.userId)
       });
       if (!customerUser || customerUser.email !== email) {
-        return res.status(403).json({ message: "Email does not match the booking owner" });
+        return res.status(403).json({ message: t("payment.emailMismatch", req) });
       }
 
-      if (payment.status === 'completed') return res.status(400).json({ message: "Payment already confirmed" });
-      if (payment.status !== 'processing') return res.status(400).json({ message: "Payment cannot be confirmed" });
+      if (payment.status === 'completed') return res.status(400).json({ message: t("payment.alreadyConfirmed", req) });
+      if (payment.status !== 'processing') return res.status(400).json({ message: t("payment.cannotConfirm", req) });
 
       const updated = await storage.updatePayment(paymentId, { status: 'completed' });
       await storage.updateMove(payment.moveId, {
@@ -1492,7 +1492,7 @@ export async function registerRoutes(
       res.json({ payment: updated });
     } catch (err) {
       console.error("Guest payment confirmation error:", err);
-      res.status(500).json({ message: "Failed to confirm payment" });
+      res.status(500).json({ message: t("payment.confirmFailed", req) });
     }
   });
 
@@ -1504,7 +1504,7 @@ export async function registerRoutes(
       (profile?.activeRole === 'driver' && profile?.canBeDriver && profile?.verificationStatus === 'approved');
     
     if (!profile || isActingAsDriver) {
-      return res.status(403).json({ message: "Only customers can book moves. Switch to customer mode first." });
+      return res.status(403).json({ message: t("booking.onlyCustomers", req) });
     }
 
     try {
@@ -1548,14 +1548,14 @@ export async function registerRoutes(
       (profile?.activeRole === 'driver' && profile?.canBeDriver && profile?.verificationStatus === 'approved');
     
     if (!profile || !isActingAsDriver) {
-      return res.status(403).json({ message: "Only drivers can accept moves" });
+      return res.status(403).json({ message: t("driver.onlyDriversAccept", req) });
     }
 
     const id = parseInt(req.params.id);
     const move = await storage.getMove(id);
 
-    if (!move) return res.status(404).json({ message: "Move not found" });
-    if (move.status !== 'pending') return res.status(400).json({ message: "Move already taken" });
+    if (!move) return res.status(404).json({ message: t("move.notFound", req) });
+    if (move.status !== 'pending') return res.status(400).json({ message: t("move.alreadyTaken", req) });
 
     const updated = await storage.updateMove(id, {
       driverId: profile.id,
@@ -1582,18 +1582,18 @@ export async function registerRoutes(
       const input = api.moves.updateStatus.input.parse(req.body);
       const move = await storage.getMove(id);
       
-      if (!move) return res.status(404).json({ message: "Move not found" });
+      if (!move) return res.status(404).json({ message: t("move.notFound", req) });
 
       if (isActingAsDriver) {
         if (move.driverId !== profile.id) {
-          return res.status(403).json({ message: "Not your job" });
+          return res.status(403).json({ message: t("move.notYourJob", req) });
         }
       } else {
         if (move.customerId !== profile.id) {
-          return res.status(403).json({ message: "Not your move" });
+          return res.status(403).json({ message: t("move.notYourMove", req) });
         }
         if (input.status !== 'cancelled') {
-          return res.status(403).json({ message: "Customers can only cancel moves" });
+          return res.status(403).json({ message: t("move.customersCanOnlyCancel", req) });
         }
       }
 
@@ -1627,16 +1627,16 @@ export async function registerRoutes(
       (profile?.activeRole === 'driver' && profile?.canBeDriver && profile?.verificationStatus === 'approved');
     
     if (!profile || !isActingAsDriver) {
-      return res.status(403).json({ message: "Only drivers can update location" });
+      return res.status(403).json({ message: t("driver.onlyDriversUpdateLocation", req) });
     }
 
     try {
       const input = api.moves.updateDriverLocation.input.parse(req.body);
       const move = await storage.getMove(id);
       
-      if (!move) return res.status(404).json({ message: "Move not found" });
+      if (!move) return res.status(404).json({ message: t("move.notFound", req) });
       if (move.driverId !== profile.id) {
-        return res.status(403).json({ message: "Not your job" });
+        return res.status(403).json({ message: t("move.notYourJob", req) });
       }
 
       const updated = await storage.updateMove(id, {
@@ -1662,24 +1662,24 @@ export async function registerRoutes(
       (profile?.activeRole === 'driver' && profile?.canBeDriver && profile?.verificationStatus === 'approved');
     
     if (!profile || !isActingAsDriver) {
-      return res.status(403).json({ message: "Only drivers can submit proof of delivery" });
+      return res.status(403).json({ message: t("driver.onlyDriversProofDelivery", req) });
     }
 
     try {
       const input = api.moves.submitProofOfDelivery.input.parse(req.body);
       
       if (!input.proofPhotoUrl) {
-        return res.status(400).json({ message: "Delivery photo is required" });
+        return res.status(400).json({ message: t("delivery.photoRequired", req) });
       }
       if (!input.signatureUrl) {
-        return res.status(400).json({ message: "Customer signature is required" });
+        return res.status(400).json({ message: t("delivery.signatureRequired", req) });
       }
       
       const move = await storage.getMove(id);
       
-      if (!move) return res.status(404).json({ message: "Move not found" });
+      if (!move) return res.status(404).json({ message: t("move.notFound", req) });
       if (move.driverId !== profile.id) {
-        return res.status(403).json({ message: "Not your job" });
+        return res.status(403).json({ message: t("move.notYourJob", req) });
       }
 
       const updated = await storage.updateMove(id, {
@@ -1707,7 +1707,7 @@ export async function registerRoutes(
 
     const move = await storage.getMove(id);
     
-    if (!move) return res.status(404).json({ message: "Move not found" });
+    if (!move) return res.status(404).json({ message: t("move.notFound", req) });
     
     if (move.customerId !== profile.id) {
       return res.status(403).json({ message: "You can only cancel your own moves" });
@@ -2473,15 +2473,15 @@ export async function registerRoutes(
       const userId = req.user.claims.sub;
       
       const move = await storage.getMove(moveId);
-      if (!move) return res.status(404).json({ message: "Move not found" });
+      if (!move) return res.status(404).json({ message: t("move.notFound", req) });
       
       const profile = await storage.getProfile(userId);
       if (!profile || move.customerId !== profile.id) {
-        return res.status(403).json({ message: "Not authorized" });
+        return res.status(403).json({ message: t("move.unauthorized", req) });
       }
       
       if (move.paymentStatus === 'completed') {
-        return res.status(400).json({ message: "This move has already been paid" });
+        return res.status(400).json({ message: t("payment.alreadyPaid", req) });
       }
 
       const existingPayments = await storage.getPaymentsByMove(moveId);
@@ -2527,7 +2527,7 @@ export async function registerRoutes(
         return res.status(400).json({ message: err.errors[0].message });
       }
       console.error("Payment creation error:", err);
-      res.status(500).json({ message: "Payment processing failed" });
+      res.status(500).json({ message: t("payment.processingFailed", req) });
     }
   });
 
@@ -2535,10 +2535,10 @@ export async function registerRoutes(
     const moveId = parseInt(req.params.id);
     const userId = req.user.claims.sub;
     const move = await storage.getMove(moveId);
-    if (!move) return res.status(404).json({ message: "Move not found" });
+    if (!move) return res.status(404).json({ message: t("move.notFound", req) });
     
     const profile = await storage.getProfile(userId);
-    if (!profile) return res.status(403).json({ message: "Not authorized" });
+    if (!profile) return res.status(403).json({ message: t("move.unauthorized", req) });
     
     const isOwner = move.customerId === profile.id || move.driverId === profile.id;
     const isAdminUser = profile.role === 'admin';
@@ -2559,13 +2559,13 @@ export async function registerRoutes(
       const userId = req.user.claims.sub;
       
       const [payment] = await db.select().from(paymentsTable).where(eq(paymentsTable.id, paymentId));
-      if (!payment) return res.status(404).json({ message: "Payment not found" });
+      if (!payment) return res.status(404).json({ message: t("payment.notFound", req) });
       
       const profile = await storage.getProfile(userId);
-      if (!profile) return res.status(403).json({ message: "Not authorized" });
+      if (!profile) return res.status(403).json({ message: t("move.unauthorized", req) });
       
       const move = await storage.getMove(payment.moveId);
-      if (!move) return res.status(404).json({ message: "Move not found" });
+      if (!move) return res.status(404).json({ message: t("move.notFound", req) });
       
       const isOwner = move.customerId === profile.id;
       const isAdminUser = profile.role === 'admin';
@@ -2573,8 +2573,8 @@ export async function registerRoutes(
         return res.status(403).json({ message: "Not authorized to confirm this payment" });
       }
       
-      if (payment.status === 'completed') return res.status(400).json({ message: "Payment already confirmed" });
-      if (payment.status !== 'processing') return res.status(400).json({ message: "Payment cannot be confirmed" });
+      if (payment.status === 'completed') return res.status(400).json({ message: t("payment.alreadyConfirmed", req) });
+      if (payment.status !== 'processing') return res.status(400).json({ message: t("payment.cannotConfirm", req) });
 
       const updated = await storage.updatePayment(paymentId, { status: 'completed' });
       await storage.updateMove(payment.moveId, { 
@@ -2585,7 +2585,7 @@ export async function registerRoutes(
       res.json({ payment: updated });
     } catch (err) {
       console.error("Payment confirmation error:", err);
-      res.status(500).json({ message: "Failed to confirm payment" });
+      res.status(500).json({ message: t("payment.confirmFailed", req) });
     }
   });
 

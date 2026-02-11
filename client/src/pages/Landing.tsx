@@ -78,7 +78,7 @@ export default function Landing() {
   const regional = useMemo(() => getRegionalConfig(countryCode), [countryCode]);
 
   const HERO_ROTATING_COUNT = 6;
-  const HERO_ROTATE_INTERVAL = 5000;
+  const HERO_ROTATE_INTERVAL = 10000;
   const [heroMessageIndex, setHeroMessageIndex] = useState(-1);
   const [heroFading, setHeroFading] = useState(false);
 

@@ -26,13 +26,13 @@ export default function Register() {
   const regional = useMemo(() => getRegionalConfig(countryCode), [countryCode]);
   const [phoneCountry, setPhoneCountry] = useState(countryCode || "BR");
 
+  const [step, setStep] = useState<"register" | "verify" | "success">("register");
+
   useEffect(() => {
-    if (user) {
+    if (user && step === "register") {
       setLocation("/dashboard");
     }
-  }, [user, setLocation]);
-
-  const [step, setStep] = useState<"register" | "verify" | "success">("register");
+  }, [user, setLocation, step]);
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
@@ -97,18 +97,9 @@ export default function Register() {
       }
 
       if (data.alreadyVerified) {
-        toast({
-          title: t("register.accountCreated"),
-          description: data.message || t("register.canLoginNow"),
-        });
-        setLocation("/login");
+        setStep("success");
         return;
       }
-
-      toast({
-        title: t("register.accountCreated"),
-        description: t("register.checkEmail"),
-      });
 
       setStep("verify");
     } catch (err) {
@@ -156,11 +147,6 @@ export default function Register() {
 
       await queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
       await queryClient.invalidateQueries({ queryKey: ["/api/profiles/me"] });
-
-      toast({
-        title: t("register.verified"),
-        description: t("register.verifiedDesc"),
-      });
 
       setStep("success");
     } catch (err) {

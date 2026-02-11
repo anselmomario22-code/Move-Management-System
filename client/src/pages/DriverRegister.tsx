@@ -40,14 +40,14 @@ export default function DriverRegister() {
   const countryCode = getUserCountryCode();
   const regional = useMemo(() => getRegionalConfig(countryCode), [countryCode]);
 
-  useEffect(() => {
-    if (user) {
-      setLocation("/driver");
-    }
-  }, [user, setLocation]);
-
   const [phoneCountry, setPhoneCountry] = useState(countryCode || "BR");
   const [step, setStep] = useState<"register" | "verify" | "success">("register");
+
+  useEffect(() => {
+    if (user && step === "register") {
+      setLocation("/driver");
+    }
+  }, [user, setLocation, step]);
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
@@ -160,18 +160,9 @@ export default function DriverRegister() {
       }
 
       if (data.alreadyVerified) {
-        toast({
-          title: t("driverRegister.accountCreated"),
-          description: data.message || t("register.canLoginNow"),
-        });
-        setLocation("/driver-login");
+        setStep("success");
         return;
       }
-
-      toast({
-        title: t("driverRegister.accountCreated"),
-        description: t("driverRegister.checkEmail"),
-      });
 
       setStep("verify");
     } catch (err) {
@@ -219,11 +210,6 @@ export default function DriverRegister() {
 
       await queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
       await queryClient.invalidateQueries({ queryKey: ["/api/profiles/me"] });
-
-      toast({
-        title: t("register.verified"),
-        description: t("register.verifiedDesc"),
-      });
 
       setStep("success");
     } catch (err) {
