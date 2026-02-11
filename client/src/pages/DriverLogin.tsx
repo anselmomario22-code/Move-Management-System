@@ -173,6 +173,14 @@ export default function DriverLogin() {
                 t("login.submit")
               )}
             </Button>
+
+            <div className="text-center">
+              <Link href="/forgot-password">
+                <Button variant="ghost" size="sm" className="text-primary" data-testid="link-driver-forgot-password">
+                  {t("forgotPassword.link")}
+                </Button>
+              </Link>
+            </div>
           </form>
 
         </Card>

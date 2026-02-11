@@ -40,6 +40,12 @@ const emailStrings: Record<EmailLang, {
   welcomeBody1: string;
   welcomeBody2: string;
   welcomeFooter: string;
+  resetSubject: string;
+  resetGreeting: (name: string) => string;
+  resetBody: string;
+  resetCodeLabel: string;
+  resetExpiry: string;
+  resetFooter: string;
 }> = {
   pt: {
     verificationSubject: "Confirme seu email",
@@ -53,6 +59,12 @@ const emailStrings: Record<EmailLang, {
     welcomeBody1: "Parabéns! Seu email foi confirmado com sucesso. Agora você tem acesso completo à plataforma MAAV Logistics.",
     welcomeBody2: "Você já pode fazer suas reservas de envio, acompanhar entregas em tempo real e muito mais.",
     welcomeFooter: "Seu parceiro logístico",
+    resetSubject: "Redefinição de senha",
+    resetGreeting: (name) => `Olá, ${name}!`,
+    resetBody: "Recebemos uma solicitação para redefinir sua senha na MAAV Logistics. Use o código abaixo para criar uma nova senha:",
+    resetCodeLabel: "Seu código de recuperação:",
+    resetExpiry: "Este código é válido por 15 minutos. Se você não solicitou esta redefinição, ignore este email.",
+    resetFooter: "Seu parceiro logístico",
   },
   es: {
     verificationSubject: "Confirma tu correo electrónico",
@@ -66,6 +78,12 @@ const emailStrings: Record<EmailLang, {
     welcomeBody1: "¡Felicidades! Tu correo ha sido confirmado exitosamente. Ahora tienes acceso completo a la plataforma MAAV Logistics.",
     welcomeBody2: "Ya puedes hacer tus reservas de envío, rastrear entregas en tiempo real y mucho más.",
     welcomeFooter: "Tu socio logístico",
+    resetSubject: "Restablecimiento de contraseña",
+    resetGreeting: (name) => `¡Hola, ${name}!`,
+    resetBody: "Recibimos una solicitud para restablecer tu contraseña en MAAV Logistics. Usa el código a continuación para crear una nueva contraseña:",
+    resetCodeLabel: "Tu código de recuperación:",
+    resetExpiry: "Este código es válido por 15 minutos. Si no solicitaste este restablecimiento, ignora este correo.",
+    resetFooter: "Tu socio logístico",
   },
   en: {
     verificationSubject: "Confirm your email",
@@ -79,6 +97,12 @@ const emailStrings: Record<EmailLang, {
     welcomeBody1: "Congratulations! Your email has been confirmed successfully. You now have full access to the MAAV Logistics platform.",
     welcomeBody2: "You can now book shipments, track deliveries in real time, and much more.",
     welcomeFooter: "Your logistics partner",
+    resetSubject: "Password Reset",
+    resetGreeting: (name) => `Hello, ${name}!`,
+    resetBody: "We received a request to reset your password on MAAV Logistics. Use the code below to create a new password:",
+    resetCodeLabel: "Your recovery code:",
+    resetExpiry: "This code is valid for 15 minutes. If you did not request this reset, please ignore this email.",
+    resetFooter: "Your logistics partner",
   },
 };
 
@@ -278,6 +302,59 @@ export async function sendWelcomeEmail(
     return true;
   } catch (error) {
     console.error(`[email] Failed to send welcome email to ${to}:`, error);
+    return false;
+  }
+}
+
+export async function sendPasswordResetEmail(
+  to: string,
+  firstName: string,
+  resetCode: string,
+  countryCode?: string,
+): Promise<boolean> {
+  if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {
+    console.log(`[email] SMTP not configured. Password reset code for ${to}: ${resetCode}`);
+    return false;
+  }
+
+  const lang = getEmailLanguage(countryCode);
+  const s = emailStrings[lang];
+
+  try {
+    await transporter.sendMail({
+      from: `"${APP_NAME}" <${FROM_EMAIL}>`,
+      to,
+      subject: `${APP_NAME} - ${s.resetSubject}`,
+      html: `
+        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+          ${emailHeader()}
+          
+          <div style="padding: 30px 0;">
+            <h2 style="color: #333; font-size: 20px;">${s.resetGreeting(firstName)}</h2>
+            <p style="color: #555; font-size: 16px; line-height: 1.6;">
+              ${s.resetBody}
+            </p>
+            
+            <div style="background: #f0faf8; border: 2px solid #2bb5a0; border-radius: 12px; padding: 24px; text-align: center; margin: 24px 0;">
+              <p style="color: #666; font-size: 14px; margin: 0 0 8px;">${s.resetCodeLabel}</p>
+              <p style="font-size: 36px; font-weight: bold; letter-spacing: 8px; color: #2bb5a0; margin: 0; font-family: monospace;">
+                ${resetCode}
+              </p>
+            </div>
+            
+            <p style="color: #888; font-size: 13px;">
+              ${s.resetExpiry}
+            </p>
+          </div>
+          
+          ${emailFooter(s.resetFooter)}
+        </div>
+      `,
+    });
+    console.log(`[email] Password reset email sent to ${to} (lang: ${lang})`);
+    return true;
+  } catch (error) {
+    console.error(`[email] Failed to send password reset email to ${to}:`, error);
     return false;
   }
 }

@@ -25,6 +25,8 @@ export const users = pgTable("users", {
   emailVerified: boolean("email_verified").default(false),
   verificationCode: varchar("verification_code"),
   verificationCodeExpiresAt: timestamp("verification_code_expires_at"),
+  resetPasswordToken: varchar("reset_password_token"),
+  resetPasswordExpiresAt: timestamp("reset_password_expires_at"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

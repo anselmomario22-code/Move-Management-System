@@ -24,6 +24,7 @@ The application follows a monorepo structure with a React frontend, Express back
 - **Country-Aware Date Formatting**: `client/src/lib/date-format.ts` with `formatDate()` and `formatShortDate()` utilities. Default DD/MM/YYYY, US/CA use MM/DD/YYYY, CJK countries use YYYY/MM/DD. Short date includes time. Auto-detects from `getUserCountryCode()`.
 - **Permanent Cancellation with 5% Fee**: Shipments can be cancelled at any time (pending or accepted). Free within 30 minutes; 5% fee after 30 minutes to cover driver costs. Confirmation dialog shows fee breakdown. Backend returns `feeApplied`, `cancellationFee`, `refundAmount`.
 - **CPF/Document Field in Registration**: Both customer and driver registration forms collect regional document (CPF for Brazil, SSN for US, etc.) via `regional.documentLabel`. Saved to `profiles.cpf` column. `applyDocumentMask()` formats input.
+- **Forgot Password / Password Recovery**: All login pages (customer, driver, admin) include "Forgot your password?" link. 2-step recovery flow: enter email to receive 6-digit code via email, then enter code + new password. Backend endpoints: `POST /api/auth/forgot-password` and `POST /api/auth/reset-password`. Codes expire after 15 minutes. Email templates in PT/ES/EN. Password strength validation enforced on reset. Page at `/forgot-password`, component at `client/src/pages/ForgotPassword.tsx`.
 
 ## User Preferences
 

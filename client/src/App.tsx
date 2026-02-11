@@ -26,6 +26,7 @@ import AdminUsers from "@/pages/AdminUsers";
 import AdminDrivers from "@/pages/AdminDrivers";
 import Login from "@/pages/Login";
 import Register from "@/pages/Register";
+import ForgotPassword from "@/pages/ForgotPassword";
 import DriverLogin from "@/pages/DriverLogin";
 import DriverRegister from "@/pages/DriverRegister";
 import ProfileSettings from "@/pages/ProfileSettings";
@@ -45,6 +46,7 @@ function Router() {
         <Route path="/" component={Landing} />
         <Route path="/login" component={Login} />
         <Route path="/register" component={Register} />
+        <Route path="/forgot-password" component={ForgotPassword} />
         <Route path="/login-driver" component={DriverLogin} />
         <Route path="/register-driver" component={DriverRegister} />
         <Route path="/admin/login" component={AdminLogin} />

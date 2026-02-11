@@ -169,6 +169,14 @@ export default function AdminLogin() {
                 </>
               )}
             </Button>
+
+            <div className="text-center">
+              <Link href="/forgot-password">
+                <Button variant="ghost" size="sm" className="text-primary" data-testid="link-admin-forgot-password">
+                  {t("forgotPassword.link")}
+                </Button>
+              </Link>
+            </div>
           </form>
         </Card>
 

@@ -163,6 +163,36 @@ const translations: Record<string, Record<Lang, string>> = {
     ar: "هذا الحساب ليس مسؤولاً",
     es: "Esta cuenta no es de administrador",
   },
+  "auth.resetCodeSent": {
+    en: "If this email is registered, a recovery code has been sent",
+    pt: "Se este email estiver cadastrado, um código de recuperação foi enviado",
+    ar: "إذا كان هذا البريد مسجلاً، فقد تم إرسال رمز الاسترداد",
+    es: "Si este correo está registrado, se ha enviado un código de recuperación",
+  },
+  "auth.resetInvalidCode": {
+    en: "Invalid or expired recovery code",
+    pt: "Código de recuperação inválido ou expirado",
+    ar: "رمز الاسترداد غير صالح أو منتهي الصلاحية",
+    es: "Código de recuperación inválido o expirado",
+  },
+  "auth.passwordResetSuccess": {
+    en: "Password reset successfully",
+    pt: "Senha redefinida com sucesso",
+    ar: "تم إعادة تعيين كلمة المرور بنجاح",
+    es: "Contraseña restablecida con éxito",
+  },
+  "auth.resetError": {
+    en: "Error processing password reset",
+    pt: "Erro ao processar redefinição de senha",
+    ar: "خطأ في معالجة إعادة تعيين كلمة المرور",
+    es: "Error al procesar el restablecimiento de contraseña",
+  },
+  "auth.noPasswordAccount": {
+    en: "This account does not use password login",
+    pt: "Esta conta não usa login com senha",
+    ar: "هذا الحساب لا يستخدم تسجيل الدخول بكلمة مرور",
+    es: "Esta cuenta no usa inicio de sesión con contraseña",
+  },
   "profile.notFound": {
     en: "Profile not found",
     pt: "Perfil não encontrado",

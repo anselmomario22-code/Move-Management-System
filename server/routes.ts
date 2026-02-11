@@ -14,7 +14,7 @@ import multer from "multer";
 import path from "path";
 import { randomUUID } from "crypto";
 import bcrypt from "bcryptjs";
-import { sendVerificationEmail, sendWelcomeEmail, sendQuoteRequestEmail, getEmailLanguage } from "./email";
+import { sendVerificationEmail, sendWelcomeEmail, sendQuoteRequestEmail, sendPasswordResetEmail, getEmailLanguage } from "./email";
 import { t } from "./i18n";
 
 const uploadStorage = multer.diskStorage({
@@ -1123,6 +1123,96 @@ export async function registerRoutes(
         res.json({ success: true });
       });
     });
+  });
+
+  // Forgot password - send reset code
+  app.post("/api/auth/forgot-password", async (req: any, res) => {
+    try {
+      const { email, countryCode } = z.object({
+        email: z.string().email(),
+        countryCode: z.string().optional(),
+      }).parse(req.body);
+
+      const user = await db.query.users.findFirst({
+        where: (users, { eq }) => eq(users.email, email.toLowerCase().trim())
+      });
+
+      if (!user || !user.passwordHash) {
+        return res.json({ success: true, message: t("auth.resetCodeSent", req) });
+      }
+
+      const resetCode = Math.floor(100000 + Math.random() * 900000).toString();
+      const expiresAt = new Date(Date.now() + 15 * 60 * 1000);
+
+      await db.update(users)
+        .set({
+          resetPasswordToken: resetCode,
+          resetPasswordExpiresAt: expiresAt,
+          updatedAt: new Date(),
+        })
+        .where(eq(users.id, user.id));
+
+      sendPasswordResetEmail(
+        email,
+        user.firstName || "",
+        resetCode,
+        countryCode,
+      ).catch(() => {});
+
+      res.json({ success: true, message: t("auth.resetCodeSent", req) });
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      console.error("[forgot-password] Error:", err);
+      res.status(500).json({ message: t("auth.resetError", req) });
+    }
+  });
+
+  // Reset password with code
+  app.post("/api/auth/reset-password", async (req: any, res) => {
+    try {
+      const { email, code, newPassword } = z.object({
+        email: z.string().email(),
+        code: z.string().length(6),
+        newPassword: z.string().min(8),
+      }).parse(req.body);
+
+      const user = await db.query.users.findFirst({
+        where: (users, { eq }) => eq(users.email, email.toLowerCase().trim())
+      });
+
+      if (!user || !user.resetPasswordToken) {
+        return res.status(400).json({ message: t("auth.resetInvalidCode", req) });
+      }
+
+      if (user.resetPasswordToken !== code) {
+        return res.status(400).json({ message: t("auth.resetInvalidCode", req) });
+      }
+
+      if (user.resetPasswordExpiresAt && new Date() > user.resetPasswordExpiresAt) {
+        return res.status(400).json({ message: t("auth.resetInvalidCode", req) });
+      }
+
+      const passwordHash = await bcrypt.hash(newPassword, 10);
+
+      await db.update(users)
+        .set({
+          passwordHash,
+          resetPasswordToken: null,
+          resetPasswordExpiresAt: null,
+          updatedAt: new Date(),
+        })
+        .where(eq(users.id, user.id));
+
+      res.json({ success: true, message: t("auth.passwordResetSuccess", req) });
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      console.error("[reset-password] Error:", err);
+      res.status(500).json({ message: t("auth.resetError", req) });
+    }
   });
 
   // Resend verification code
