@@ -105,7 +105,8 @@ export function LocationInput({
     const country = userCountry || detectedCountry || "BR";
 
     try {
-      if (country === "BR" && cleanCode.length >= 8) {
+      const isBrazilianCep = cleanCode.length === 8 && /^\d{8}$/.test(cleanCode);
+      if (isBrazilianCep) {
         const res = await fetch(`https://viacep.com.br/ws/${cleanCode}/json/`);
         if (res.ok) {
           const data = await res.json();
