@@ -20,6 +20,10 @@ The application follows a monorepo structure with a React frontend, Express back
 - **Dual-Role System (Same Email)**: Same email can register as both client and driver with separate profiles. `getProfileByRole()` in storage.ts, login finds profile by role, registration allows second profile for verified users with different roles, session stores activeRole, profile update route uses role-aware method `updateProfileByRole()`.
 - **Server-Side i18n**: `server/i18n.ts` with EN/PT-BR/AR/ES translations for all server error messages. `t(key, req)` function detects language from X-Language header. Client sends X-Language header via queryClient and direct fetch calls.
 - **Enhanced Payment UI**: Credit card form (number, expiry, CVV, holder name), digital wallet options (Apple Pay, Google Pay, PayPal), Brazil-specific methods (PIX, boleto shown conditionally based on detected country). Payment type enum: "card", "pix", "boleto", "apple_pay", "google_pay", "paypal", "cash".
+- **Role Switch Banner**: `RoleSwitchBanner` component in customer and driver dashboards enables quick switching between customer/driver areas for dual-role users. Shows when user has both roles approved.
+- **Country-Aware Date Formatting**: `client/src/lib/date-format.ts` with `formatDate()` and `formatShortDate()` utilities. Default DD/MM/YYYY, US/CA use MM/DD/YYYY, CJK countries use YYYY/MM/DD. Short date includes time. Auto-detects from `getUserCountryCode()`.
+- **Permanent Cancellation with 5% Fee**: Shipments can be cancelled at any time (pending or accepted). Free within 30 minutes; 5% fee after 30 minutes to cover driver costs. Confirmation dialog shows fee breakdown. Backend returns `feeApplied`, `cancellationFee`, `refundAmount`.
+- **CPF/Document Field in Registration**: Both customer and driver registration forms collect regional document (CPF for Brazil, SSN for US, etc.) via `regional.documentLabel`. Saved to `profiles.cpf` column. `applyDocumentMask()` formats input.
 
 ## User Preferences
 
