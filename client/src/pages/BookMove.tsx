@@ -15,7 +15,7 @@ import { LocationInput } from "@/components/LocationInput";
 import { MapContainer, TileLayer, Marker, Polyline } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { ArrowLeft, ArrowDown, MapPin, Calendar as CalendarIcon, Package, Bike, Car, Truck, Check, Loader2, LogIn, CreditCard, QrCode, Copy, CheckCircle2, Mail, Lock, Eye, EyeOff, LayoutDashboard, CircleDot, Flag, Smartphone, Wallet, FileText, Ruler, Weight, Sparkles, Navigation, Clock } from "lucide-react";
+import { ArrowLeft, ArrowDown, ArrowRight, MapPin, Calendar as CalendarIcon, Package, Bike, Car, Truck, Check, Loader2, LogIn, CreditCard, QrCode, Copy, CheckCircle2, Mail, Lock, Eye, EyeOff, LayoutDashboard, CircleDot, Flag, Smartphone, Wallet, FileText, Ruler, Weight, Sparkles, Navigation, Clock } from "lucide-react";
 import { z } from "zod";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -690,121 +690,122 @@ export default function BookMove() {
                 )}
 
                 {step === 1 && (
-                  <div className="space-y-4 animate-in fade-in duration-300">
+                  <div className="space-y-5 animate-in fade-in duration-300">
                     <div className="flex items-center gap-2 text-lg font-semibold border-b pb-2">
                       <MapPin className="w-5 h-5 text-primary" />
                       {t("booking.pickupDropoff")}
                     </div>
 
-                    <div className="bg-green-50/60 dark:bg-green-950/20 p-4 rounded-lg space-y-3">
-                      <div className="flex items-center gap-3 mb-1">
-                        <div className="w-7 h-7 rounded-full bg-green-600 text-white flex items-center justify-center text-sm font-bold flex-shrink-0">1</div>
-                        <div>
-                          <h4 className="font-semibold text-foreground flex items-center gap-1.5">
-                            <CircleDot className="w-4 h-4 text-green-600" />
-                            {t("booking.pickup")}
-                          </h4>
-                          <p className="text-xs text-muted-foreground">{t("booking.pickupSubtitle")}</p>
+                    <div className="grid grid-cols-1 lg:grid-cols-[1fr_auto_1fr] gap-4 items-start">
+                      <div className="space-y-3">
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-6 h-6 rounded-full bg-green-600 text-white flex items-center justify-center text-xs font-bold flex-shrink-0">
+                            <CircleDot className="w-3.5 h-3.5" />
+                          </div>
+                          <div>
+                            <h4 className="font-semibold text-sm text-foreground">{t("booking.pickup")}</h4>
+                            <p className="text-xs text-muted-foreground">{t("booking.pickupSubtitle")}</p>
+                          </div>
+                        </div>
+
+                        <FormField
+                          control={form.control}
+                          name="pickupAddress"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormControl>
+                                <LocationInput
+                                  data-testid="input-pickup"
+                                  value={field.value}
+                                  autoDetect
+                                  onChange={(address, lat, lng) => {
+                                    field.onChange(address);
+                                    if (lat !== undefined && lng !== undefined) {
+                                      form.setValue("pickupLat", lat);
+                                      form.setValue("pickupLng", lng);
+                                    }
+                                  }}
+                                  placeholder={t("booking.pickupPlaceholder")}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+
+                        <FormField
+                          control={form.control}
+                          name="pickupDetails"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel className="text-xs">{t("booking.pickupDetails")}</FormLabel>
+                              <FormControl>
+                                <Input data-testid="input-pickup-details" placeholder={t("booking.pickupDetailsPlaceholder")} {...field} />
+                              </FormControl>
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+
+                      <div className="flex items-center justify-center lg:pt-16">
+                        <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center">
+                          <ArrowDown className="w-4 h-4 text-muted-foreground lg:hidden" />
+                          <ArrowRight className="w-4 h-4 text-muted-foreground hidden lg:block" />
                         </div>
                       </div>
 
-                      <FormField
-                        control={form.control}
-                        name="pickupAddress"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormControl>
-                              <LocationInput
-                                data-testid="input-pickup"
-                                value={field.value}
-                                autoDetect
-                                onChange={(address, lat, lng) => {
-                                  field.onChange(address);
-                                  if (lat !== undefined && lng !== undefined) {
-                                    form.setValue("pickupLat", lat);
-                                    form.setValue("pickupLng", lng);
-                                  }
-                                }}
-                                placeholder={t("booking.pickupPlaceholder")}
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-
-                      <FormField
-                        control={form.control}
-                        name="pickupDetails"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel className="text-xs">{t("booking.pickupDetails")}</FormLabel>
-                            <FormControl>
-                              <Input data-testid="input-pickup-details" placeholder={t("booking.pickupDetailsPlaceholder")} {...field} />
-                            </FormControl>
-                          </FormItem>
-                        )}
-                      />
-                    </div>
-
-                    <div className="flex justify-center py-1">
-                      <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center">
-                        <ArrowDown className="w-4 h-4 text-muted-foreground" />
-                      </div>
-                    </div>
-
-                    <div className="bg-red-50/60 dark:bg-red-950/20 p-4 rounded-lg space-y-3">
-                      <div className="flex items-center gap-3 mb-1">
-                        <div className="w-7 h-7 rounded-full bg-red-600 text-white flex items-center justify-center text-sm font-bold flex-shrink-0">2</div>
-                        <div>
-                          <h4 className="font-semibold text-foreground flex items-center gap-1.5">
-                            <Flag className="w-4 h-4 text-red-600" />
-                            {t("booking.dropoff")}
-                          </h4>
-                          <p className="text-xs text-muted-foreground">{t("booking.dropoffSubtitle")}</p>
+                      <div className="space-y-3">
+                        <div className="flex items-center gap-2.5">
+                          <div className="w-6 h-6 rounded-full bg-red-600 text-white flex items-center justify-center text-xs font-bold flex-shrink-0">
+                            <Flag className="w-3.5 h-3.5" />
+                          </div>
+                          <div>
+                            <h4 className="font-semibold text-sm text-foreground">{t("booking.dropoff")}</h4>
+                            <p className="text-xs text-muted-foreground">{t("booking.dropoffSubtitle")}</p>
+                          </div>
                         </div>
+
+                        <FormField
+                          control={form.control}
+                          name="dropoffAddress"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormControl>
+                                <LocationInput
+                                  data-testid="input-dropoff"
+                                  value={field.value}
+                                  onChange={(address, lat, lng) => {
+                                    field.onChange(address);
+                                    if (lat !== undefined && lng !== undefined) {
+                                      form.setValue("dropoffLat", lat);
+                                      form.setValue("dropoffLng", lng);
+                                    }
+                                  }}
+                                  placeholder={t("booking.dropoffPlaceholder")}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+
+                        <FormField
+                          control={form.control}
+                          name="dropoffDetails"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel className="text-xs">{t("booking.dropoffDetails")}</FormLabel>
+                              <FormControl>
+                                <Input data-testid="input-dropoff-details" placeholder={t("booking.pickupDetailsPlaceholder")} {...field} />
+                              </FormControl>
+                            </FormItem>
+                          )}
+                        />
                       </div>
-
-                      <FormField
-                        control={form.control}
-                        name="dropoffAddress"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormControl>
-                              <LocationInput
-                                data-testid="input-dropoff"
-                                value={field.value}
-                                onChange={(address, lat, lng) => {
-                                  field.onChange(address);
-                                  if (lat !== undefined && lng !== undefined) {
-                                    form.setValue("dropoffLat", lat);
-                                    form.setValue("dropoffLng", lng);
-                                  }
-                                }}
-                                placeholder={t("booking.dropoffPlaceholder")}
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-
-                      <FormField
-                        control={form.control}
-                        name="dropoffDetails"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel className="text-xs">{t("booking.dropoffDetails")}</FormLabel>
-                            <FormControl>
-                              <Input data-testid="input-dropoff-details" placeholder={t("booking.pickupDetailsPlaceholder")} {...field} />
-                            </FormControl>
-                          </FormItem>
-                        )}
-                      />
                     </div>
 
                     {routeGeometry && routeGeometry.length > 0 && (
-                      <div className="space-y-3 mt-4">
+                      <div className="space-y-3">
                         <div className="flex items-center gap-2 text-sm font-semibold">
                           <Navigation className="w-4 h-4 text-primary" />
                           {t("booking.estimatedRoute")}
@@ -824,7 +825,7 @@ export default function BookMove() {
                             {dropoffLat && dropoffLng && <Marker position={[dropoffLat, dropoffLng]} />}
                           </MapContainer>
                         </div>
-                        <div className="flex gap-4">
+                        <div className="flex gap-4 flex-wrap">
                           <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
                             <Navigation className="w-3.5 h-3.5" />
                             <span className="font-medium text-foreground">{routeDistance} km</span>
