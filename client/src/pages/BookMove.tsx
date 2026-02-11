@@ -12,7 +12,10 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { LocationInput } from "@/components/LocationInput";
-import { ArrowLeft, ArrowDown, MapPin, Calendar as CalendarIcon, Package, Bike, Car, Truck, Check, Loader2, LogIn, CreditCard, QrCode, Banknote, Copy, CheckCircle2, Mail, Lock, Eye, EyeOff, LayoutDashboard, CircleDot, Flag, Smartphone, Wallet, FileText } from "lucide-react";
+import { MapContainer, TileLayer, Marker, Polyline } from "react-leaflet";
+import L from "leaflet";
+import "leaflet/dist/leaflet.css";
+import { ArrowLeft, ArrowDown, MapPin, Calendar as CalendarIcon, Package, Bike, Car, Truck, Check, Loader2, LogIn, CreditCard, QrCode, Copy, CheckCircle2, Mail, Lock, Eye, EyeOff, LayoutDashboard, CircleDot, Flag, Smartphone, Wallet, FileText, Ruler, Weight, Sparkles, Navigation, Clock } from "lucide-react";
 import { z } from "zod";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -41,6 +44,10 @@ function createFormSchema(t: (key: any) => string) {
     description: z.string().optional(),
     itemCount: z.number().min(1).default(1),
     requiresHelper: z.boolean().default(false),
+    cargoWeightKg: z.number().min(0).optional(),
+    cargoLengthCm: z.number().min(0).optional(),
+    cargoWidthCm: z.number().min(0).optional(),
+    cargoHeightCm: z.number().min(0).optional(),
     distanceKm: z.number().optional(),
     guestFirstName: z.string().min(2, t("validation.nameMinChars")).optional().or(z.literal("")),
     guestLastName: z.string().min(2, t("validation.lastNameMinChars")).optional().or(z.literal("")),
@@ -60,7 +67,17 @@ function createFormSchema(t: (key: any) => string) {
 
 type BookingForm = z.infer<ReturnType<typeof createFormSchema>>;
 
-type PaymentMethod = "pix" | "card" | "boleto" | "apple_pay" | "google_pay" | "paypal" | "cash";
+type PaymentMethod = "pix" | "card" | "boleto" | "apple_pay" | "google_pay" | "paypal";
+
+function parseMaxVolume(maxVolume: string | null | undefined): { l: number; w: number; h: number } | null {
+  if (!maxVolume) return null;
+  const match = maxVolume.match(/([\d.]+)\s*[mx×]\s*([\d.]+)\s*[mx×]\s*([\d.]+)\s*(cm|m)?/i);
+  if (!match) return null;
+  let [, l, w, h, unit] = match;
+  let mul = 1;
+  if (unit === "m") mul = 100;
+  return { l: parseFloat(l) * mul, w: parseFloat(w) * mul, h: parseFloat(h) * mul };
+}
 
 const vehicleIcons: Record<string, any> = {
   motorcycle: Bike,
@@ -116,6 +133,10 @@ export default function BookMove() {
       description: "",
       itemCount: 1,
       requiresHelper: false,
+      cargoWeightKg: undefined,
+      cargoLengthCm: undefined,
+      cargoWidthCm: undefined,
+      cargoHeightCm: undefined,
       distanceKm: 10,
       guestFirstName: "",
       guestLastName: "",
@@ -153,6 +174,12 @@ export default function BookMove() {
   const [cardExpiry, setCardExpiry] = useState("");
   const [cardCvv, setCardCvv] = useState("");
 
+  const [suggestedVehicleId, setSuggestedVehicleId] = useState<number | null>(null);
+  const [routeGeometry, setRouteGeometry] = useState<[number, number][] | null>(null);
+  const [routeDistance, setRouteDistance] = useState<number | null>(null);
+  const [routeDuration, setRouteDuration] = useState<number | null>(null);
+  const [isLoadingRoute, setIsLoadingRoute] = useState(false);
+
   const calculatePriceMutation = useMutation({
     mutationFn: async (params: { vehicleTypeId: number; distanceKm: number; requiresHelper: boolean; scheduledDate?: string }) => {
       const res = await apiRequest("POST", "/api/moves/calculate-price", params);
@@ -181,6 +208,65 @@ export default function BookMove() {
       });
     }
   }, [selectedVehicleId, requiresHelper]);
+
+  const cargoWeight = form.watch("cargoWeightKg");
+  const cargoLength = form.watch("cargoLengthCm");
+  const cargoWidth = form.watch("cargoWidthCm");
+  const cargoHeight = form.watch("cargoHeightCm");
+  const pickupLat = form.watch("pickupLat");
+  const pickupLng = form.watch("pickupLng");
+  const dropoffLat = form.watch("dropoffLat");
+  const dropoffLng = form.watch("dropoffLng");
+
+  useEffect(() => {
+    if (!vehicleTypes || vehicleTypes.length === 0) return;
+    const w = cargoWeight || 0;
+    const l = cargoLength || 0;
+    const wi = cargoWidth || 0;
+    const h = cargoHeight || 0;
+    if (w === 0 && l === 0 && wi === 0 && h === 0) {
+      setSuggestedVehicleId(null);
+      return;
+    }
+    const sorted = [...vehicleTypes].sort((a, b) => (a.maxWeight || 0) - (b.maxWeight || 0));
+    let best: typeof sorted[0] | null = null;
+    for (const vt of sorted) {
+      const maxW = vt.maxWeight || 0;
+      if (w > 0 && maxW < w) continue;
+      const dims = parseMaxVolume(vt.maxVolume);
+      if (dims && l > 0 && wi > 0 && h > 0) {
+        if (l > dims.l || wi > dims.w || h > dims.h) continue;
+      }
+      best = vt;
+      break;
+    }
+    setSuggestedVehicleId(best ? best.id : null);
+  }, [cargoWeight, cargoLength, cargoWidth, cargoHeight, vehicleTypes]);
+
+  useEffect(() => {
+    if (!pickupLat || !pickupLng || !dropoffLat || !dropoffLng) {
+      setRouteGeometry(null);
+      setRouteDistance(null);
+      setRouteDuration(null);
+      return;
+    }
+    setIsLoadingRoute(true);
+    const url = `https://router.project-osrm.org/route/v1/driving/${pickupLng},${pickupLat};${dropoffLng},${dropoffLat}?overview=full&geometries=geojson`;
+    fetch(url)
+      .then(res => res.json())
+      .then(data => {
+        if (data.routes && data.routes.length > 0) {
+          const route = data.routes[0];
+          const coords = route.geometry.coordinates.map((c: [number, number]) => [c[1], c[0]] as [number, number]);
+          setRouteGeometry(coords);
+          setRouteDistance(Math.round((route.distance / 1000) * 10) / 10);
+          setRouteDuration(Math.round(route.duration / 60));
+          form.setValue("distanceKm", Math.round((route.distance / 1000) * 10) / 10);
+        }
+      })
+      .catch(() => {})
+      .finally(() => setIsLoadingRoute(false));
+  }, [pickupLat, pickupLng, dropoffLat, dropoffLng]);
 
   const guestBookingMutation = useMutation({
     mutationFn: async (bookingData: any) => {
@@ -384,12 +470,6 @@ export default function BookMove() {
         onSuccess: (data) => {
           setPaymentId(data.payment.id);
 
-          if (selectedPaymentMethod === "cash") {
-            setPaymentStep("success");
-            toast({ title: t("toast.paymentRegistered"), description: t("toast.cashPaymentSuccess") });
-            return;
-          }
-
           if (selectedPaymentMethod === "pix" && data.pixCode) {
             setPixCode(data.pixCode);
             setPaymentStep("processing");
@@ -524,7 +604,6 @@ export default function BookMove() {
     { id: "apple_pay" as const, label: "Apple Pay", description: t("payment.digitalWalletDesc"), icon: Smartphone, category: "wallet" as const },
     { id: "google_pay" as const, label: "Google Pay", description: t("payment.digitalWalletDesc"), icon: Wallet, category: "wallet" as const },
     { id: "paypal" as const, label: "PayPal", description: t("payment.paypalDesc"), icon: Wallet, category: "wallet" as const },
-    { id: "cash" as const, label: t("payment.cash"), description: t("payment.cashDesc"), icon: Banknote, category: "other" as const },
   ];
 
   const formatCardNumber = (value: string) => {
@@ -723,6 +802,53 @@ export default function BookMove() {
                         )}
                       />
                     </div>
+
+                    {routeGeometry && routeGeometry.length > 0 && (
+                      <div className="space-y-3 mt-4">
+                        <div className="flex items-center gap-2 text-sm font-semibold">
+                          <Navigation className="w-4 h-4 text-primary" />
+                          {t("booking.estimatedRoute")}
+                        </div>
+                        <div className="rounded-xl overflow-hidden border border-border" style={{ height: 220 }}>
+                          <MapContainer
+                            center={routeGeometry[Math.floor(routeGeometry.length / 2)]}
+                            zoom={12}
+                            style={{ height: "100%", width: "100%" }}
+                            scrollWheelZoom={false}
+                            key={`${pickupLat}-${pickupLng}-${dropoffLat}-${dropoffLng}`}
+                            bounds={L.latLngBounds(routeGeometry)}
+                          >
+                            <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
+                            <Polyline positions={routeGeometry} pathOptions={{ color: "hsl(174, 55%, 45%)", weight: 4, opacity: 0.8 }} />
+                            {pickupLat && pickupLng && <Marker position={[pickupLat, pickupLng]} />}
+                            {dropoffLat && dropoffLng && <Marker position={[dropoffLat, dropoffLng]} />}
+                          </MapContainer>
+                        </div>
+                        <div className="flex gap-4">
+                          <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                            <Navigation className="w-3.5 h-3.5" />
+                            <span className="font-medium text-foreground">{routeDistance} km</span>
+                            <span>{t("booking.estimatedDistance")}</span>
+                          </div>
+                          <div className="flex items-center gap-1.5 text-sm text-muted-foreground">
+                            <Clock className="w-3.5 h-3.5" />
+                            <span className="font-medium text-foreground">
+                              {routeDuration && routeDuration >= 60
+                                ? `${Math.floor(routeDuration / 60)}${t("booking.hours")} ${routeDuration % 60}${t("booking.minutes")}`
+                                : `${routeDuration} ${t("booking.minutes")}`}
+                            </span>
+                            <span>{t("booking.estimatedTime")}</span>
+                          </div>
+                        </div>
+                      </div>
+                    )}
+
+                    {isLoadingRoute && pickupLat && dropoffLat && (
+                      <div className="flex items-center gap-2 text-sm text-muted-foreground mt-3">
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        {t("booking.postalCodeSearching")}
+                      </div>
+                    )}
                   </div>
                 )}
 
@@ -788,6 +914,137 @@ export default function BookMove() {
                         </FormItem>
                       )}
                     />
+
+                    <div className="space-y-3">
+                      <div className="flex items-center gap-2 text-sm font-semibold">
+                        <Ruler className="w-4 h-4 text-primary" />
+                        {t("booking.cargoDetails")}
+                      </div>
+                      <p className="text-xs text-muted-foreground">{t("booking.cargoDetailsDesc")}</p>
+
+                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        <FormField
+                          control={form.control}
+                          name="cargoWeightKg"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel className="text-xs">{t("booking.weightKg")}</FormLabel>
+                              <FormControl>
+                                <Input
+                                  data-testid="input-cargo-weight"
+                                  type="number"
+                                  min={0}
+                                  placeholder="0"
+                                  value={field.value ?? ""}
+                                  onChange={e => field.onChange(e.target.value ? parseFloat(e.target.value) : undefined)}
+                                />
+                              </FormControl>
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={form.control}
+                          name="cargoLengthCm"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel className="text-xs">{t("booking.lengthCm")}</FormLabel>
+                              <FormControl>
+                                <Input
+                                  data-testid="input-cargo-length"
+                                  type="number"
+                                  min={0}
+                                  placeholder="0"
+                                  value={field.value ?? ""}
+                                  onChange={e => field.onChange(e.target.value ? parseFloat(e.target.value) : undefined)}
+                                />
+                              </FormControl>
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={form.control}
+                          name="cargoWidthCm"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel className="text-xs">{t("booking.widthCm")}</FormLabel>
+                              <FormControl>
+                                <Input
+                                  data-testid="input-cargo-width"
+                                  type="number"
+                                  min={0}
+                                  placeholder="0"
+                                  value={field.value ?? ""}
+                                  onChange={e => field.onChange(e.target.value ? parseFloat(e.target.value) : undefined)}
+                                />
+                              </FormControl>
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={form.control}
+                          name="cargoHeightCm"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel className="text-xs">{t("booking.heightCm")}</FormLabel>
+                              <FormControl>
+                                <Input
+                                  data-testid="input-cargo-height"
+                                  type="number"
+                                  min={0}
+                                  placeholder="0"
+                                  value={field.value ?? ""}
+                                  onChange={e => field.onChange(e.target.value ? parseFloat(e.target.value) : undefined)}
+                                />
+                              </FormControl>
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+
+                      {suggestedVehicleId && vehicleTypes && (() => {
+                        const suggested = vehicleTypes.find(v => v.id === suggestedVehicleId);
+                        if (!suggested) return null;
+                        const SuggestedIcon = vehicleIcons[suggested.type] || Truck;
+                        const isAlreadySelected = selectedVehicleId === suggestedVehicleId;
+                        return (
+                          <div className="p-3 bg-primary/5 border border-primary/20 rounded-xl space-y-2" data-testid="vehicle-suggestion">
+                            <div className="flex items-center gap-2 text-sm font-medium text-primary">
+                              <Sparkles className="w-4 h-4" />
+                              {t("booking.vehicleSuggestion")}
+                            </div>
+                            <p className="text-xs text-muted-foreground">{t("booking.vehicleSuggestionDesc")}</p>
+                            <div className="flex items-center justify-between gap-3">
+                              <div className="flex items-center gap-2">
+                                <SuggestedIcon className="w-5 h-5 text-primary" />
+                                <span className="font-semibold text-sm">{tVehicleName(suggested.type)}</span>
+                                <span className="text-xs text-muted-foreground">({suggested.maxWeight}kg, {suggested.maxVolume})</span>
+                              </div>
+                              {isAlreadySelected ? (
+                                <span className="text-xs text-primary font-medium flex items-center gap-1">
+                                  <Check className="w-3 h-3" />
+                                  {t("booking.currentSelection")}
+                                </span>
+                              ) : (
+                                <Button
+                                  type="button"
+                                  size="sm"
+                                  onClick={() => form.setValue("vehicleTypeId", suggestedVehicleId, { shouldValidate: true })}
+                                  data-testid="button-use-suggestion"
+                                >
+                                  {t("booking.useSuggestion")}
+                                </Button>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })()}
+
+                      {(cargoWeight || cargoLength || cargoWidth || cargoHeight) && !suggestedVehicleId && vehicleTypes && vehicleTypes.length > 0 && (
+                        <div className="p-3 bg-destructive/10 border border-destructive/20 rounded-xl text-sm text-destructive" data-testid="text-cargo-too-large">
+                          {t("booking.cargoTooLarge")}
+                        </div>
+                      )}
+                    </div>
 
                     <FormField
                       control={form.control}

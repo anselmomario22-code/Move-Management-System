@@ -10,7 +10,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useTranslation } from "@/lib/i18n";
 import { getUserCountryCode } from "@/lib/currency";
 import { getRegionalConfig, applyPhoneMask, applyDocumentMask } from "@/lib/regional";
-import { Loader2, Eye, EyeOff, ArrowLeft, UserPlus, CheckCircle2, Mail, Phone, User, Lock, FileText, Globe } from "lucide-react";
+import { Loader2, Eye, EyeOff, ArrowLeft, UserPlus, CheckCircle2, Mail, Phone, User, Lock, FileText, Globe, LogIn } from "lucide-react";
 import maavLogo from "@assets/05-maav-logo-site-01_1770369362820.png";
 import { validatePassword, checkPasswordStrength, getPasswordRequirements } from "@/lib/password-validation";
 import { PhoneCountrySelector, getFullPhoneNumber } from "@/components/PhoneCountrySelector";
@@ -32,7 +32,7 @@ export default function Register() {
     }
   }, [user, setLocation]);
 
-  const [step, setStep] = useState<"register" | "verify">("register");
+  const [step, setStep] = useState<"register" | "verify" | "success">("register");
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
@@ -162,7 +162,7 @@ export default function Register() {
         description: t("register.verifiedDesc"),
       });
 
-      setLocation("/dashboard");
+      setStep("success");
     } catch (err) {
       toast({
         title: t("common.error"),
@@ -205,6 +205,53 @@ export default function Register() {
       setIsResending(false);
     }
   };
+
+  if (step === "success") {
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-primary/5 via-background to-accent/30 flex items-center justify-center p-4">
+        <div className="w-full max-w-md space-y-6">
+          <div className="flex flex-col items-center gap-4">
+            <Link href="/">
+              <img
+                src={maavLogo}
+                alt="MAAV Logistics"
+                className="h-12 w-auto object-contain cursor-pointer hover:opacity-80 transition-opacity"
+                data-testid="img-register-logo"
+              />
+            </Link>
+          </div>
+
+          <Card className="p-8">
+            <div className="flex flex-col items-center text-center space-y-4">
+              <div className="w-16 h-16 rounded-full bg-green-100 dark:bg-green-950/40 flex items-center justify-center">
+                <CheckCircle2 className="w-10 h-10 text-green-500" />
+              </div>
+              <h1 className="text-2xl font-bold text-foreground" data-testid="text-registration-complete">
+                {t("register.registrationComplete")}
+              </h1>
+              <p className="text-sm text-muted-foreground">
+                {t("register.registrationCompleteDesc")}
+              </p>
+              <div className="w-full space-y-3 pt-2">
+                <Link href="/login">
+                  <Button className="w-full" size="lg" data-testid="button-login-now">
+                    <LogIn className="w-4 h-4 mr-2" />
+                    {t("register.loginNow")}
+                  </Button>
+                </Link>
+                <Link href="/">
+                  <Button variant="outline" className="w-full" data-testid="button-back-home">
+                    <ArrowLeft className="w-4 h-4 mr-2" />
+                    {t("register.backToHome")}
+                  </Button>
+                </Link>
+              </div>
+            </div>
+          </Card>
+        </div>
+      </div>
+    );
+  }
 
   if (step === "verify") {
     return (

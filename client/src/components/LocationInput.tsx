@@ -2,11 +2,13 @@ import { useState, useCallback, useEffect, useRef } from "react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { MapPin, Locate, Loader2, Map, CheckCircle } from "lucide-react";
+import { MapPin, Locate, Loader2, Map, CheckCircle, Search } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { MapContainer, TileLayer, Marker, useMapEvents, useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import { getUserCountryCode } from "@/lib/currency";
+import { useTranslation } from "@/lib/i18n";
 
 delete (L.Icon.Default.prototype as any)._getIconUrl;
 L.Icon.Default.mergeOptions({
@@ -48,6 +50,25 @@ function MapRecenter({ lat, lng }: { lat: number; lng: number }) {
   return null;
 }
 
+function getPostalCodeLabel(country: string): string {
+  const labels: Record<string, string> = {
+    BR: "CEP", PT: "Código Postal", US: "Zip Code", CA: "Postal Code",
+    GB: "Postcode", AU: "Postcode", DE: "PLZ", FR: "Code Postal",
+    ES: "Código Postal", MX: "Código Postal", AR: "Código Postal",
+    CO: "Código Postal", CL: "Código Postal", AE: "P.O. Box",
+    SA: "الرمز البريدي", IN: "PIN Code", JP: "〒",
+  };
+  return labels[country] || "Postal Code";
+}
+
+function getPostalCodePlaceholder(country: string): string {
+  const placeholders: Record<string, string> = {
+    BR: "00000-000", US: "00000", CA: "A1A 1A1", GB: "SW1A 1AA",
+    DE: "10115", FR: "75001", PT: "1000-001", MX: "01000",
+  };
+  return placeholders[country] || "00000";
+}
+
 export function LocationInput({ 
   value, 
   onChange, 
@@ -56,6 +77,8 @@ export function LocationInput({
   autoDetect = false,
   "data-testid": testId
 }: LocationInputProps) {
+  const { t } = useTranslation();
+  const detectedCountry = getUserCountryCode();
   const [isLocating, setIsLocating] = useState(false);
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
@@ -63,13 +86,85 @@ export function LocationInput({
   const [isSearching, setIsSearching] = useState(false);
   const [mapOpen, setMapOpen] = useState(false);
   const [mapPosition, setMapPosition] = useState<{ lat: number; lng: number }>({ lat: -23.5505, lng: -46.6333 });
-  const [userCountry, setUserCountry] = useState<string>("");
+  const [userCountry, setUserCountry] = useState<string>(detectedCountry || "");
   const [locationConfirmed, setLocationConfirmed] = useState(false);
+  const [postalCode, setPostalCode] = useState("");
+  const [isSearchingPostal, setIsSearchingPostal] = useState(false);
+  const [postalError, setPostalError] = useState("");
   const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const autoDetectedRef = useRef(false);
   const onChangeRef = useRef(onChange);
   onChangeRef.current = onChange;
+
+  const searchByPostalCode = useCallback(async () => {
+    if (!postalCode.trim()) return;
+    setIsSearchingPostal(true);
+    setPostalError("");
+    const cleanCode = postalCode.replace(/\D/g, "");
+    const country = userCountry || detectedCountry || "BR";
+
+    try {
+      if (country === "BR" && cleanCode.length >= 8) {
+        const res = await fetch(`https://viacep.com.br/ws/${cleanCode}/json/`);
+        if (res.ok) {
+          const data = await res.json();
+          if (!data.erro) {
+            const address = `${data.logradouro || ""}, ${data.bairro || ""}, ${data.localidade} - ${data.uf}, ${data.cep}`.replace(/^,\s*/, "").replace(/,\s*,/g, ",");
+            const geoRes = await fetch(
+              `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(address)}&format=json&limit=1&countrycodes=br`,
+              { headers: { "User-Agent": "MAAV-MovingApp/1.0" } }
+            );
+            if (geoRes.ok) {
+              const geoData = await geoRes.json();
+              if (geoData.length > 0) {
+                const lat = parseFloat(geoData[0].lat);
+                const lng = parseFloat(geoData[0].lon);
+                setCoords({ lat, lng });
+                setMapPosition({ lat, lng });
+                onChange(address, lat, lng);
+                setLocationConfirmed(true);
+                setIsSearchingPostal(false);
+                return;
+              }
+            }
+            setCoords(null);
+            onChange(address);
+            setLocationConfirmed(false);
+            setIsSearchingPostal(false);
+            return;
+          }
+        }
+      }
+
+      const geoRes = await fetch(
+        `https://nominatim.openstreetmap.org/search?postalcode=${encodeURIComponent(postalCode.trim())}&format=json&limit=1${country ? `&countrycodes=${country.toLowerCase()}` : ""}`,
+        { headers: { "User-Agent": "MAAV-MovingApp/1.0" } }
+      );
+      if (geoRes.ok) {
+        const geoData = await geoRes.json();
+        if (geoData.length > 0) {
+          const lat = parseFloat(geoData[0].lat);
+          const lng = parseFloat(geoData[0].lon);
+          setCoords({ lat, lng });
+          setMapPosition({ lat, lng });
+          onChange(geoData[0].display_name, lat, lng);
+          setLocationConfirmed(true);
+          setIsSearchingPostal(false);
+          return;
+        }
+      }
+      setCoords(null);
+      setLocationConfirmed(false);
+      setPostalError(t("booking.postalCodeNotFound"));
+    } catch {
+      setCoords(null);
+      setLocationConfirmed(false);
+      setPostalError(t("booking.postalCodeNotFound"));
+    } finally {
+      setIsSearchingPostal(false);
+    }
+  }, [postalCode, userCountry, detectedCountry, onChange, t]);
 
   const reverseGeocode = useCallback(async (lat: number, lng: number): Promise<string> => {
     try {
@@ -220,8 +315,38 @@ export function LocationInput({
     setMapOpen(false);
   };
 
+  const postalLabel = getPostalCodeLabel(userCountry || detectedCountry || "BR");
+  const postalPlaceholder = getPostalCodePlaceholder(userCountry || detectedCountry || "BR");
+
   return (
-    <div className="relative">
+    <div className="relative space-y-2">
+      <div className="flex gap-1.5 items-end">
+        <div className="flex-1">
+          <label className="text-xs text-muted-foreground font-medium mb-1 block">{postalLabel}</label>
+          <div className="flex gap-1.5">
+            <Input
+              data-testid={testId ? `${testId}-postal` : "input-postal"}
+              value={postalCode}
+              onChange={(e) => { setPostalCode(e.target.value); setPostalError(""); }}
+              onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), searchByPostalCode())}
+              placeholder={postalPlaceholder}
+              className="w-36"
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              onClick={searchByPostalCode}
+              disabled={isSearchingPostal || !postalCode.trim()}
+              data-testid={testId ? `${testId}-postal-search` : "postal-search"}
+            >
+              {isSearchingPostal ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
+            </Button>
+          </div>
+          {postalError && <p className="text-xs text-destructive mt-0.5">{postalError}</p>}
+        </div>
+      </div>
+
       <div className="flex gap-2">
         <div className="relative flex-1">
           <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground z-10" />

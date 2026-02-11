@@ -328,7 +328,19 @@ export function PhoneCountrySelector({
   };
 
   const handlePhoneInput = (value: string) => {
-    onPhoneChange(applyPhoneMask(value, config));
+    // Extract only digits from the input
+    let digits = value.replace(/\D/g, "");
+    
+    // Get the dial code without the + sign
+    const dialCodeWithoutPlus = selectedInfo.dialCode.replace(/\D/g, "");
+    
+    // If the digits start with the dial code, strip it
+    if (dialCodeWithoutPlus && digits.startsWith(dialCodeWithoutPlus)) {
+      digits = digits.slice(dialCodeWithoutPlus.length);
+    }
+    
+    // Apply the mask to the cleaned digits
+    onPhoneChange(applyPhoneMask(digits, config));
   };
 
   const maxLen = config.phoneMaxLength || 15;
