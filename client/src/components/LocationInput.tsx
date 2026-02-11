@@ -316,8 +316,8 @@ export function LocationInput({
     setMapOpen(false);
   };
 
-  const postalLabel = getPostalCodeLabel(userCountry || detectedCountry || "BR");
-  const postalPlaceholder = getPostalCodePlaceholder(userCountry || detectedCountry || "BR");
+  const postalLabel = getPostalCodeLabel(detectedCountry || "BR");
+  const postalPlaceholder = getPostalCodePlaceholder(detectedCountry || "BR");
 
   return (
     <div className="relative space-y-2">
