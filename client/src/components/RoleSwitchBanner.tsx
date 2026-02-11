@@ -71,11 +71,7 @@ export function RoleSwitchBanner({ currentRole }: RoleSwitchBannerProps) {
   if (!profile || !rolesData) return null;
 
   const availableRoles = rolesData.roles
-    .filter(r => r.role !== currentRole)
-    .filter(r => {
-      if (r.role === "driver" && r.verificationStatus !== "approved") return false;
-      return true;
-    });
+    .filter(r => r.role !== currentRole);
 
   if (availableRoles.length === 0) return null;
 

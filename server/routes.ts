@@ -214,10 +214,13 @@ export async function registerRoutes(
   // === Profiles ===
   app.get(api.profiles.me.path, isAuthenticated, async (req: any, res) => {
     const userId = req.user.claims.sub;
-    const activeRole = req.user.activeRole;
+    const activeRole = req.user.activeRole || req.session?.activeRole;
     let profile;
     if (activeRole) {
       profile = await storage.getProfileByRole(userId, activeRole);
+    }
+    if (!profile) {
+      profile = await storage.getProfileByRole(userId, 'customer');
     }
     if (!profile) {
       profile = await storage.getProfile(userId);
@@ -483,16 +486,27 @@ export async function registerRoutes(
       profile = await storage.getProfileByRole(userId, activeRole);
     }
     if (!profile) {
+      profile = await storage.getProfileByRole(userId, 'customer');
+    }
+    if (!profile) {
+      profile = await storage.getProfileByRole(userId, 'driver');
+    }
+    if (!profile) {
       profile = await storage.getProfile(userId);
     }
     
     if (!profile) return res.status(404).json({ message: "Complete your profile first" });
 
-    const isActingAsDriver = profile.role === 'driver' || 
-      (profile.activeRole === 'driver' && profile.canBeDriver && profile.verificationStatus === 'approved');
-    const effectiveRole = profile.role === 'admin' ? 'admin' : (isActingAsDriver ? 'driver' : 'customer');
+    let effectiveRole: 'customer' | 'driver' | 'admin';
+    if (activeRole === 'admin' && profile.role === 'admin') {
+      effectiveRole = 'admin';
+    } else if (profile.role === 'driver' || activeRole === 'driver') {
+      effectiveRole = 'driver';
+    } else {
+      effectiveRole = 'customer';
+    }
     
-    const moves = await storage.getMovesByProfile(profile.id, effectiveRole as any);
+    const moves = await storage.getMovesByProfile(profile.id, effectiveRole);
     res.json(moves.map(stripBase64FromMove));
   });
 
