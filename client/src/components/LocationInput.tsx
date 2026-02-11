@@ -348,153 +348,162 @@ export function LocationInput({
         </div>
       </div>
 
-      <div className="flex gap-2">
-        <div className="relative flex-1">
-          <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground z-10" />
-          <Input
-            ref={inputRef}
-            data-testid={testId}
-            value={value}
-            onChange={handleInputChange}
-            onFocus={() => suggestions.length > 0 && setShowSuggestions(true)}
-            onBlur={() => setTimeout(() => setShowSuggestions(false), 200)}
-            placeholder={placeholder}
-            className={`pl-10 pr-10 ${className || ''}`}
-          />
-          {isSearching && (
-            <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 animate-spin text-muted-foreground" />
-          )}
-          
-          {showSuggestions && suggestions.length > 0 && (
-            <div 
-              className="absolute z-50 w-full mt-1 bg-background border border-border rounded-md shadow-lg max-h-60 overflow-y-auto"
-              data-testid={testId ? `${testId}-suggestions` : undefined}
-            >
-              {suggestions.map((suggestion) => (
-                <div
-                  key={suggestion.place_id}
-                  role="option"
-                  tabIndex={0}
-                  className="w-full px-4 py-3 text-left flex items-start gap-3 border-b last:border-b-0 cursor-pointer hover-elevate"
-                  onClick={() => selectSuggestion(suggestion)}
-                  onKeyDown={(e) => e.key === 'Enter' && selectSuggestion(suggestion)}
-                  data-testid={testId ? `${testId}-suggestion-${suggestion.place_id}` : undefined}
-                >
-                  <MapPin className="w-4 h-4 text-primary mt-0.5 shrink-0" />
-                  <span className="text-sm text-foreground line-clamp-2">
-                    {suggestion.display_name}
-                  </span>
-                </div>
-              ))}
-            </div>
-          )}
-        </div>
-        
-        <Button
-          type="button"
-          variant="outline"
-          size="icon"
-          onClick={detectLocation}
-          disabled={isLocating}
-          data-testid={testId ? `${testId}-locate` : undefined}
-          title="Use current location"
-        >
-          {isLocating ? (
-            <Loader2 className="w-4 h-4 animate-spin" />
-          ) : (
-            <Locate className="w-4 h-4" />
-          )}
-        </Button>
-
-        <Dialog open={mapOpen} onOpenChange={setMapOpen}>
-          <DialogTrigger asChild>
-            <Button
-              type="button"
-              variant="outline"
-              size="icon"
-              data-testid={testId ? `${testId}-map` : undefined}
-              title="Select on map"
-            >
-              <Map className="w-4 h-4" />
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="sm:max-w-[600px] p-0 overflow-hidden">
-            <DialogHeader className="p-4 pb-2">
-              <DialogTitle className="flex items-center gap-2">
-                <MapPin className="w-5 h-5 text-primary" />
-                Select Location on Map
-              </DialogTitle>
-              <p className="text-sm text-muted-foreground">
-                Click on the map to drop a pin at your desired location
-              </p>
-            </DialogHeader>
-            <div className="h-[400px] w-full">
-              <MapContainer
-                center={[mapPosition.lat, mapPosition.lng]}
-                zoom={13}
-                style={{ height: "100%", width: "100%" }}
-                className="z-0"
+      <div className="relative">
+        <div className="flex gap-2">
+          <div className="relative flex-1">
+            <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground z-10" />
+            <Input
+              ref={inputRef}
+              data-testid={testId}
+              value={value}
+              onChange={handleInputChange}
+              onFocus={() => suggestions.length > 0 && setShowSuggestions(true)}
+              onBlur={() => setTimeout(() => setShowSuggestions(false), 200)}
+              placeholder={placeholder}
+              className={`pl-10 pr-10 ${className || ''}`}
+            />
+            {isSearching && (
+              <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 animate-spin text-muted-foreground" />
+            )}
+            
+            {showSuggestions && suggestions.length > 0 && (
+              <div 
+                className="absolute z-50 w-full mt-1 bg-background border border-border rounded-md shadow-lg max-h-60 overflow-y-auto"
+                data-testid={testId ? `${testId}-suggestions` : undefined}
               >
-                <TileLayer
-                  attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-                  url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                />
-                <MapClickHandler onLocationSelect={handleMapClick} />
-                <MapRecenter lat={mapPosition.lat} lng={mapPosition.lng} />
-                {coords && (
-                  <Marker position={[coords.lat, coords.lng]} />
-                )}
-              </MapContainer>
-            </div>
-            <div className="p-4 pt-2 border-t bg-muted/20">
-              {coords ? (
-                <div className="flex items-center justify-between gap-2 flex-wrap">
-                  <div className="flex items-center gap-2 text-sm">
-                    <MapPin className="w-4 h-4 text-primary" />
-                    <span className="text-muted-foreground">
-                      {coords.lat.toFixed(4)}, {coords.lng.toFixed(4)}
+                {suggestions.map((suggestion) => (
+                  <div
+                    key={suggestion.place_id}
+                    role="option"
+                    tabIndex={0}
+                    className="w-full px-4 py-3 text-left flex items-start gap-3 border-b last:border-b-0 cursor-pointer hover-elevate"
+                    onClick={() => selectSuggestion(suggestion)}
+                    onKeyDown={(e) => e.key === 'Enter' && selectSuggestion(suggestion)}
+                    data-testid={testId ? `${testId}-suggestion-${suggestion.place_id}` : undefined}
+                  >
+                    <MapPin className="w-4 h-4 text-primary mt-0.5 shrink-0" />
+                    <span className="text-sm text-foreground line-clamp-2">
+                      {suggestion.display_name}
                     </span>
                   </div>
-                  <Button 
-                    onClick={confirmMapSelection}
-                    data-testid={testId ? `${testId}-confirm-map` : undefined}
-                  >
-                    Confirm Location
-                  </Button>
-                </div>
-              ) : (
-                <p className="text-sm text-muted-foreground text-center">
-                  Click on the map to select a location
+                ))}
+              </div>
+            )}
+          </div>
+          
+          <Button
+            type="button"
+            variant="outline"
+            size="icon"
+            onClick={detectLocation}
+            disabled={isLocating}
+            data-testid={testId ? `${testId}-locate` : undefined}
+            title="Use current location"
+          >
+            {isLocating ? (
+              <Loader2 className="w-4 h-4 animate-spin" />
+            ) : (
+              <Locate className="w-4 h-4" />
+            )}
+          </Button>
+
+          <Dialog open={mapOpen} onOpenChange={setMapOpen}>
+            <DialogTrigger asChild>
+              <Button
+                type="button"
+                variant="outline"
+                size="icon"
+                data-testid={testId ? `${testId}-map` : undefined}
+                title="Select on map"
+              >
+                <Map className="w-4 h-4" />
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-[600px] p-0 overflow-hidden">
+              <DialogHeader className="p-4 pb-2">
+                <DialogTitle className="flex items-center gap-2">
+                  <MapPin className="w-5 h-5 text-primary" />
+                  Select Location on Map
+                </DialogTitle>
+                <p className="text-sm text-muted-foreground">
+                  Click on the map to drop a pin at your desired location
                 </p>
+              </DialogHeader>
+              <div className="h-[400px] w-full">
+                <MapContainer
+                  center={[mapPosition.lat, mapPosition.lng]}
+                  zoom={13}
+                  style={{ height: "100%", width: "100%" }}
+                  className="z-0"
+                >
+                  <TileLayer
+                    attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+                    url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                  />
+                  <MapClickHandler onLocationSelect={handleMapClick} />
+                  <MapRecenter lat={mapPosition.lat} lng={mapPosition.lng} />
+                  {coords && (
+                    <Marker position={[coords.lat, coords.lng]} />
+                  )}
+                </MapContainer>
+              </div>
+              <div className="p-4 pt-2 border-t bg-muted/20">
+                {coords ? (
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <div className="flex items-center gap-2 text-sm">
+                      <MapPin className="w-4 h-4 text-primary" />
+                      <span className="text-muted-foreground">
+                        {coords.lat.toFixed(4)}, {coords.lng.toFixed(4)}
+                      </span>
+                    </div>
+                    <Button 
+                      onClick={confirmMapSelection}
+                      data-testid={testId ? `${testId}-confirm-map` : undefined}
+                    >
+                      Confirm Location
+                    </Button>
+                  </div>
+                ) : (
+                  <p className="text-sm text-muted-foreground text-center">
+                    Click on the map to select a location
+                  </p>
+                )}
+              </div>
+            </DialogContent>
+          </Dialog>
+        </div>
+      </div>
+
+      {value && value.length > 0 && (
+        <div className="p-2.5 bg-muted/40 rounded-lg border border-border/60" data-testid={testId ? `${testId}-full-address` : "full-address"}>
+          <div className="flex items-start gap-2">
+            <MapPin className="w-3.5 h-3.5 text-primary mt-0.5 shrink-0" />
+            <p className="text-sm text-foreground leading-relaxed break-words">{value}</p>
+          </div>
+          {coords && (
+            <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+              <span className="text-xs text-muted-foreground">
+                GPS: {coords.lat.toFixed(4)}, {coords.lng.toFixed(4)}
+              </span>
+              {locationConfirmed ? (
+                <Badge variant="default" className="text-xs" data-testid={testId ? `${testId}-confirmed` : undefined}>
+                  <CheckCircle className="w-3 h-3 mr-1" />
+                  Confirmed
+                </Badge>
+              ) : (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={confirmLocation}
+                  className="text-xs h-6"
+                  data-testid={testId ? `${testId}-confirm-btn` : undefined}
+                >
+                  <CheckCircle className="w-3 h-3 mr-1" />
+                  Confirm this location
+                </Button>
               )}
             </div>
-          </DialogContent>
-        </Dialog>
-      </div>
-      
-      {coords && value && (
-        <div className="mt-1.5 flex items-center gap-2 flex-wrap">
-          <p className="text-xs text-muted-foreground flex items-center gap-1">
-            <MapPin className="w-3 h-3" />
-            GPS: {coords.lat.toFixed(4)}, {coords.lng.toFixed(4)}
-          </p>
-          {locationConfirmed ? (
-            <Badge variant="default" className="text-xs" data-testid={testId ? `${testId}-confirmed` : undefined}>
-              <CheckCircle className="w-3 h-3 mr-1" />
-              Confirmed
-            </Badge>
-          ) : (
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={confirmLocation}
-              className="text-xs h-6"
-              data-testid={testId ? `${testId}-confirm-btn` : undefined}
-            >
-              <CheckCircle className="w-3 h-3 mr-1" />
-              Confirm this location
-            </Button>
           )}
         </div>
       )}
