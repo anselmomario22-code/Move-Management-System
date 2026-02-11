@@ -194,6 +194,7 @@ export const moves = pgTable("moves", {
   floorsCount: integer("floors_count").default(0),
   extraStopsCount: integer("extra_stops_count").default(0),
   waitingMinutes: integer("waiting_minutes").default(0),
+  cargoPhotoUrl: text("cargo_photo_url"),
   proofPhotoUrl: text("proof_photo_url"),
   signatureUrl: text("signature_url"),
   deliveryNotes: text("delivery_notes"),

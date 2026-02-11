@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useCreateMove } from "@/hooks/use-moves";
@@ -15,7 +15,7 @@ import { LocationInput } from "@/components/LocationInput";
 import { MapContainer, TileLayer, Marker, Polyline } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { ArrowLeft, ArrowDown, ArrowRight, MapPin, Calendar as CalendarIcon, Package, Bike, Car, Truck, Check, Loader2, LogIn, CreditCard, QrCode, Copy, CheckCircle2, Mail, Lock, Eye, EyeOff, LayoutDashboard, CircleDot, Flag, Smartphone, Wallet, FileText, Ruler, Weight, Sparkles, Navigation, Clock } from "lucide-react";
+import { ArrowLeft, ArrowDown, ArrowRight, MapPin, Calendar as CalendarIcon, Package, Bike, Car, Truck, Check, Loader2, LogIn, CreditCard, QrCode, Copy, CheckCircle2, Mail, Lock, Eye, EyeOff, LayoutDashboard, CircleDot, Flag, Smartphone, Wallet, FileText, Ruler, Weight, Sparkles, Navigation, Clock, Camera, ImagePlus, X } from "lucide-react";
 import { z } from "zod";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -179,6 +179,26 @@ export default function BookMove() {
   const [routeDistance, setRouteDistance] = useState<number | null>(null);
   const [routeDuration, setRouteDuration] = useState<number | null>(null);
   const [isLoadingRoute, setIsLoadingRoute] = useState(false);
+  const [cargoPhotoUrl, setCargoPhotoUrl] = useState<string | null>(null);
+  const [isUploadingPhoto, setIsUploadingPhoto] = useState(false);
+  const cargoFileRef = useRef<HTMLInputElement>(null);
+  const cargoCameraRef = useRef<HTMLInputElement>(null);
+
+  const handleCargoPhotoUpload = useCallback(async (file: File) => {
+    if (!file || !file.type.startsWith("image/")) return;
+    setIsUploadingPhoto(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const res = await fetch("/api/upload-public", { method: "POST", body: formData });
+      if (res.ok) {
+        const data = await res.json();
+        setCargoPhotoUrl(data.url);
+      }
+    } catch {} finally {
+      setIsUploadingPhoto(false);
+    }
+  }, []);
 
   const calculatePriceMutation = useMutation({
     mutationFn: async (params: { vehicleTypeId: number; distanceKm: number; requiresHelper: boolean; scheduledDate?: string }) => {
@@ -441,6 +461,7 @@ export default function BookMove() {
         scheduledDate: data.scheduledDate ? data.scheduledDate : null,
         isImmediate: finalIsImmediate,
         description: data.description || null,
+        cargoPhotoUrl: cargoPhotoUrl || null,
         itemCount: data.itemCount,
         requiresHelper: data.requiresHelper,
         distanceKm: data.distanceKm || 10,
@@ -554,6 +575,7 @@ export default function BookMove() {
       scheduledDate: data.scheduledDate ? new Date(data.scheduledDate) : null,
       isImmediate: finalIsImmediate,
       description: data.description || null,
+      cargoPhotoUrl: cargoPhotoUrl || null,
       itemCount: data.itemCount,
       requiresHelper: data.requiresHelper,
       distanceKm: data.distanceKm || 10,
@@ -915,6 +937,88 @@ export default function BookMove() {
                         </FormItem>
                       )}
                     />
+
+                    <div className="space-y-3">
+                      <div className="flex items-center gap-2 text-sm font-semibold">
+                        <Camera className="w-4 h-4 text-primary" />
+                        {t("booking.cargoPhoto")}
+                      </div>
+                      <p className="text-xs text-muted-foreground">{t("booking.cargoPhotoDesc")}</p>
+
+                      <input
+                        ref={cargoFileRef}
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        data-testid="input-cargo-photo-file"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) handleCargoPhotoUpload(file);
+                          e.target.value = "";
+                        }}
+                      />
+                      <input
+                        ref={cargoCameraRef}
+                        type="file"
+                        accept="image/*"
+                        capture="environment"
+                        className="hidden"
+                        data-testid="input-cargo-photo-camera"
+                        onChange={(e) => {
+                          const file = e.target.files?.[0];
+                          if (file) handleCargoPhotoUpload(file);
+                          e.target.value = "";
+                        }}
+                      />
+
+                      {cargoPhotoUrl ? (
+                        <div className="relative inline-block">
+                          <img
+                            src={cargoPhotoUrl}
+                            alt="Cargo"
+                            className="w-40 h-40 object-cover rounded-lg border border-border"
+                            data-testid="img-cargo-photo"
+                          />
+                          <Button
+                            type="button"
+                            variant="destructive"
+                            size="icon"
+                            className="absolute -top-2 -right-2 w-7 h-7"
+                            onClick={() => setCargoPhotoUrl(null)}
+                            data-testid="button-remove-cargo-photo"
+                          >
+                            <X className="w-3.5 h-3.5" />
+                          </Button>
+                        </div>
+                      ) : (
+                        <div className="flex gap-2">
+                          <Button
+                            type="button"
+                            variant="outline"
+                            disabled={isUploadingPhoto}
+                            onClick={() => cargoFileRef.current?.click()}
+                            data-testid="button-upload-cargo-photo"
+                          >
+                            {isUploadingPhoto ? (
+                              <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                            ) : (
+                              <ImagePlus className="w-4 h-4 mr-2" />
+                            )}
+                            {isUploadingPhoto ? t("booking.cargoPhotoUploading") : t("booking.cargoPhotoUpload")}
+                          </Button>
+                          <Button
+                            type="button"
+                            variant="outline"
+                            disabled={isUploadingPhoto}
+                            onClick={() => cargoCameraRef.current?.click()}
+                            data-testid="button-capture-cargo-photo"
+                          >
+                            <Camera className="w-4 h-4 mr-2" />
+                            {t("booking.cargoPhotoCapture")}
+                          </Button>
+                        </div>
+                      )}
+                    </div>
 
                     <div className="space-y-3">
                       <div className="flex items-center gap-2 text-sm font-semibold">
