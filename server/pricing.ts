@@ -60,6 +60,8 @@ export function calculatePrice(rule: PricingRule, input: PricingInput): PriceBre
     distanceCost,
     timeCost,
     helpersCost,
+    helperFeeEach: rule.helpersFeeEach || 0,
+    helpersCount,
     stairsCost,
     extraStopsCost: extraStopsCost,
     waitingCost,

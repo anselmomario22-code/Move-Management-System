@@ -190,6 +190,7 @@ export const api = {
         distanceKm: z.number().optional(),
         durationMin: z.number().optional(),
         requiresHelper: z.boolean().optional(),
+        helpersCount: z.number().optional(),
         floorsCount: z.number().optional(),
         extraStopsCount: z.number().optional(),
         waitingMinutes: z.number().optional(),

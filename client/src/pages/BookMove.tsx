@@ -44,6 +44,7 @@ function createFormSchema(t: (key: any) => string) {
     description: z.string().optional(),
     itemCount: z.number().min(1).default(1),
     requiresHelper: z.boolean().default(false),
+    helpersCount: z.number().min(0).max(10).default(1),
     cargoWeightKg: z.number().min(0).optional(),
     cargoLengthCm: z.number().min(0).optional(),
     cargoWidthCm: z.number().min(0).optional(),
@@ -133,6 +134,7 @@ export default function BookMove() {
       description: "",
       itemCount: 1,
       requiresHelper: false,
+      helpersCount: 1,
       cargoWeightKg: undefined,
       cargoLengthCm: undefined,
       cargoWidthCm: undefined,
@@ -150,9 +152,12 @@ export default function BookMove() {
 
   const selectedVehicleId = form.watch("vehicleTypeId");
   const requiresHelper = form.watch("requiresHelper");
+  const helpersCount = form.watch("helpersCount");
   const itemCount = form.watch("itemCount");
   const isImmediate = form.watch("isImmediate");
   const [priceCurrency, setPriceCurrency] = useState(getUserCurrencyCode());
+  const [helperFeeEach, setHelperFeeEach] = useState(0);
+  const [helperCurrency, setHelperCurrency] = useState(getUserCurrencyCode());
   const [isCalculating, setIsCalculating] = useState(false);
 
   const [guestMoveId, setGuestMoveId] = useState<number | null>(null);
@@ -200,14 +205,31 @@ export default function BookMove() {
     }
   }, []);
 
+  useEffect(() => {
+    const countryCode = getUserCountryCode();
+    const url = selectedVehicleId && selectedVehicleId > 0
+      ? `/api/helper-pricing?country=${countryCode}&vehicleTypeId=${selectedVehicleId}`
+      : `/api/helper-pricing?country=${countryCode}`;
+    fetch(url)
+      .then(r => r.json())
+      .then(data => {
+        if (data.helperFeeEach) setHelperFeeEach(data.helperFeeEach);
+        if (data.currency) setHelperCurrency(data.currency);
+      })
+      .catch(() => {});
+  }, [selectedVehicleId]);
+
   const calculatePriceMutation = useMutation({
-    mutationFn: async (params: { vehicleTypeId: number; distanceKm: number; requiresHelper: boolean; scheduledDate?: string }) => {
+    mutationFn: async (params: { vehicleTypeId: number; distanceKm: number; requiresHelper: boolean; helpersCount: number; scheduledDate?: string }) => {
       const res = await apiRequest("POST", "/api/moves/calculate-price", params);
       return res.json();
     },
     onSuccess: (data) => {
       setEstimatedPrice(data.price);
       setPriceCurrency(data.currency || getUserCurrencyCode());
+      if (data.breakdown?.helperFeeEach) {
+        setHelperFeeEach(data.breakdown.helperFeeEach);
+      }
       setIsCalculating(false);
     },
     onError: () => {
@@ -220,14 +242,16 @@ export default function BookMove() {
       setIsCalculating(true);
       const distanceKm = form.getValues("distanceKm") || 10;
       const scheduledDate = form.getValues("scheduledDate");
+      const hCount = requiresHelper ? (helpersCount || 1) : 0;
       calculatePriceMutation.mutate({
         vehicleTypeId: selectedVehicleId,
         distanceKm,
         requiresHelper: requiresHelper || false,
+        helpersCount: hCount,
         scheduledDate: scheduledDate || undefined,
       });
     }
-  }, [selectedVehicleId, requiresHelper]);
+  }, [selectedVehicleId, requiresHelper, helpersCount]);
 
   const cargoWeight = form.watch("cargoWeightKg");
   const cargoLength = form.watch("cargoLengthCm");
@@ -464,6 +488,7 @@ export default function BookMove() {
         cargoPhotoUrl: cargoPhotoUrl || null,
         itemCount: data.itemCount,
         requiresHelper: data.requiresHelper,
+        helpersCount: data.requiresHelper ? (data.helpersCount || 1) : 0,
         distanceKm: data.distanceKm || 10,
         price: estimatedPrice,
       });
@@ -578,6 +603,7 @@ export default function BookMove() {
       cargoPhotoUrl: cargoPhotoUrl || null,
       itemCount: data.itemCount,
       requiresHelper: data.requiresHelper,
+      helpersCount: data.requiresHelper ? (data.helpersCount || 1) : 0,
       distanceKm: data.distanceKm || 10,
       price: estimatedPrice,
       customerId: 0,
@@ -1175,18 +1201,72 @@ export default function BookMove() {
                       control={form.control}
                       name="requiresHelper"
                       render={({ field }) => (
-                        <FormItem className="flex items-center gap-3 p-4 bg-muted/50 rounded-xl">
-                          <FormControl>
-                            <Checkbox
-                              data-testid="checkbox-helper"
-                              checked={field.value}
-                              onCheckedChange={field.onChange}
-                            />
-                          </FormControl>
-                          <div>
-                            <FormLabel className="!mt-0 cursor-pointer">{t("booking.needHelper")}</FormLabel>
-                            <p className="text-sm text-muted-foreground">{t("booking.helperDesc")}</p>
+                        <FormItem className="p-4 bg-muted/50 rounded-xl space-y-3">
+                          <div className="flex items-center gap-3">
+                            <FormControl>
+                              <Checkbox
+                                data-testid="checkbox-helper"
+                                checked={field.value}
+                                onCheckedChange={field.onChange}
+                              />
+                            </FormControl>
+                            <div className="flex-1">
+                              <FormLabel className="!mt-0 cursor-pointer">{t("booking.needHelper")}</FormLabel>
+                              <p className="text-sm text-muted-foreground">{t("booking.helperDesc")}</p>
+                            </div>
                           </div>
+                          {field.value && (
+                            <div className="space-y-3 pt-2 border-t border-border/50">
+                              <div className="flex items-center justify-between gap-4 flex-wrap">
+                                <Label className="text-sm font-medium">{t("booking.howManyHelpers")}</Label>
+                                <div className="flex items-center gap-2">
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="icon"
+                                    onClick={() => {
+                                      const current = form.getValues("helpersCount") || 1;
+                                      if (current > 1) form.setValue("helpersCount", current - 1);
+                                    }}
+                                    disabled={(form.getValues("helpersCount") || 1) <= 1}
+                                    data-testid="button-helper-minus"
+                                  >
+                                    <span className="text-lg font-bold">-</span>
+                                  </Button>
+                                  <span className="w-8 text-center text-lg font-semibold" data-testid="text-helpers-count">
+                                    {helpersCount || 1}
+                                  </span>
+                                  <Button
+                                    type="button"
+                                    variant="outline"
+                                    size="icon"
+                                    onClick={() => {
+                                      const current = form.getValues("helpersCount") || 1;
+                                      if (current < 10) form.setValue("helpersCount", current + 1);
+                                    }}
+                                    disabled={(form.getValues("helpersCount") || 1) >= 10}
+                                    data-testid="button-helper-plus"
+                                  >
+                                    <span className="text-lg font-bold">+</span>
+                                  </Button>
+                                </div>
+                              </div>
+                              {helperFeeEach > 0 && (
+                                <div className="bg-background/80 rounded-lg p-3 space-y-1">
+                                  <div className="flex items-center justify-between text-sm">
+                                    <span className="text-muted-foreground">{t("booking.perHelperCost")}</span>
+                                    <span className="font-medium" data-testid="text-helper-unit-price">{formatCurrency(helperFeeEach, helperCurrency)}</span>
+                                  </div>
+                                  <div className="flex items-center justify-between text-sm font-semibold">
+                                    <span>{t("booking.totalHelpersCost")}</span>
+                                    <span className="text-primary" data-testid="text-helpers-total-cost">
+                                      {formatCurrency(helperFeeEach * (helpersCount || 1), helperCurrency)}
+                                    </span>
+                                  </div>
+                                </div>
+                              )}
+                            </div>
+                          )}
                         </FormItem>
                       )}
                     />
@@ -1464,8 +1544,11 @@ export default function BookMove() {
                     </div>
 
                     {requiresHelper && (
-                      <div className="p-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg text-amber-800 dark:text-amber-200 text-sm">
-                        {t("booking.helperIncluded")}
+                      <div className="p-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg text-amber-800 dark:text-amber-200 text-sm space-y-1">
+                        <p className="font-medium">{(helpersCount || 1)} {(helpersCount || 1) === 1 ? t("booking.helperSingular") : t("booking.helperPlural")} {t("booking.helperIncluded")}</p>
+                        {helperFeeEach > 0 && (
+                          <p className="text-xs opacity-80">{t("booking.totalHelpersCost")}: {formatCurrency(helperFeeEach * (helpersCount || 1), helperCurrency)}</p>
+                        )}
                       </div>
                     )}
                   </div>

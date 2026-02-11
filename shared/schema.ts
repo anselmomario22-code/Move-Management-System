@@ -324,6 +324,8 @@ export interface PriceBreakdown {
   distanceCost: number;
   timeCost: number;
   helpersCost: number;
+  helperFeeEach: number;
+  helpersCount: number;
   stairsCost: number;
   extraStopsCost: number;
   waitingCost: number;

@@ -486,7 +486,7 @@ export async function registerRoutes(
         const breakdown = calculatePrice(rule, {
           distanceKm: input.distanceKm || 10,
           durationMin: input.durationMin || 30,
-          helpersCount: input.requiresHelper ? 1 : 0,
+          helpersCount: input.helpersCount ?? (input.requiresHelper ? 1 : 0),
           floorsCount: input.floorsCount || 0,
           extraStopsCount: input.extraStopsCount || 0,
           waitingMinutes: input.waitingMinutes || 0,
@@ -501,10 +501,12 @@ export async function registerRoutes(
         const distanceKm = input.distanceKm || 10;
         const base = vehicleType.basePrice;
         const distance = Math.round(distanceKm * vehicleType.pricePerKm);
-        const helper = input.requiresHelper ? 2000 : 0;
+        const hCount = input.helpersCount ?? (input.requiresHelper ? 1 : 0);
+        const helperFeeEach = 10000;
+        const helper = hCount * helperFeeEach;
         res.json({
           price: base + distance + helper,
-          breakdown: { baseFare: base, distanceCost: distance, helpersCost: helper, total: base + distance + helper },
+          breakdown: { baseFare: base, distanceCost: distance, helpersCost: helper, helpersCount: hCount, helperFeeEach, total: base + distance + helper },
           currency: 'BRL',
         });
       }
@@ -513,6 +515,59 @@ export async function registerRoutes(
         return res.status(400).json({ message: err.errors[0].message });
       }
       throw err;
+    }
+  });
+
+  app.get("/api/helper-pricing", async (req, res) => {
+    try {
+      const countryCode = (req.query.country as string || "BR").toUpperCase();
+      const vehicleTypeId = req.query.vehicleTypeId ? parseInt(req.query.vehicleTypeId as string) : undefined;
+
+      const countriesData = await storage.getCountries();
+      const country = countriesData.find(c => c.code.toUpperCase() === countryCode);
+      const currency = country?.currency || "BRL";
+
+      let helperFeeEach = 0;
+
+      if (country) {
+        const filters: any = { countryId: country.id };
+        if (vehicleTypeId) {
+          const vt = await storage.getVehicleType(vehicleTypeId);
+          if (vt) filters.vehicleType = vt.type;
+        }
+        const rules = await storage.getPricingRules(filters);
+        const activeRules = rules.filter(r => r.isActive);
+
+        if (activeRules.length > 0) {
+          helperFeeEach = Math.max(...activeRules.map(r => r.helpersFeeEach || 0));
+        }
+      }
+
+      if (helperFeeEach <= 0) {
+        const currencyDefaults: Record<string, number> = {
+          BRL: 10000,
+          USD: 10000,
+          EUR: 10000,
+          GBP: 10000,
+          AED: 10000,
+          SAR: 10000,
+          QAR: 10000,
+          KWD: 3000,
+          BHD: 4000,
+          OMR: 4000,
+          MXN: 200000,
+          ARS: 1000000,
+          COP: 4000000,
+          CLP: 8000000,
+          PEN: 35000,
+          VES: 500000,
+        };
+        helperFeeEach = currencyDefaults[currency] || 10000;
+      }
+
+      res.json({ helperFeeEach, currency });
+    } catch (err) {
+      res.json({ helperFeeEach: 10000, currency: "BRL" });
     }
   });
 
@@ -1074,6 +1129,7 @@ export async function registerRoutes(
         description: z.string().nullish(),
         itemCount: z.number().min(1).default(1),
         requiresHelper: z.boolean().default(false),
+        helpersCount: z.number().min(0).max(10).default(0),
         distanceKm: z.number().nullish(),
         price: z.number(),
       });
@@ -1129,7 +1185,8 @@ export async function registerRoutes(
         if (vehicleType) {
           const distanceKm = input.distanceKm || 10;
           finalPrice = vehicleType.basePrice + Math.round(distanceKm * vehicleType.pricePerKm);
-          if (input.requiresHelper) finalPrice += 2000;
+          const hCount = input.helpersCount || (input.requiresHelper ? 1 : 0);
+          if (hCount > 0) finalPrice += hCount * 2000;
         } else {
           finalPrice = 5000;
         }
@@ -1151,6 +1208,7 @@ export async function registerRoutes(
         description: input.description || null,
         itemCount: input.itemCount,
         requiresHelper: input.requiresHelper,
+        helpersCount: input.helpersCount || (input.requiresHelper ? 1 : 0),
         distanceKm: input.distanceKm || 10,
         customerId: profileId,
         price: finalPrice,
@@ -1319,7 +1377,8 @@ export async function registerRoutes(
         if (vehicleType) {
           const distanceKm = input.distanceKm || 10;
           price = vehicleType.basePrice + Math.round(distanceKm * vehicleType.pricePerKm);
-          if (input.requiresHelper) price += 2000;
+          const hCount = input.helpersCount || (input.requiresHelper ? 1 : 0);
+          if (hCount > 0) price += hCount * 2000;
         } else {
           price = 5000;
         }
@@ -1327,6 +1386,7 @@ export async function registerRoutes(
 
       const moveData = {
         ...input,
+        helpersCount: input.helpersCount || (input.requiresHelper ? 1 : 0),
         customerId: profile.id,
         price,
       };
