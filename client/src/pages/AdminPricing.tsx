@@ -164,6 +164,7 @@ export default function AdminPricing() {
   const [vehicleEditDialog, setVehicleEditDialog] = useState(false);
   const [editingVehicle, setEditingVehicle] = useState<any | null>(null);
   const [helperFeeValue, setHelperFeeValue] = useState("");
+  const [commissionValue, setCommissionValue] = useState("");
 
   const [simRuleId, setSimRuleId] = useState("");
   const [simDistance, setSimDistance] = useState("10");
@@ -284,6 +285,10 @@ export default function AdminPricing() {
     queryKey: ["/api/settings/helper_fee_default"],
   });
 
+  const { data: commissionSetting } = useQuery<{ value: string }>({
+    queryKey: ["/api/settings/driver_commission_percentage"],
+  });
+
   const vehicleUpdateMutation = useMutation({
     mutationFn: async ({ id, data }: { id: number; data: Record<string, unknown> }) => {
       const res = await apiRequest("PUT", `/api/admin/vehicle-types/${id}`, data);
@@ -317,6 +322,24 @@ export default function AdminPricing() {
     onError: (error: Error) => {
       toast({
         title: t("admin.helperFeeSaveFailed"),
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const commissionMutation = useMutation({
+    mutationFn: async (value: string) => {
+      const res = await apiRequest("PUT", "/api/admin/settings/driver_commission_percentage", { value });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/settings/driver_commission_percentage"] });
+      toast({ title: t("admin.commissionSaved") });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: t("admin.commissionSaveFailed"),
         description: error.message,
         variant: "destructive",
       });
@@ -916,6 +939,60 @@ export default function AdminPricing() {
                 data-testid="button-save-helper-fee"
               >
                 {helperFeeMutation.isPending && (
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                )}
+                {t("common.save")}
+              </Button>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card data-testid="card-driver-commission">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 flex-wrap text-lg">
+            <DollarSign className="h-5 w-5" />
+            {t("admin.driverCommission")}
+          </CardTitle>
+          <p className="text-sm text-muted-foreground">
+            {t("admin.driverCommissionDesc")}
+          </p>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+            <div className="space-y-2">
+              <Label htmlFor="commission-value">{t("admin.commissionPercentage")}</Label>
+              <div className="flex items-center gap-2">
+                <Input
+                  id="commission-value"
+                  type="number"
+                  min="0"
+                  max="100"
+                  value={commissionValue || commissionSetting?.value || "80"}
+                  onChange={(e) => setCommissionValue(e.target.value)}
+                  data-testid="input-commission-value"
+                />
+                <span className="text-sm text-muted-foreground whitespace-nowrap">%</span>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {t("admin.platformKeeps")}: {100 - parseInt(commissionValue || commissionSetting?.value || "80", 10)}%
+              </p>
+            </div>
+            <div>
+              <Button
+                onClick={() => {
+                  const val = commissionValue || commissionSetting?.value || "80";
+                  const num = parseInt(val, 10);
+                  if (num < 0 || num > 100) {
+                    toast({ title: t("admin.commissionInvalid"), variant: "destructive" });
+                    return;
+                  }
+                  commissionMutation.mutate(val);
+                }}
+                disabled={commissionMutation.isPending}
+                data-testid="button-save-commission"
+              >
+                {commissionMutation.isPending && (
                   <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                 )}
                 {t("common.save")}

@@ -371,17 +371,22 @@ export async function registerRoutes(
         totalEarnings: 0,
         pendingEarnings: 0,
         withdrawnEarnings: 0,
-        recentMoves: [],
+        completedMoves: [],
+        commissionPercentage: 80,
       });
     }
 
     const completedMoves = await storage.getCompletedDriverMoves(profile.id);
     
+    const commissionSetting = await storage.getSetting('driver_commission_percentage');
+    const commissionPercentage = commissionSetting ? parseFloat(commissionSetting.value) : 80;
+    
     res.json({
       totalEarnings: profile.totalEarnings || 0,
       pendingEarnings: profile.pendingEarnings || 0,
       withdrawnEarnings: profile.withdrawnEarnings || 0,
-      recentMoves: completedMoves.slice(0, 20),
+      completedMoves: completedMoves.slice(0, 20),
+      commissionPercentage,
     });
   });
 
@@ -1782,6 +1787,26 @@ export async function registerRoutes(
       }
       
       const updated = await storage.updateMove(id, updates);
+
+      if (input.status === 'completed' && move.driverId) {
+        try {
+          const commissionSetting = await storage.getSetting('driver_commission_percentage');
+          const commissionPercent = commissionSetting ? parseFloat(commissionSetting.value) : 80;
+          const driverEarning = Math.round((move.price || 0) * (commissionPercent / 100));
+          
+          const driverProfile = await storage.getProfileById(move.driverId);
+          if (driverProfile) {
+            await storage.updateProfile(driverProfile.userId, {
+              totalEarnings: (driverProfile.totalEarnings || 0) + driverEarning,
+              pendingEarnings: (driverProfile.pendingEarnings || 0) + driverEarning,
+              totalMoves: (driverProfile.totalMoves || 0) + 1,
+            } as any);
+          }
+        } catch (earningsErr) {
+          console.error("Error calculating driver earnings:", earningsErr);
+        }
+      }
+
       res.json(stripBase64FromMove(updated));
     } catch (err) {
       if (err instanceof z.ZodError) {

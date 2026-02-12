@@ -390,6 +390,7 @@ export default function BecomeDriver() {
           onChange={(e) => updateField("dateOfBirth", e.target.value)}
           data-testid="input-date-of-birth"
         />
+        <p className="text-xs text-muted-foreground">{t("common.dateFormatHint")}: DD/MM/YYYY</p>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -558,6 +559,7 @@ export default function BecomeDriver() {
               onChange={(e) => updateField("driverLicenseExpiry", e.target.value)}
               data-testid="input-license-expiry"
             />
+            <p className="text-xs text-muted-foreground">{t("common.dateFormatHint")}: DD/MM/YYYY</p>
           </div>
         </div>
       </div>

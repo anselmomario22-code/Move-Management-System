@@ -25,7 +25,7 @@ The MAAV platform is built as a monorepo with a clear separation between fronten
 - **Styling**: Tailwind CSS with shadcn/ui components (New York style)
 - **Internationalization (i18n)**: Custom hook-based system supporting EN, PT-BR, AR (with RTL), and ES.
 - **Build Tool**: Vite for fast development and HMR.
-- **UI/UX**: Dynamic landing page hero, detailed address fields with regional adaptation, phone auto-formatting and country selection, country-aware date formatting. Profile photo upload functionality. Password strength indicator on registration forms. Custom MAAV-branded vehicle illustrations.
+- **UI/UX**: Dynamic landing page hero, detailed address fields with regional adaptation, phone auto-formatting and country selection, DD/MM/YYYY date formatting globally. Profile photo upload functionality. Password strength indicator on registration forms. Custom MAAV-branded vehicle illustrations.
 - **User Flows**: Includes pages for customer dashboard, driver dashboard, booking, available jobs, driver earnings, document management, live move tracking, and a multi-step driver registration process.
 
 ### Backend Architecture
@@ -40,6 +40,7 @@ The MAAV platform is built as a monorepo with a clear separation between fronten
 - **Cancellation Policy**: Permanent cancellation with a 5% fee after 30 minutes to cover driver costs.
 - **User Management**: Strong password requirements across all registration flows, detailed user profiles including regional document fields (e.g., CPF), and a 2-step password recovery process. Unverified users can re-register.
 - **Vehicle Management**: Added `refrigerated_van` vehicle type, renamed "Sedan" to "Car", and implemented service-based vehicle filtering.
+- **Driver Commission**: Auto-calculated driver earnings on move completion with admin-configurable commission percentage (default 80% driver, 20% platform). Earnings tracked per driver profile.
 
 ### Shared Code
 A `shared/` directory contains Drizzle schema definitions, Zod schemas for API routes, and authentication models, ensuring consistency between frontend and backend.

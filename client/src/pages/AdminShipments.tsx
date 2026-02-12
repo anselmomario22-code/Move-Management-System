@@ -348,7 +348,7 @@ export default function AdminShipments() {
             </div>
 
             <div className="flex flex-col gap-1">
-              <label className="text-xs font-medium text-muted-foreground">{t("admin.dateFrom")}</label>
+              <label className="text-xs font-medium text-muted-foreground">{t("admin.dateFrom")} (DD/MM/YYYY)</label>
               <Input
                 type="date"
                 value={dateFrom}
@@ -359,7 +359,7 @@ export default function AdminShipments() {
             </div>
 
             <div className="flex flex-col gap-1">
-              <label className="text-xs font-medium text-muted-foreground">{t("admin.dateTo")}</label>
+              <label className="text-xs font-medium text-muted-foreground">{t("admin.dateTo")} (DD/MM/YYYY)</label>
               <Input
                 type="date"
                 value={dateTo}

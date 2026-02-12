@@ -976,6 +976,7 @@ export default function BookMove() {
                             <FormControl>
                               <Input data-testid="input-schedule" type="datetime-local" className="h-12" {...field} />
                             </FormControl>
+                            <p className="text-xs text-muted-foreground">{t("common.dateFormatHint")}: DD/MM/YYYY</p>
                             <FormMessage />
                           </FormItem>
                         )}
