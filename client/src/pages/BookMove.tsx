@@ -1086,6 +1086,7 @@ export default function BookMove() {
                       <div className="flex items-center gap-2 text-sm font-semibold">
                         <Ruler className="w-4 h-4 text-primary" />
                         {t("booking.cargoDetails")}
+                        <span className="text-xs font-normal text-muted-foreground ml-1">({t("common.optional")})</span>
                       </div>
                       <p className="text-xs text-muted-foreground">{t("booking.cargoDetailsDesc")}</p>
 

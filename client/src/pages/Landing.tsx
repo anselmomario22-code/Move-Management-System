@@ -1,7 +1,6 @@
 import { useState, useRef, useMemo, useEffect, useCallback } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { useProfile } from "@/hooks/use-profiles";
-import { useVehicleTypes } from "@/hooks/use-vehicle-types";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -41,8 +40,6 @@ import maavLogo from "@assets/05-maav-logo-site-01_1770369362820.png";
 import {
   useTranslation,
   localeNames,
-  tVehicleName,
-  tVehicleDesc,
 } from "@/lib/i18n";
 import {
   DropdownMenu,
@@ -57,41 +54,10 @@ import { getRegionalConfig, applyPhoneMask, getPhoneWithCode } from "@/lib/regio
 import { PhoneCountrySelector, getFullPhoneNumber } from "@/components/PhoneCountrySelector";
 import { LocationInput } from "@/components/LocationInput";
 
-import vehicleMotorcycleImg from "@assets/images/vehicle-motorcycle.png";
-import vehicleSedanImg from "@assets/images/vehicle-sedan.png";
-import vehicleMinivanImg from "@assets/images/vehicle-minivan.png";
-import vehiclePanelvanImg from "@assets/images/vehicle-panelvan.png";
-import vehicleRefrigeratedImg from "@assets/images/vehicle-refrigerated.png";
-import vehicleLightTruckImg from "@assets/images/vehicle-light-truck.png";
-import vehicleMediumTruckImg from "@assets/images/vehicle-medium-truck.png";
-import vehicleHeavyTruckImg from "@assets/images/vehicle-heavy-truck.png";
-
-const vehicleImages: Record<string, string> = {
-  motorcycle: vehicleMotorcycleImg,
-  sedan: vehicleSedanImg,
-  minivan: vehicleMinivanImg,
-  panelvan: vehiclePanelvanImg,
-  refrigerated_van: vehicleRefrigeratedImg,
-  light_truck: vehicleLightTruckImg,
-  medium_truck: vehicleMediumTruckImg,
-  heavy_truck: vehicleHeavyTruckImg,
-};
-
-const vehicleIcons: Record<string, any> = {
-  motorcycle: Bike,
-  sedan: Car,
-  minivan: Truck,
-  panelvan: Truck,
-  refrigerated_van: Truck,
-  light_truck: Truck,
-  medium_truck: Truck,
-  heavy_truck: Truck,
-};
 
 export default function Landing() {
   const { user, isLoading } = useAuth();
   const { data: profile, isLoading: profileLoading } = useProfile();
-  const { data: vehicleTypes } = useVehicleTypes();
   const [, setLocation] = useLocation();
   const { t, locale, setLocale, availableLocales } = useTranslation();
   const { toast } = useToast();
@@ -494,50 +460,6 @@ export default function Landing() {
                 </p>
               </Card>
             ))}
-          </div>
-        </div>
-      </section>
-
-      <section className="py-16">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-10">
-            <h2 className="text-3xl font-display font-bold mb-3">
-              {t("landing.vehicleRange")}
-            </h2>
-            <p className="text-muted-foreground max-w-2xl mx-auto">
-              {t("landing.vehicleRangeDesc")}
-            </p>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
-            {vehicleTypes?.map((vt) => {
-              const imgSrc = vehicleImages[vt.type];
-              return (
-                <div
-                  key={vt.id}
-                  onClick={() => handleShipNow()}
-                  className="bg-background p-4 rounded-2xl border border-border/50 text-center hover:shadow-lg hover:border-primary/30 transition-all cursor-pointer group"
-                  data-testid={`vehicle-card-${vt.type}`}
-                >
-                  {imgSrc ? (
-                    <img src={imgSrc} alt={tVehicleName(vt.type)} className="w-full h-20 object-contain mx-auto mb-3" />
-                  ) : (
-                    <div className="w-12 h-12 mx-auto mb-3 bg-primary/10 rounded-xl flex items-center justify-center group-hover:bg-primary/20 transition-colors">
-                      <Truck className="w-6 h-6 text-primary" />
-                    </div>
-                  )}
-                  <div
-                    className="font-semibold text-sm"
-                    data-testid={`text-vehicle-name-${vt.type}`}
-                  >
-                    {tVehicleName(vt.type)}
-                  </div>
-                  <div className="text-xs text-muted-foreground mt-1">
-                    {tVehicleDesc(vt.type)}
-                  </div>
-                </div>
-              );
-            })}
           </div>
         </div>
       </section>
