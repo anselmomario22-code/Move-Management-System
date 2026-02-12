@@ -1919,13 +1919,19 @@ export async function registerRoutes(
     let refundAmount = move.price || 0;
     let feeApplied = false;
 
+    const cancelFeeSetting = await storage.getSetting('cancellation_fee_percentage');
+    const cancelFeePercent = cancelFeeSetting ? parseFloat(cancelFeeSetting.value) : 5;
+
+    const cancelWindowSetting = await storage.getSetting('cancellation_window_minutes');
+    const cancelWindowMinutes = cancelWindowSetting ? parseInt(cancelWindowSetting.value, 10) : 30;
+
     if (move.createdAt) {
       const createdAt = new Date(move.createdAt);
       const now = new Date();
       const diffMinutes = (now.getTime() - createdAt.getTime()) / (1000 * 60);
       
-      if (diffMinutes > 30) {
-        cancellationFee = Math.round((move.price || 0) * 0.05);
+      if (diffMinutes > cancelWindowMinutes) {
+        cancellationFee = Math.round((move.price || 0) * (cancelFeePercent / 100));
         refundAmount = (move.price || 0) - cancellationFee;
         feeApplied = true;
       }
@@ -1934,7 +1940,7 @@ export async function registerRoutes(
     const updated = await storage.updateMove(id, { 
       status: 'cancelled', 
       cancelledAt: new Date(),
-      cancellationReason: feeApplied ? `5% cancellation fee: ${cancellationFee}` : 'Cancelled by customer (free)'
+      cancellationReason: feeApplied ? `${cancelFeePercent}% cancellation fee: ${cancellationFee}` : 'Cancelled by customer (free)'
     });
     res.json({ 
       ...stripBase64FromMove(updated), 
@@ -2704,6 +2710,19 @@ export async function registerRoutes(
 
   // ─── Platform Settings Routes ───
 
+  app.get('/api/settings/cancellation-policy', isAuthenticated, async (req: any, res) => {
+    try {
+      const feeSetting = await storage.getSetting('cancellation_fee_percentage');
+      const windowSetting = await storage.getSetting('cancellation_window_minutes');
+      res.json({
+        feePercentage: feeSetting ? parseFloat(feeSetting.value) : 5,
+        windowMinutes: windowSetting ? parseInt(windowSetting.value, 10) : 30,
+      });
+    } catch (err) {
+      res.json({ feePercentage: 5, windowMinutes: 30 });
+    }
+  });
+
   app.get('/api/settings/:key', isAuthenticated, async (req: any, res) => {
     try {
       const setting = await storage.getSetting(req.params.key);
@@ -2719,7 +2738,7 @@ export async function registerRoutes(
   app.put('/api/admin/settings/:key', isAuthenticated, isAdmin, async (req: any, res) => {
     try {
       const { value, description } = req.body;
-      if (!value || isNaN(Number(value)) || Number(value) <= 0) {
+      if (value === undefined || value === null || value === '' || isNaN(Number(value)) || Number(value) < 0) {
         return res.status(400).json({ message: "Invalid value" });
       }
       const setting = await storage.upsertSetting(req.params.key, value, description);

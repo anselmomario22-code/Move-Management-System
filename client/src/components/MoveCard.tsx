@@ -7,7 +7,7 @@ import { MapPin, Calendar, Package, ArrowRight, Truck, Clock, User, Navigation, 
 import { formatShortDate, formatDate } from "@/lib/date-format";
 import { useLocation } from "wouter";
 import type { MoveWithDetails } from "@shared/schema";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { PaymentDialog } from "./PaymentDialog";
@@ -41,6 +41,10 @@ export function MoveCard({ move, isDriverView, onAction, actionLabel, actionVari
   const [detailsExpanded, setDetailsExpanded] = useState(false);
   const displayDate = move.scheduledDate || move.createdAt;
 
+  const { data: cancelPolicy } = useQuery<{ feePercentage: number; windowMinutes: number }>({
+    queryKey: ['/api/settings/cancellation-policy'],
+  });
+
   const statusLabels: Record<string, string> = {
     pending: t("status.pending"),
     accepted: t("status.accepted"),
@@ -55,11 +59,14 @@ export function MoveCard({ move, isDriverView, onAction, actionLabel, actionVari
 
   const canCancel = ['pending', 'accepted'].includes(move.status);
   
+  const cancelFeePercent = cancelPolicy?.feePercentage ?? 5;
+  const cancelWindowMinutes = cancelPolicy?.windowMinutes ?? 30;
+
   const minutesSinceCreation = move.createdAt 
     ? differenceInMinutes(new Date(), new Date(move.createdAt)) 
     : 0;
-  const willChargeFee = minutesSinceCreation > 30;
-  const feeAmount = willChargeFee ? Math.round((move.price || 0) * 0.05) : 0;
+  const willChargeFee = minutesSinceCreation > cancelWindowMinutes;
+  const feeAmount = willChargeFee ? Math.round((move.price || 0) * (cancelFeePercent / 100)) : 0;
   const refundAmount = (move.price || 0) - feeAmount;
 
   const isPaid = move.paymentStatus === 'completed';
@@ -458,8 +465,8 @@ export function MoveCard({ move, isDriverView, onAction, actionLabel, actionVari
             </DialogTitle>
             <DialogDescription>
               {willChargeFee 
-                ? t("cancel.feeWarning")
-                : t("cancel.freeCancel")
+                ? t("cancel.feeWarning").replace("{minutes}", String(cancelWindowMinutes)).replace("{fee}", String(cancelFeePercent))
+                : t("cancel.freeCancel").replace("{minutes}", String(cancelWindowMinutes))
               }
             </DialogDescription>
           </DialogHeader>
@@ -471,7 +478,7 @@ export function MoveCard({ move, isDriverView, onAction, actionLabel, actionVari
                 <span className="font-medium">{formatCurrency((move.price || 0) / 100)}</span>
               </div>
               <div className="flex justify-between items-center text-sm text-amber-700 dark:text-amber-400">
-                <span>{t("cancel.feeLabel")} (5%)</span>
+                <span>{t("cancel.feeLabel")} ({cancelFeePercent}%)</span>
                 <span className="font-medium">-{formatCurrency(feeAmount / 100)}</span>
               </div>
               <div className="border-t border-amber-200 dark:border-amber-700 pt-2 flex justify-between items-center">

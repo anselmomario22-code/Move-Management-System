@@ -48,6 +48,7 @@ import {
   DollarSign,
   Truck,
   Users,
+  Ban,
 } from "lucide-react";
 
 const VEHICLE_TYPES = [
@@ -165,6 +166,8 @@ export default function AdminPricing() {
   const [editingVehicle, setEditingVehicle] = useState<any | null>(null);
   const [helperFeeValue, setHelperFeeValue] = useState("");
   const [commissionValue, setCommissionValue] = useState("");
+  const [cancelFeeValue, setCancelFeeValue] = useState("");
+  const [cancelWindowValue, setCancelWindowValue] = useState("");
 
   const [simRuleId, setSimRuleId] = useState("");
   const [simDistance, setSimDistance] = useState("10");
@@ -289,6 +292,14 @@ export default function AdminPricing() {
     queryKey: ["/api/settings/driver_commission_percentage"],
   });
 
+  const { data: cancelFeeSetting } = useQuery<{ value: string }>({
+    queryKey: ["/api/settings/cancellation_fee_percentage"],
+  });
+
+  const { data: cancelWindowSetting } = useQuery<{ value: string }>({
+    queryKey: ["/api/settings/cancellation_window_minutes"],
+  });
+
   const vehicleUpdateMutation = useMutation({
     mutationFn: async ({ id, data }: { id: number; data: Record<string, unknown> }) => {
       const res = await apiRequest("PUT", `/api/admin/vehicle-types/${id}`, data);
@@ -340,6 +351,44 @@ export default function AdminPricing() {
     onError: (error: Error) => {
       toast({
         title: t("admin.commissionSaveFailed"),
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const cancelFeeMutation = useMutation({
+    mutationFn: async (value: string) => {
+      const res = await apiRequest("PUT", "/api/admin/settings/cancellation_fee_percentage", { value });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/settings/cancellation_fee_percentage"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/settings/cancellation-policy"] });
+      toast({ title: t("admin.cancelFeeSaved") });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: t("admin.cancelFeeSaveFailed"),
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const cancelWindowMutation = useMutation({
+    mutationFn: async (value: string) => {
+      const res = await apiRequest("PUT", "/api/admin/settings/cancellation_window_minutes", { value });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/settings/cancellation_window_minutes"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/settings/cancellation-policy"] });
+      toast({ title: t("admin.cancelWindowSaved") });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: t("admin.cancelWindowSaveFailed"),
         description: error.message,
         variant: "destructive",
       });
@@ -993,6 +1042,93 @@ export default function AdminPricing() {
                 data-testid="button-save-commission"
               >
                 {commissionMutation.isPending && (
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                )}
+                {t("common.save")}
+              </Button>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card data-testid="card-cancellation-policy">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 flex-wrap text-lg">
+            <Ban className="h-5 w-5" />
+            {t("admin.cancellationPolicy")}
+          </CardTitle>
+          <p className="text-sm text-muted-foreground">
+            {t("admin.cancellationPolicyDesc")}
+          </p>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
+            <div className="space-y-2">
+              <Label htmlFor="cancel-fee-value">{t("admin.cancelFeePercentage")}</Label>
+              <div className="flex items-center gap-2">
+                <Input
+                  id="cancel-fee-value"
+                  type="number"
+                  min="0"
+                  max="100"
+                  value={cancelFeeValue || cancelFeeSetting?.value || "5"}
+                  onChange={(e) => setCancelFeeValue(e.target.value)}
+                  data-testid="input-cancel-fee-value"
+                />
+                <span className="text-sm text-muted-foreground whitespace-nowrap">%</span>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {t("admin.cancelFeeHint")}
+              </p>
+              <Button
+                onClick={() => {
+                  const val = cancelFeeValue || cancelFeeSetting?.value || "5";
+                  const num = parseFloat(val);
+                  if (num < 0 || num > 100) {
+                    toast({ title: t("admin.cancelFeeInvalid"), variant: "destructive" });
+                    return;
+                  }
+                  cancelFeeMutation.mutate(val);
+                }}
+                disabled={cancelFeeMutation.isPending}
+                data-testid="button-save-cancel-fee"
+              >
+                {cancelFeeMutation.isPending && (
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                )}
+                {t("common.save")}
+              </Button>
+            </div>
+            <div className="space-y-2">
+              <Label htmlFor="cancel-window-value">{t("admin.cancelWindowMinutes")}</Label>
+              <div className="flex items-center gap-2">
+                <Input
+                  id="cancel-window-value"
+                  type="number"
+                  min="0"
+                  value={cancelWindowValue || cancelWindowSetting?.value || "30"}
+                  onChange={(e) => setCancelWindowValue(e.target.value)}
+                  data-testid="input-cancel-window-value"
+                />
+                <span className="text-sm text-muted-foreground whitespace-nowrap">{t("admin.minutes")}</span>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {t("admin.cancelWindowHint")}
+              </p>
+              <Button
+                onClick={() => {
+                  const val = cancelWindowValue || cancelWindowSetting?.value || "30";
+                  const num = parseInt(val, 10);
+                  if (num < 0) {
+                    toast({ title: t("admin.cancelWindowInvalid"), variant: "destructive" });
+                    return;
+                  }
+                  cancelWindowMutation.mutate(val);
+                }}
+                disabled={cancelWindowMutation.isPending}
+                data-testid="button-save-cancel-window"
+              >
+                {cancelWindowMutation.isPending && (
                   <Loader2 className="h-4 w-4 mr-2 animate-spin" />
                 )}
                 {t("common.save")}

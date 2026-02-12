@@ -3,6 +3,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { formatDate, formatDateTime } from "@/lib/date-format";
+import { formatCurrency } from "@/lib/currency";
 import { tVehicleName, useTranslation } from "@/lib/i18n";
 import {
   Table,
@@ -68,13 +69,6 @@ const statusBadgeVariant: Record<ShipmentStatus, "default" | "secondary" | "dest
   completed: "default",
   cancelled: "destructive",
 };
-
-function formatCurrency(cents: number): string {
-  return new Intl.NumberFormat("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  }).format(cents / 100);
-}
 
 function TimelineEvent({ label, date, icon: Icon, isLast }: { label: string; date: string | null; icon: any; isLast?: boolean }) {
   return (

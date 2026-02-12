@@ -6,6 +6,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { formatCurrency } from "@/lib/currency";
 import { CreditCard, Smartphone, Banknote, CheckCircle2, Copy, Loader2, QrCode } from "lucide-react";
 import type { MoveWithDetails } from "@shared/schema";
 
@@ -106,12 +107,6 @@ export function PaymentDialog({ move, open, onOpenChange }: PaymentDialogProps) 
     onOpenChange(false);
   };
 
-  const formatCurrency = (cents: number) => {
-    return new Intl.NumberFormat("pt-BR", {
-      style: "currency",
-      currency: move.currency || "BRL",
-    }).format(cents / 100);
-  };
 
   const isAlreadyPaid = move.paymentStatus === "completed" || paymentStatus?.paymentStatus === "completed";
 
