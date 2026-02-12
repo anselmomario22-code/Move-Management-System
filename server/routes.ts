@@ -652,13 +652,19 @@ export async function registerRoutes(
           const existingDriverProfile = await storage.getProfileByRole(existingByEmail.id, 'driver');
           const existingAdminProfile = await storage.getProfileByRole(existingByEmail.id, 'admin');
           if (existingDriverProfile || existingAdminProfile) {
+            if (!existingByEmail.passwordHash) {
+              return res.status(400).json({ message: t("auth.invalidCredentials", req) });
+            }
+            const isValidPassword = await bcrypt.compare(input.password, existingByEmail.passwordHash);
+            if (!isValidPassword) {
+              return res.status(401).json({ message: t("auth.passwordMismatchDualRole", req) });
+            }
             await storage.createProfile(existingByEmail.id, {
               role: 'customer',
               phone: input.phone,
               activeRole: 'customer',
               cpf: input.cpf || undefined,
             });
-            sendWelcomeEmail(input.email, input.firstName, input.countryCode).catch(() => {});
             return res.status(201).json({
               success: true,
               userId: existingByEmail.id,
@@ -834,26 +840,16 @@ export async function registerRoutes(
         return res.status(403).json({ message: t("auth.emailNotVerified", req) });
       }
 
-      const profileByRole = await storage.getProfileByRole(user.id, loginType);
-      const anyProfile = await storage.getProfile(user.id);
+      const allProfiles = await storage.getProfilesByUserId(user.id);
+      const profileByRole = allProfiles.find(p => p.role === loginType);
+      const anyProfile = allProfiles[0];
 
-      if (!profileByRole && anyProfile) {
-        const otherRole = anyProfile.role === 'driver' ? 'customer' : 'driver';
-        if (anyProfile.role === 'admin') {
-          // admins can login from any panel
-        } else {
-          return res.status(403).json({ 
-            message: loginType === "driver" 
-              ? t("auth.noDriverAccount", req)
-              : t("auth.noCustomerAccount", req),
-            redirectTo: otherRole,
-            mismatch: true,
-          });
-        }
+      if (!anyProfile) {
+        return res.status(403).json({ message: t("auth.noProfile", req) });
       }
 
       const activeProfile = profileByRole || anyProfile;
-      const activeRole = activeProfile?.role || loginType;
+      const activeRole = activeProfile.role;
 
       const sessionUser = {
         claims: { sub: user.id },
@@ -866,9 +862,11 @@ export async function registerRoutes(
           console.error("Login error:", loginErr);
           return res.status(500).json({ message: t("auth.loginError", req) });
         }
+        const availableRoles = allProfiles.map(p => p.role);
         res.json({
           success: true,
           role: activeRole,
+          availableRoles,
           user: { id: user.id, email: user.email, firstName: user.firstName, lastName: user.lastName },
         });
       });
@@ -914,7 +912,15 @@ export async function registerRoutes(
             return res.status(409).json({ message: t("auth.emailRegisteredDriver", req) });
           }
           const existingCustomerProfile = await storage.getProfileByRole(existingByEmail.id, 'customer');
-          if (existingCustomerProfile) {
+          const existingAdminProfile = await storage.getProfileByRole(existingByEmail.id, 'admin');
+          if (existingCustomerProfile || existingAdminProfile) {
+            if (!existingByEmail.passwordHash) {
+              return res.status(400).json({ message: t("auth.invalidCredentials", req) });
+            }
+            const isValidPassword = await bcrypt.compare(input.password, existingByEmail.passwordHash);
+            if (!isValidPassword) {
+              return res.status(401).json({ message: t("auth.passwordMismatchDualRole", req) });
+            }
             await storage.createProfile(existingByEmail.id, {
               role: 'driver',
               phone: input.phone,

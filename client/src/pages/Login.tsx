@@ -53,15 +53,6 @@ export default function Login() {
       const data = await res.json();
 
       if (!res.ok) {
-        if (data.mismatch && data.redirectTo === "driver") {
-          toast({
-            title: t("login.accountTypeMismatch"),
-            description: t("login.accountIsDriver"),
-            variant: "destructive",
-          });
-          setTimeout(() => setLocation("/login-driver"), 2000);
-          return;
-        }
         toast({
           title: t("login.error"),
           description: data.message || t("login.invalidCredentials"),
@@ -78,7 +69,13 @@ export default function Login() {
         description: t("login.success"),
       });
 
-      setLocation("/dashboard");
+      if (data.role === "driver") {
+        setLocation("/driver");
+      } else if (data.role === "admin") {
+        setLocation("/admin");
+      } else {
+        setLocation("/dashboard");
+      }
     } catch (err) {
       toast({
         title: t("common.error"),
