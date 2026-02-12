@@ -11,7 +11,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { api } from "@shared/routes";
-import { Loader2, User, Building2, Camera, Save, ArrowLeft, ImageIcon } from "lucide-react";
+import { Loader2, User, Building2, Camera, Save, ArrowLeft, ImageIcon, Lock, Eye, EyeOff, Check, X } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { useTranslation } from "@/lib/i18n";
 import { useUpload } from "@/hooks/use-upload";
@@ -94,6 +94,25 @@ export default function ProfileSettings() {
   const [phoneCountry, setPhoneCountry] = useState(countryCode || "BR");
   const [companyPhoneCountry, setCompanyPhoneCountry] = useState(countryCode || "BR");
 
+  const [currentPassword, setCurrentPassword] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [confirmPassword, setConfirmPassword] = useState("");
+  const [showCurrentPassword, setShowCurrentPassword] = useState(false);
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+
+  const hasPassword = !!(user as any)?.hasPassword;
+
+  const passwordChecks = [
+    { label: t("validation.passwordMinLength"), met: newPassword.length >= 8 },
+    { label: t("validation.passwordUppercase"), met: /[A-Z]/.test(newPassword) },
+    { label: t("validation.passwordLowercase"), met: /[a-z]/.test(newPassword) },
+    { label: t("validation.passwordNumber"), met: /[0-9]/.test(newPassword) },
+    { label: t("validation.passwordSpecial"), met: /[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?`~]/.test(newPassword) },
+  ];
+  const allPasswordChecksMet = passwordChecks.every(c => c.met);
+  const passwordsMatch = newPassword === confirmPassword && confirmPassword.length > 0;
+
   useEffect(() => {
     if (user) {
       setFirstName(user.firstName || "");
@@ -175,6 +194,40 @@ export default function ProfileSettings() {
         variant: "destructive",
       });
     }
+  };
+
+  const changePasswordMutation = useMutation({
+    mutationFn: async (data: { currentPassword?: string; newPassword: string }) => {
+      const res = await apiRequest("POST", "/api/auth/change-password", data);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+      setCurrentPassword("");
+      setNewPassword("");
+      setConfirmPassword("");
+      toast({
+        title: t("profile.passwordChanged"),
+        description: t("profile.passwordChangedDesc"),
+      });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: t("profile.saveError"),
+        description: error.message || t("profile.passwordChangeError"),
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleChangePassword = () => {
+    if (!allPasswordChecksMet) return;
+    if (!passwordsMatch) return;
+    const data: { currentPassword?: string; newPassword: string } = { newPassword };
+    if (hasPassword) {
+      data.currentPassword = currentPassword;
+    }
+    changePasswordMutation.mutate(data);
   };
 
   const formatCnpj = (value: string) => {
@@ -277,7 +330,7 @@ export default function ProfileSettings() {
       </div>
 
       <Tabs defaultValue="personal" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-2">
+        <TabsList className="grid w-full grid-cols-3">
           <TabsTrigger value="personal" className="gap-1.5" data-testid="tab-personal">
             <User className="w-4 h-4" />
             {t("profile.personalData")}
@@ -285,6 +338,10 @@ export default function ProfileSettings() {
           <TabsTrigger value="company" className="gap-1.5" data-testid="tab-company">
             <Building2 className="w-4 h-4" />
             {t("profile.companyData")}
+          </TabsTrigger>
+          <TabsTrigger value="security" className="gap-1.5" data-testid="tab-security">
+            <Lock className="w-4 h-4" />
+            {t("profile.security")}
           </TabsTrigger>
         </TabsList>
 
@@ -504,6 +561,137 @@ export default function ProfileSettings() {
                   <>
                     <Save className="w-4 h-4 mr-2" />
                     {t("profile.saveCompany")}
+                  </>
+                )}
+              </Button>
+            </div>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="security">
+          <Card className="p-6">
+            <h3 className="text-lg font-semibold mb-2">{hasPassword ? t("profile.changePassword") : t("profile.setPassword")}</h3>
+            <p className="text-sm text-muted-foreground mb-4">
+              {hasPassword ? t("profile.changePasswordDesc") : t("profile.setPasswordDesc")}
+            </p>
+            <div className="space-y-4 max-w-md">
+              {hasPassword && (
+                <div className="space-y-2">
+                  <Label htmlFor="currentPassword">{t("profile.currentPassword")}</Label>
+                  <div className="relative">
+                    <Input
+                      id="currentPassword"
+                      type={showCurrentPassword ? "text" : "password"}
+                      value={currentPassword}
+                      onChange={(e) => setCurrentPassword(e.target.value)}
+                      placeholder={t("profile.currentPasswordPlaceholder")}
+                      className="pr-10"
+                      data-testid="input-current-password"
+                    />
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="absolute right-0 top-0 h-full"
+                      onClick={() => setShowCurrentPassword(!showCurrentPassword)}
+                      tabIndex={-1}
+                      data-testid="button-toggle-current-password"
+                    >
+                      {showCurrentPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </Button>
+                  </div>
+                </div>
+              )}
+
+              <div className="space-y-2">
+                <Label htmlFor="newPassword">{t("profile.newPassword")}</Label>
+                <div className="relative">
+                  <Input
+                    id="newPassword"
+                    type={showNewPassword ? "text" : "password"}
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                    placeholder={t("profile.newPasswordPlaceholder")}
+                    className="pr-10"
+                    data-testid="input-new-password"
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="absolute right-0 top-0 h-full"
+                    onClick={() => setShowNewPassword(!showNewPassword)}
+                    tabIndex={-1}
+                    data-testid="button-toggle-new-password"
+                  >
+                    {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </Button>
+                </div>
+              </div>
+
+              {newPassword.length > 0 && (
+                <div className="space-y-1.5">
+                  {passwordChecks.map((check, i) => (
+                    <div key={i} className="flex items-center gap-2 text-xs" data-testid={`password-check-${i}`}>
+                      {check.met ? (
+                        <Check className="w-3.5 h-3.5 text-green-500" />
+                      ) : (
+                        <X className="w-3.5 h-3.5 text-muted-foreground" />
+                      )}
+                      <span className={check.met ? "text-green-600 dark:text-green-400" : "text-muted-foreground"}>
+                        {check.label}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <div className="space-y-2">
+                <Label htmlFor="confirmPassword">{t("profile.confirmPassword")}</Label>
+                <div className="relative">
+                  <Input
+                    id="confirmPassword"
+                    type={showConfirmPassword ? "text" : "password"}
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    placeholder={t("profile.confirmPasswordPlaceholder")}
+                    className="pr-10"
+                    data-testid="input-confirm-password"
+                  />
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="absolute right-0 top-0 h-full"
+                    onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                    tabIndex={-1}
+                    data-testid="button-toggle-confirm-password"
+                  >
+                    {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                  </Button>
+                </div>
+                {confirmPassword.length > 0 && !passwordsMatch && (
+                  <p className="text-xs text-destructive" data-testid="text-passwords-no-match">
+                    {t("profile.passwordsDoNotMatch")}
+                  </p>
+                )}
+              </div>
+
+              <Button
+                onClick={handleChangePassword}
+                disabled={changePasswordMutation.isPending || !allPasswordChecksMet || !passwordsMatch || (hasPassword && !currentPassword)}
+                className="w-full sm:w-auto"
+                data-testid="button-save-password"
+              >
+                {changePasswordMutation.isPending ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    {t("profile.saving")}
+                  </>
+                ) : (
+                  <>
+                    <Lock className="w-4 h-4 mr-2" />
+                    {hasPassword ? t("profile.changePassword") : t("profile.setPassword")}
                   </>
                 )}
               </Button>

@@ -115,6 +115,30 @@ const translations: Record<string, Record<Lang, string>> = {
     ar: "المستخدم غير موجود",
     es: "Usuario no encontrado",
   },
+  "auth.currentPasswordRequired": {
+    en: "Current password is required",
+    pt: "Senha atual é obrigatória",
+    ar: "كلمة المرور الحالية مطلوبة",
+    es: "La contraseña actual es obligatoria",
+  },
+  "auth.currentPasswordInvalid": {
+    en: "Current password is incorrect",
+    pt: "Senha atual está incorreta",
+    ar: "كلمة المرور الحالية غير صحيحة",
+    es: "La contraseña actual es incorrecta",
+  },
+  "auth.passwordChanged": {
+    en: "Password changed successfully",
+    pt: "Senha alterada com sucesso",
+    ar: "تم تغيير كلمة المرور بنجاح",
+    es: "Contraseña cambiada exitosamente",
+  },
+  "auth.passwordChangeError": {
+    en: "Error changing password",
+    pt: "Erro ao alterar a senha",
+    ar: "خطأ في تغيير كلمة المرور",
+    es: "Error al cambiar la contraseña",
+  },
   "auth.emailAlreadyVerified": {
     en: "Email already verified",
     pt: "Email já verificado",

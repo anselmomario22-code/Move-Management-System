@@ -1172,17 +1172,18 @@ export async function registerRoutes(
           console.log("[admin-login] Invalid password for:", email);
           return res.status(401).json({ message: t("auth.invalidCredentials", req) });
         }
-        const profile = await storage.getProfile(userByOriginal.id);
-        if (!profile || profile.role !== 'admin') {
+        const adminProfile = await storage.getProfileByRole(userByOriginal.id, 'admin');
+        if (!adminProfile) {
           return res.status(403).json({ message: t("auth.accessDeniedNotAdmin", req) });
         }
         const sessionUser = { claims: { sub: userByOriginal.id }, auth_type: 'password' };
         req.login(sessionUser, (loginErr: any) => {
           if (loginErr) return res.status(500).json({ message: t("auth.loginError", req) });
+          req.session.activeRole = 'admin';
           res.json({
             success: true,
             user: { id: userByOriginal.id, email: userByOriginal.email, firstName: userByOriginal.firstName, lastName: userByOriginal.lastName },
-            adminLevel: profile.adminLevel,
+            adminLevel: adminProfile.adminLevel,
           });
         });
         return;
@@ -1199,8 +1200,8 @@ export async function registerRoutes(
         return res.status(401).json({ message: t("auth.invalidCredentials", req) });
       }
 
-      const profile = await storage.getProfile(user.id);
-      if (!profile || profile.role !== 'admin') {
+      const adminProfile = await storage.getProfileByRole(user.id, 'admin');
+      if (!adminProfile) {
         return res.status(403).json({ message: t("auth.accessDeniedNotAdmin", req) });
       }
 
@@ -1213,10 +1214,11 @@ export async function registerRoutes(
         if (loginErr) {
           return res.status(500).json({ message: t("auth.loginError", req) });
         }
+        req.session.activeRole = 'admin';
         res.json({
           success: true,
           user: { id: user.id, email: user.email, firstName: user.firstName, lastName: user.lastName },
-          adminLevel: profile.adminLevel,
+          adminLevel: adminProfile.adminLevel,
         });
       });
     } catch (err) {
@@ -1239,6 +1241,50 @@ export async function registerRoutes(
         res.json({ success: true });
       });
     });
+  });
+
+  // Change password (authenticated)
+  app.post("/api/auth/change-password", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const { currentPassword, newPassword } = z.object({
+        currentPassword: z.string().optional(),
+        newPassword: z.string().min(8)
+          .regex(/[A-Z]/, "Password must contain uppercase")
+          .regex(/[a-z]/, "Password must contain lowercase")
+          .regex(/[0-9]/, "Password must contain a number")
+          .regex(/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?`~]/, "Password must contain a special character"),
+      }).parse(req.body);
+
+      const user = await db.query.users.findFirst({
+        where: (u, { eq: eq2 }) => eq2(u.id, userId)
+      });
+
+      if (!user) {
+        return res.status(404).json({ message: t("auth.userNotFound", req) });
+      }
+
+      if (user.passwordHash) {
+        if (!currentPassword) {
+          return res.status(400).json({ message: t("auth.currentPasswordRequired", req) });
+        }
+        const isValid = await bcrypt.compare(currentPassword, user.passwordHash);
+        if (!isValid) {
+          return res.status(401).json({ message: t("auth.currentPasswordInvalid", req) });
+        }
+      }
+
+      const newHash = await bcrypt.hash(newPassword, 10);
+      await db.update(users).set({ passwordHash: newHash, updatedAt: new Date() }).where(eq(users.id, userId));
+
+      res.json({ success: true, message: t("auth.passwordChanged", req) });
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      console.error("[change-password] Error:", err);
+      res.status(500).json({ message: t("auth.passwordChangeError", req) });
+    }
   });
 
   // Forgot password - send reset code
