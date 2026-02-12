@@ -52,6 +52,22 @@ export function useCreateMove() {
   });
 }
 
+export function useAvailableJobs(driverLocation: { lat: number; lng: number } | null) {
+  return useQuery({
+    queryKey: ['/api/moves/available', driverLocation?.lat, driverLocation?.lng],
+    queryFn: async () => {
+      const url = new URL(window.location.origin + '/api/moves/available');
+      if (driverLocation) {
+        url.searchParams.set('lat', String(driverLocation.lat));
+        url.searchParams.set('lng', String(driverLocation.lng));
+      }
+      const res = await fetch(url.toString(), { credentials: "include" });
+      if (!res.ok) throw new Error("Failed to fetch available jobs");
+      return res.json();
+    },
+  });
+}
+
 export function useAcceptMove() {
   const queryClient = useQueryClient();
   return useMutation({

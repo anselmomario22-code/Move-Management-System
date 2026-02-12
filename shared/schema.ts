@@ -217,6 +217,18 @@ export const moves = pgTable("moves", {
   cancelledAt: timestamp("cancelled_at"),
 });
 
+export const platformSettings = pgTable("platform_settings", {
+  id: serial("id").primaryKey(),
+  key: varchar("key", { length: 100 }).notNull().unique(),
+  value: text("value").notNull(),
+  description: text("description"),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertPlatformSettingSchema = createInsertSchema(platformSettings).omit({ id: true, updatedAt: true });
+export type InsertPlatformSetting = z.infer<typeof insertPlatformSettingSchema>;
+export type PlatformSetting = typeof platformSettings.$inferSelect;
+
 export const reviews = pgTable("reviews", {
   id: serial("id").primaryKey(),
   moveId: integer("move_id").notNull().references(() => moves.id),

@@ -1,46 +1,19 @@
 import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 import { useProfile } from "@/hooks/use-profiles";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { LayoutDashboard, Truck, LogOut, PlusCircle, ArrowLeftRight, UserPlus, FileText, Wallet, Briefcase, Shield, DollarSign, Globe, Package, ChevronDown, Mail, User, Settings } from "lucide-react";
+import { LayoutDashboard, Truck, LogOut, PlusCircle, UserPlus, FileText, Wallet, Briefcase, Shield, DollarSign, Globe, Package, ChevronDown, Mail, User, Settings } from "lucide-react";
 import maavLogo from "@assets/05-maav-logo-site-01_1770369362820.png";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
-import { useToast } from "@/hooks/use-toast";
-import { apiRequest } from "@/lib/queryClient";
-import { api } from "@shared/routes";
 import { useTranslation, localeNames } from "@/lib/i18n";
 
 export function Navigation() {
   const { user, logout } = useAuth();
   const { data: profile } = useProfile();
   const [location, setLocation] = useLocation();
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
   const { t, locale, setLocale, availableLocales } = useTranslation();
-
-  const switchRole = useMutation({
-    mutationFn: async (activeRole: 'customer' | 'driver') => {
-      return apiRequest(api.profiles.switchRole.method, api.profiles.switchRole.path, { activeRole });
-    },
-    onSuccess: (data: any) => {
-      queryClient.invalidateQueries({ queryKey: [api.profiles.me.path] });
-      toast({
-        title: `${t("nav.switchTo")} ${data.activeRole === 'driver' ? t("nav.driver") : t("nav.customer")}`,
-        description: data.activeRole === 'driver' ? t("driver.switchedToDriver") : t("driver.switchedToCustomer"),
-      });
-      setLocation(data.activeRole === 'driver' ? '/driver' : '/dashboard');
-    },
-    onError: (error: Error) => {
-      toast({
-        title: t("driver.cannotSwitch"),
-        description: error.message || "",
-        variant: "destructive",
-      });
-    },
-  });
 
   if (!user || !profile) return null;
 
@@ -48,11 +21,6 @@ export function Navigation() {
   const isAdmin = profile.role === 'admin';
   const isActingAsDriver = !isAdmin && effectiveRole === "driver";
   const isActingAsCustomer = !isAdmin && effectiveRole !== "driver";
-  
-  const canSwitchToDriver = profile.role === 'driver' || 
-    (profile.canBeDriver && profile.verificationStatus === 'approved');
-  
-  const canSwitchRoles = !isAdmin && (profile.role === 'driver' || canSwitchToDriver);
   
   const showBecomeDriver = !isAdmin && !profile.canBeDriver && profile.role !== 'driver';
 
@@ -143,23 +111,6 @@ export function Navigation() {
             </div>
 
             <div className="flex items-center gap-2 sm:gap-4">
-              {canSwitchRoles && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => {
-                    const newRole = isActingAsDriver ? 'customer' : 'driver';
-                    switchRole.mutate(newRole);
-                  }}
-                  disabled={switchRole.isPending}
-                  className="flex items-center gap-1.5 text-xs"
-                  data-testid="button-switch-role"
-                >
-                  <ArrowLeftRight className="w-3.5 h-3.5" />
-                  <span className="hidden sm:inline">{t("nav.switchTo")} {isActingAsDriver ? t("nav.customer") : t("nav.driver")}</span>
-                  <span className="sm:hidden">{isActingAsDriver ? t("nav.customer") : t("nav.driver")}</span>
-                </Button>
-              )}
 
 
               <DropdownMenu>

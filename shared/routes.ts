@@ -542,6 +542,24 @@ export const api = {
       },
     },
   },
+  settings: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/settings',
+      responses: { 200: z.array(z.any()) },
+    },
+    get: {
+      method: 'GET' as const,
+      path: '/api/settings/:key',
+      responses: { 200: z.any() },
+    },
+    update: {
+      method: 'PUT' as const,
+      path: '/api/admin/settings/:key',
+      input: z.object({ value: z.string() }),
+      responses: { 200: z.any() },
+    },
+  },
 };
 
 export function buildUrl(path: string, params?: Record<string, string | number>): string {

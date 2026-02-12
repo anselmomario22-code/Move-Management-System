@@ -9,6 +9,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Link } from "wouter";
 import { RoleSwitchBanner } from "@/components/RoleSwitchBanner";
 import {
@@ -21,6 +22,8 @@ import {
   Shield,
   Loader2,
   ArrowRight,
+  Settings,
+  MapPin,
 } from "lucide-react";
 
 interface DashboardStats {
@@ -49,6 +52,7 @@ export default function AdminDashboard() {
   const { t } = useTranslation();
   const [bootstrapSecret, setBootstrapSecret] = useState("");
 
+  const [maxDistanceInput, setMaxDistanceInput] = useState("");
   const isAdmin = profile?.role === "admin";
 
   const { data: stats, isLoading: statsLoading } = useQuery<DashboardStats>({
@@ -59,6 +63,29 @@ export default function AdminDashboard() {
   const { data: shipments, isLoading: shipmentsLoading } = useQuery<any[]>({
     queryKey: ["/api/admin/shipments"],
     enabled: isAdmin,
+  });
+
+  const { data: maxDistanceSetting } = useQuery<{ key: string; value: string | null }>({
+    queryKey: ["/api/settings", "max_job_distance_km"],
+    queryFn: async () => {
+      const res = await fetch("/api/settings/max_job_distance_km", { credentials: "include" });
+      return res.json();
+    },
+    enabled: isAdmin,
+  });
+
+  const updateDistanceMutation = useMutation({
+    mutationFn: async (value: string) => {
+      const res = await apiRequest("PUT", "/api/admin/settings/max_job_distance_km", { value });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/settings", "max_job_distance_km"] });
+      toast({ title: t("admin.settingsSaved"), description: t("admin.maxDistanceUpdated") });
+    },
+    onError: (error: Error) => {
+      toast({ title: t("common.error"), description: error.message, variant: "destructive" });
+    },
   });
 
   const bootstrapMutation = useMutation({
@@ -215,6 +242,57 @@ export default function AdminDashboard() {
             </Card>
           </Link>
         ))}
+      </div>
+
+      <div className="space-y-4">
+        <div className="flex items-center gap-2">
+          <Settings className="h-5 w-5 text-muted-foreground" />
+          <h2 className="text-xl font-semibold text-foreground">{t("admin.platformSettings")}</h2>
+        </div>
+        <Card data-testid="card-platform-settings">
+          <CardContent className="p-5 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-end gap-3">
+              <div className="flex-1 space-y-1.5">
+                <Label htmlFor="max-distance" className="flex items-center gap-1.5 text-sm font-medium">
+                  <MapPin className="w-3.5 h-3.5 text-primary" />
+                  {t("admin.maxJobDistance")}
+                </Label>
+                <p className="text-xs text-muted-foreground">{t("admin.maxJobDistanceDesc")}</p>
+                <div className="flex items-center gap-2">
+                  <Input
+                    id="max-distance"
+                    type="number"
+                    min="1"
+                    max="5000"
+                    placeholder={maxDistanceSetting?.value || "100"}
+                    value={maxDistanceInput}
+                    onChange={(e) => setMaxDistanceInput(e.target.value)}
+                    className="w-32"
+                    data-testid="input-max-distance"
+                  />
+                  <span className="text-sm text-muted-foreground">km</span>
+                  <Badge variant="outline" className="text-xs" data-testid="badge-current-distance">
+                    {t("admin.currentValue")}: {maxDistanceSetting?.value || "100"} km
+                  </Badge>
+                </div>
+              </div>
+              <Button
+                size="sm"
+                onClick={() => {
+                  if (maxDistanceInput && parseInt(maxDistanceInput) > 0) {
+                    updateDistanceMutation.mutate(maxDistanceInput);
+                    setMaxDistanceInput("");
+                  }
+                }}
+                disabled={updateDistanceMutation.isPending || !maxDistanceInput || parseInt(maxDistanceInput) <= 0}
+                data-testid="button-save-max-distance"
+              >
+                {updateDistanceMutation.isPending && <Loader2 className="w-3 h-3 mr-1 animate-spin" />}
+                {t("common.save")}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
       </div>
 
       <div className="space-y-4">

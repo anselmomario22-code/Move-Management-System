@@ -45,7 +45,13 @@ The MAAV platform is built as a monorepo with a clear separation between fronten
 A `shared/` directory contains Drizzle schema definitions, Zod schemas for API routes, and authentication models, ensuring consistency between frontend and backend.
 
 ### Database Schema
-Key entities include `users`, `sessions`, `profiles` (for roles), `vehicle_types`, `moves` (shipments), `reviews`, `pricing_rules`, `countries`, `cities`, `payments`, and `audit_logs`.
+Key entities include `users`, `sessions`, `profiles` (for roles), `vehicle_types`, `moves` (shipments), `reviews`, `pricing_rules`, `countries`, `cities`, `payments`, `audit_logs`, `invitations`, and `platform_settings`.
+
+### Smart Job Filtering
+Drivers see only jobs compatible with their vehicle type using a size hierarchy: motorcycle(1) → sedan(2) → minivan(3) → panelvan(4) → refrigerated_van(5) → light_truck(6) → medium_truck(7) → heavy_truck(8). A driver with a medium_truck sees jobs for motorcycle through medium_truck. Distance filtering uses the Haversine formula with an admin-configurable max radius (default 100km). The `/api/moves/available` endpoint handles both filters. Geolocation is optional—if denied, all vehicle-compatible jobs are shown.
+
+### Platform Settings
+Admin-configurable settings stored in `platform_settings` table (key-value pairs). Currently supports `max_job_distance_km`. GET `/api/settings/:key` (authenticated), PUT `/api/admin/settings/:key` (admin-only).
 
 ### Authentication Flow
 Leverages Replit OpenID Connect. User records are upserted on login, and a profile creation onboarding process is initiated for new users. Protected routes enforce authentication and profile existence.

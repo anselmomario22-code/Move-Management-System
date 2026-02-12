@@ -37,6 +37,35 @@ const upload = multer({
   }
 });
 
+const VEHICLE_HIERARCHY: Record<string, number> = {
+  motorcycle: 1,
+  sedan: 2,
+  minivan: 3,
+  panelvan: 4,
+  refrigerated_van: 5,
+  light_truck: 6,
+  medium_truck: 7,
+  heavy_truck: 8,
+};
+
+function getCompatibleVehicleTypes(driverVehicleType: string): string[] {
+  const driverLevel = VEHICLE_HIERARCHY[driverVehicleType] || 1;
+  return Object.entries(VEHICLE_HIERARCHY)
+    .filter(([_, level]) => level <= driverLevel)
+    .map(([type]) => type);
+}
+
+function haversineDistance(lat1: number, lng1: number, lat2: number, lng2: number): number {
+  const R = 6371;
+  const dLat = (lat2 - lat1) * Math.PI / 180;
+  const dLng = (lng2 - lng1) * Math.PI / 180;
+  const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+    Math.sin(dLng / 2) * Math.sin(dLng / 2);
+  const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  return R * c;
+}
+
 function stripBase64FromMove(move: any) {
   if (!move) return move;
   const result = { ...move };
@@ -476,6 +505,35 @@ export async function registerRoutes(
     res.json(updated);
   });
 
+  const VEHICLE_HIERARCHY: Record<string, number> = {
+    motorcycle: 1,
+    sedan: 2,
+    minivan: 3,
+    panelvan: 4,
+    refrigerated_van: 5,
+    light_truck: 6,
+    medium_truck: 7,
+    heavy_truck: 8,
+  };
+
+  function getCompatibleVehicleTypes(driverVehicleType: string): string[] {
+    const driverLevel = VEHICLE_HIERARCHY[driverVehicleType] || 1;
+    return Object.entries(VEHICLE_HIERARCHY)
+      .filter(([, level]) => level <= driverLevel)
+      .map(([type]) => type);
+  }
+
+  function haversineDistance(lat1: number, lng1: number, lat2: number, lng2: number): number {
+    const R = 6371;
+    const dLat = (lat2 - lat1) * Math.PI / 180;
+    const dLng = (lng2 - lng1) * Math.PI / 180;
+    const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) *
+      Math.sin(dLng / 2) * Math.sin(dLng / 2);
+    const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    return R * c;
+  }
+
   // === Moves ===
   app.get(api.moves.list.path, isAuthenticated, async (req: any, res) => {
     const userId = req.user.claims.sub;
@@ -508,6 +566,58 @@ export async function registerRoutes(
     
     const moves = await storage.getMovesByProfile(profile.id, effectiveRole);
     res.json(moves.map(stripBase64FromMove));
+  });
+
+  app.get('/api/moves/available', isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const activeRole = req.user.activeRole || req.session?.activeRole;
+      
+      let profile = await storage.getProfileByRole(userId, 'driver');
+      if (!profile && activeRole === 'driver') {
+        profile = await storage.getProfile(userId);
+      }
+      
+      if (!profile || profile.role !== 'driver') {
+        return res.status(403).json({ message: t("driver.driverAccessOnly", req) });
+      }
+
+      const allVehicleTypes = await storage.getVehicleTypes();
+      const driverVehicle = allVehicleTypes.find(vt => vt.id === profile!.vehicleTypeId);
+      const driverVehicleTypeName = driverVehicle?.type || 'motorcycle';
+      
+      const compatibleTypes = getCompatibleVehicleTypes(driverVehicleTypeName);
+      const compatibleVehicleIds = allVehicleTypes
+        .filter(vt => compatibleTypes.includes(vt.type))
+        .map(vt => vt.id);
+
+      const allPendingMoves = await storage.getMovesByProfile(profile.id, 'driver');
+      const pendingMoves = allPendingMoves.filter(m => m.status === 'pending');
+
+      const vehicleFilteredMoves = pendingMoves.filter(m => 
+        compatibleVehicleIds.includes(m.vehicleTypeId)
+      );
+
+      const driverLat = req.query.lat ? parseFloat(req.query.lat) : null;
+      const driverLng = req.query.lng ? parseFloat(req.query.lng) : null;
+
+      const maxDistSetting = await storage.getSetting('max_job_distance_km');
+      const maxDistanceKm = maxDistSetting ? parseFloat(maxDistSetting.value) : 100;
+
+      let filteredMoves = vehicleFilteredMoves;
+      if (driverLat !== null && driverLng !== null && !isNaN(driverLat) && !isNaN(driverLng)) {
+        filteredMoves = vehicleFilteredMoves.filter(m => {
+          if (!m.pickupLat || !m.pickupLng) return true;
+          const distance = haversineDistance(driverLat, driverLng, m.pickupLat, m.pickupLng);
+          return distance <= maxDistanceKm;
+        });
+      }
+
+      res.json(filteredMoves.map(stripBase64FromMove));
+    } catch (err) {
+      console.error("Error fetching available jobs:", err);
+      res.status(500).json({ message: "Error fetching available jobs" });
+    }
   });
 
   app.get(api.moves.get.path, isAuthenticated, async (req: any, res) => {
@@ -2470,6 +2580,41 @@ export async function registerRoutes(
     res.json(logs);
   });
 
+  // ─── Platform Settings Routes ───
+
+  app.get('/api/settings/:key', isAuthenticated, async (req: any, res) => {
+    try {
+      const setting = await storage.getSetting(req.params.key);
+      if (!setting) {
+        return res.json({ key: req.params.key, value: null });
+      }
+      res.json(setting);
+    } catch (err) {
+      res.status(500).json({ message: "Error fetching setting" });
+    }
+  });
+
+  app.put('/api/admin/settings/:key', isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const { value, description } = req.body;
+      if (!value || isNaN(Number(value)) || Number(value) <= 0) {
+        return res.status(400).json({ message: "Invalid value" });
+      }
+      const setting = await storage.upsertSetting(req.params.key, value, description);
+      const userId = req.user.claims.sub;
+      await storage.createAuditLog({
+        userId,
+        action: 'update_setting',
+        entityType: 'platform_setting',
+        entityId: req.params.key,
+        details: { value } as any,
+      });
+      res.json(setting);
+    } catch (err) {
+      res.status(500).json({ message: "Error updating setting" });
+    }
+  });
+
   // ─── Payment Routes ───
 
   app.post(api.payments.create.path, isAuthenticated, async (req: any, res) => {
@@ -2731,6 +2876,38 @@ export async function registerRoutes(
       console.error("Geo currency detection error:", err);
       res.json({ currency: "USD", locale: "en-US", country: "US", detected: false });
     }
+  });
+
+  app.get('/api/settings', async (_req, res) => {
+    const settings = await storage.getSettings();
+    res.json(settings);
+  });
+
+  app.get('/api/settings/:key', async (req, res) => {
+    const setting = await storage.getSetting(req.params.key);
+    if (!setting) {
+      return res.json({ key: req.params.key, value: null });
+    }
+    res.json(setting);
+  });
+
+  app.put('/api/admin/settings/:key', isAuthenticated, isAdmin, async (req: any, res) => {
+    const { value } = req.body;
+    if (typeof value !== 'string') {
+      return res.status(400).json({ message: "Value must be a string" });
+    }
+    const setting = await storage.upsertSetting(req.params.key, value);
+    
+    const userId = req.user.claims.sub;
+    await storage.createAuditLog({
+      userId,
+      action: 'update_setting',
+      entityType: 'platform_setting',
+      entityId: req.params.key,
+      details: { key: req.params.key, value },
+    });
+    
+    res.json(setting);
   });
 
   return httpServer;

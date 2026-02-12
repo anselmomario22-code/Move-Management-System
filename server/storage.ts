@@ -2,13 +2,13 @@ import { db } from "./db";
 import { eq, and, desc, or, sql, like, gte, lte, inArray } from "drizzle-orm";
 import { 
   users, profiles, moves, reviews, vehicleTypes,
-  countries, cities, pricingRules, payments, auditLogs, invitations,
+  countries, cities, pricingRules, payments, auditLogs, invitations, platformSettings,
   type User, type Profile, type Move, type Review, type VehicleType,
   type InsertProfile, type InsertMove, type InsertReview, type MoveWithDetails, type ProfileWithUser,
   type Country, type InsertCountry, type City, type InsertCity,
   type PricingRule, type InsertPricingRule, type PricingRuleWithRelations, type CountryWithCities,
   type Payment, type InsertPayment, type AuditLog, type InsertAuditLog,
-  type Invitation, type InsertInvitation
+  type Invitation, type InsertInvitation, type PlatformSetting
 } from "@shared/schema";
 
 export interface IStorage {
@@ -70,6 +70,9 @@ export interface IStorage {
   getProfilesByUserId(userId: string): Promise<ProfileWithUser[]>;
   deleteProfile(profileId: number): Promise<void>;
   deleteUser(userId: string): Promise<void>;
+  getSetting(key: string): Promise<PlatformSetting | undefined>;
+  getSettings(): Promise<PlatformSetting[]>;
+  upsertSetting(key: string, value: string, description?: string): Promise<PlatformSetting>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -560,6 +563,30 @@ export class DatabaseStorage implements IStorage {
     await db.delete(auditLogs).where(eq(auditLogs.userId, userId));
     await db.delete(invitations).where(eq(invitations.invitedByUserId, userId));
     await db.delete(users).where(eq(users.id, userId));
+  }
+
+  async getSetting(key: string): Promise<PlatformSetting | undefined> {
+    const result = await db.select().from(platformSettings).where(eq(platformSettings.key, key));
+    return result[0];
+  }
+
+  async getSettings(): Promise<PlatformSetting[]> {
+    return await db.select().from(platformSettings);
+  }
+
+  async upsertSetting(key: string, value: string, description?: string): Promise<PlatformSetting> {
+    const existing = await this.getSetting(key);
+    if (existing) {
+      const [updated] = await db.update(platformSettings)
+        .set({ value, updatedAt: new Date(), ...(description ? { description } : {}) })
+        .where(eq(platformSettings.key, key))
+        .returning();
+      return updated;
+    }
+    const [created] = await db.insert(platformSettings)
+      .values({ key, value, description })
+      .returning();
+    return created;
   }
 }
 
