@@ -95,12 +95,24 @@ export default function BookMove() {
   const [, setLocation] = useLocation();
   const [estimatedPrice, setEstimatedPrice] = useState(0);
   const createMove = useCreateMove();
-  const { data: vehicleTypes, isLoading: loadingVehicles } = useVehicleTypes();
+  const { data: allVehicleTypes, isLoading: loadingVehicles } = useVehicleTypes();
   const { t } = useTranslation();
   const { user } = useAuth();
   const { data: profile } = useProfile();
   const { toast } = useToast();
   const countryCode = getUserCountryCode();
+
+  const serviceType = new URLSearchParams(window.location.search).get("service");
+  const vehicleTypes = useMemo(() => {
+    if (!allVehicleTypes) return allVehicleTypes;
+    if (serviceType === "cargo" || serviceType === "moving") {
+      return allVehicleTypes.filter(vt => ["light_truck", "medium_truck", "heavy_truck"].includes(vt.type));
+    }
+    if (serviceType === "packages") {
+      return allVehicleTypes.filter(vt => ["motorcycle", "sedan", "light_truck"].includes(vt.type));
+    }
+    return allVehicleTypes;
+  }, [allVehicleTypes, serviceType]);
   const regional = useMemo(() => getRegionalConfig(countryCode), [countryCode]);
 
   const [guestPhoneCountry, setGuestPhoneCountry] = useState(countryCode || "BR");

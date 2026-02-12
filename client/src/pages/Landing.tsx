@@ -151,8 +151,12 @@ export default function Landing() {
   };
   const quoteFormRef = useRef<HTMLDivElement>(null);
 
-  const handleShipNow = () => {
-    setLocation("/book");
+  const handleShipNow = (serviceType?: string) => {
+    if (serviceType) {
+      setLocation(`/book?service=${serviceType}`);
+    } else {
+      setLocation("/book");
+    }
   };
 
   const handleBecomeDriver = () => {
@@ -345,7 +349,7 @@ export default function Landing() {
                 <Button
                   size="lg"
                   className="text-base rounded-xl"
-                  onClick={handleShipNow}
+                  onClick={() => handleShipNow()}
                   disabled={isLoading}
                   data-testid="button-ship-now"
                 >
@@ -437,24 +441,27 @@ export default function Landing() {
                 title: t("landing.serviceCargo"),
                 desc: t("landing.serviceCargoDesc"),
                 testId: "card-service-cargo",
+                serviceType: "cargo",
               },
               {
                 icon: Package,
                 title: t("landing.servicePackages"),
                 desc: t("landing.servicePackagesDesc"),
                 testId: "card-service-packages",
+                serviceType: "packages",
               },
               {
                 icon: Home,
                 title: t("landing.serviceMovers"),
                 desc: t("landing.serviceMoversDesc"),
                 testId: "card-service-movers",
+                serviceType: "moving",
               },
             ].map((service) => (
               <Card
                 key={service.testId}
                 className="p-6 cursor-pointer hover:shadow-lg transition-shadow"
-                onClick={handleShipNow}
+                onClick={() => handleShipNow(service.serviceType)}
                 data-testid={service.testId}
               >
                 <div className="w-14 h-14 mb-4 bg-primary/10 rounded-2xl flex items-center justify-center">
@@ -487,7 +494,7 @@ export default function Landing() {
               return (
                 <div
                   key={vt.id}
-                  onClick={handleShipNow}
+                  onClick={() => handleShipNow()}
                   className="bg-background p-4 rounded-2xl border border-border/50 text-center hover:shadow-lg hover:border-primary/30 transition-all cursor-pointer group"
                   data-testid={`vehicle-card-${vt.type}`}
                 >
@@ -633,7 +640,7 @@ export default function Landing() {
               size="lg"
               variant="secondary"
               className="text-base rounded-xl"
-              onClick={handleShipNow}
+              onClick={() => handleShipNow()}
               data-testid="button-start-shipping"
             >
               {t("landing.startShipping")}
