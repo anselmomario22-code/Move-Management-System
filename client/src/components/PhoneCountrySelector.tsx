@@ -256,6 +256,35 @@ export function getFullPhoneNumber(phone: string, countryCode: string): string {
   return `${info.dialCode}${digits}`;
 }
 
+export function parsePhoneNumber(fullPhone: string): { countryCode: string; localNumber: string } {
+  if (!fullPhone) return { countryCode: "BR", localNumber: "" };
+
+  let cleaned = fullPhone.trim();
+  if (!cleaned.startsWith("+")) {
+    return { countryCode: "BR", localNumber: cleaned.replace(/\D/g, "") };
+  }
+
+  const digits = cleaned.replace(/\D/g, "");
+
+  const sorted = [...ALL_COUNTRIES].sort((a, b) => {
+    const aLen = a.dialCode.replace(/\D/g, "").length;
+    const bLen = b.dialCode.replace(/\D/g, "").length;
+    return bLen - aLen;
+  });
+
+  for (const country of sorted) {
+    const dialDigits = country.dialCode.replace(/\D/g, "");
+    if (digits.startsWith(dialDigits)) {
+      return {
+        countryCode: country.code,
+        localNumber: digits.slice(dialDigits.length),
+      };
+    }
+  }
+
+  return { countryCode: "BR", localNumber: digits };
+}
+
 interface PhoneCountrySelectorProps {
   selectedCountry: string;
   onCountryChange: (countryCode: string) => void;

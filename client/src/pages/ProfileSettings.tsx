@@ -15,9 +15,8 @@ import { Loader2, User, Building2, Camera, Save, ArrowLeft, ImageIcon, Lock, Eye
 import { Link, useLocation } from "wouter";
 import { useTranslation } from "@/lib/i18n";
 import { useUpload } from "@/hooks/use-upload";
-import { getUserCountryCode } from "@/lib/currency";
 import { getRegionalConfig, applyPhoneMask } from "@/lib/regional";
-import { PhoneCountrySelector, getFullPhoneNumber } from "@/components/PhoneCountrySelector";
+import { PhoneCountrySelector, getFullPhoneNumber, parsePhoneNumber } from "@/components/PhoneCountrySelector";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -34,8 +33,6 @@ export default function ProfileSettings() {
   const [, setLocation] = useLocation();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
-  const countryCode = getUserCountryCode();
-  const regionalConfig = useMemo(() => getRegionalConfig(countryCode), [countryCode]);
 
   const { uploadFile, isUploading: isUploadingPhoto } = useUpload({
     onSuccess: async (response) => {
@@ -91,8 +88,8 @@ export default function ProfileSettings() {
   const [companyAddress, setCompanyAddress] = useState("");
   const [companyPhone, setCompanyPhone] = useState("");
   const [companyEmail, setCompanyEmail] = useState("");
-  const [phoneCountry, setPhoneCountry] = useState(countryCode || "BR");
-  const [companyPhoneCountry, setCompanyPhoneCountry] = useState(countryCode || "BR");
+  const [phoneCountry, setPhoneCountry] = useState("BR");
+  const [companyPhoneCountry, setCompanyPhoneCountry] = useState("BR");
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -123,7 +120,14 @@ export default function ProfileSettings() {
 
   useEffect(() => {
     if (profile) {
-      setPhone(profile.phone ? applyPhoneMask(profile.phone, regionalConfig) : "");
+      if (profile.phone) {
+        const parsed = parsePhoneNumber(profile.phone);
+        setPhoneCountry(parsed.countryCode);
+        const config = getRegionalConfig(parsed.countryCode);
+        setPhone(applyPhoneMask(parsed.localNumber, config));
+      } else {
+        setPhone("");
+      }
       setBio(profile.bio || "");
       setAccountType((profile as any).accountType || "person");
       setCompanyName((profile as any).companyName || "");
@@ -131,7 +135,14 @@ export default function ProfileSettings() {
       setTradingName((profile as any).tradingName || "");
       setStateRegistration((profile as any).stateRegistration || "");
       setCompanyAddress((profile as any).companyAddress || "");
-      setCompanyPhone((profile as any).companyPhone ? applyPhoneMask((profile as any).companyPhone, regionalConfig) : "");
+      if ((profile as any).companyPhone) {
+        const parsedCompany = parsePhoneNumber((profile as any).companyPhone);
+        setCompanyPhoneCountry(parsedCompany.countryCode);
+        const compConfig = getRegionalConfig(parsedCompany.countryCode);
+        setCompanyPhone(applyPhoneMask(parsedCompany.localNumber, compConfig));
+      } else {
+        setCompanyPhone("");
+      }
       setCompanyEmail((profile as any).companyEmail || "");
     }
   }, [profile]);
