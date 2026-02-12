@@ -86,11 +86,10 @@ export default function AdminSetup() {
   return (
     <div className="max-w-md mx-auto px-4 py-16">
       <div className="flex items-center gap-3 mb-6">
-        <Link href="/">
-          <Button variant="ghost" size="icon" data-testid="button-back-home">
-            <ArrowLeft className="w-5 h-5" />
-          </Button>
-        </Link>
+        <Button variant="ghost" size="sm" data-testid="button-back-home" className="gap-1.5" onClick={() => setLocation("/")}>
+          <ArrowLeft className="w-5 h-5" />
+          {t("common.backToHomePage")}
+        </Button>
         <div>
           <h1 className="text-2xl font-bold">{t("adminSetup.title")}</h1>
           <p className="text-sm text-muted-foreground">{t("adminSetup.subtitle")}</p>

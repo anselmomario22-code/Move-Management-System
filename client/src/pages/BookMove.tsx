@@ -703,7 +703,7 @@ export default function BookMove() {
         <div className="mb-6">
           <Button variant="ghost" className="mb-2 pl-0 hover:bg-transparent hover:text-primary" onClick={() => setLocation("/")} data-testid="button-back-to-home">
             <ArrowLeft className="w-4 h-4 mr-2" />
-            {t("common.back")}
+            {t("common.backToHomePage")}
           </Button>
           <h1 className="text-2xl sm:text-3xl font-display font-bold" data-testid="text-page-title">{t("booking.title")}</h1>
         </div>

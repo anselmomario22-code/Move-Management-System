@@ -4,7 +4,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { ArrowLeft, DollarSign, Clock, Wallet, TrendingUp, ExternalLink, AlertCircle } from "lucide-react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { formatShortDate } from "@/lib/date-format";
 import type { MoveWithDetails } from "@shared/schema";
 import { formatCurrency } from "@/lib/currency";
@@ -20,6 +20,7 @@ interface EarningsData {
 export default function DriverEarnings() {
   const { data: profile, isLoading: profileLoading } = useProfile();
   const { t } = useTranslation();
+  const [, setLocation] = useLocation();
 
   const { data: earnings, isLoading: earningsLoading } = useQuery<EarningsData>({
     queryKey: ['/api/driver/earnings'],
@@ -66,11 +67,10 @@ export default function DriverEarnings() {
   return (
     <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
       <div className="flex items-center gap-4">
-        <Link href="/driver">
-          <Button variant="ghost" size="icon">
-            <ArrowLeft className="w-5 h-5" />
-          </Button>
-        </Link>
+        <Button variant="ghost" size="sm" className="gap-1.5" onClick={() => setLocation("/")}>
+          <ArrowLeft className="w-5 h-5" />
+          {t("common.backToHomePage")}
+        </Button>
         <div>
           <h1 className="text-2xl font-display font-bold" data-testid="text-page-title">{t("earnings.title")}</h1>
         </div>

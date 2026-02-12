@@ -12,7 +12,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
 import { api } from "@shared/routes";
 import { Loader2, User, Building2, Camera, Save, ArrowLeft, ImageIcon } from "lucide-react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { useTranslation } from "@/lib/i18n";
 import { useUpload } from "@/hooks/use-upload";
 import { getUserCountryCode } from "@/lib/currency";
@@ -31,6 +31,7 @@ export default function ProfileSettings() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const { t } = useTranslation();
+  const [, setLocation] = useLocation();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
   const countryCode = getUserCountryCode();
@@ -201,12 +202,10 @@ export default function ProfileSettings() {
   return (
     <div className="max-w-3xl mx-auto px-4 py-8">
       <div className="mb-6">
-        <Link href="/dashboard">
-          <Button variant="ghost" size="sm" className="gap-1.5 mb-4" data-testid="button-back-dashboard">
-            <ArrowLeft className="w-4 h-4" />
-            {t("profile.back")}
-          </Button>
-        </Link>
+        <Button variant="ghost" size="sm" className="gap-1.5 mb-4" data-testid="button-back-dashboard" onClick={() => setLocation("/")}>
+          <ArrowLeft className="w-4 h-4" />
+          {t("common.backToHomePage")}
+        </Button>
         <h1 className="text-2xl font-bold text-foreground" data-testid="text-profile-title">
           {t("profile.myProfile")}
         </h1>

@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { FileText, Upload, CheckCircle, Clock, XCircle, ArrowLeft, Camera, Car, Shield, AlertCircle, Loader2, Sparkles, Image as ImageIcon, X, Pencil } from "lucide-react";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { apiRequest } from "@/lib/queryClient";
 import { api } from "@shared/routes";
 import { useTranslation } from "@/lib/i18n";
@@ -215,6 +215,7 @@ export default function DriverDocuments() {
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const { t } = useTranslation();
+  const [, setLocation] = useLocation();
 
   const [docStates, setDocStates] = useState<Record<string, DocumentUploadState>>({
     driverLicense: { ...initialDocState },
@@ -439,11 +440,10 @@ export default function DriverDocuments() {
   return (
     <div className="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
       <div className="flex items-center gap-4">
-        <Link href="/driver">
-          <Button variant="ghost" size="icon" data-testid="button-back-driver">
-            <ArrowLeft className="w-5 h-5" />
-          </Button>
-        </Link>
+        <Button variant="ghost" size="sm" data-testid="button-back-driver" className="gap-1.5" onClick={() => setLocation("/")}>
+          <ArrowLeft className="w-5 h-5" />
+          {t("common.backToHomePage")}
+        </Button>
         <div>
           <h1 className="text-2xl sm:text-3xl font-display font-bold">{t("driverDocs.title")}</h1>
           <p className="text-muted-foreground text-sm">{t("driverDocs.subtitle")}</p>

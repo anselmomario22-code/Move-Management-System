@@ -181,12 +181,10 @@ export default function AdminLogin() {
         </Card>
 
         <div className="text-center">
-          <Link href="/">
-            <Button variant="ghost" size="sm" data-testid="button-back-home-admin" className="gap-1.5">
-              <ArrowLeft className="w-4 h-4" />
-              {t("login.backHome")}
-            </Button>
-          </Link>
+          <Button variant="ghost" size="sm" data-testid="button-back-home-admin" className="gap-1.5" onClick={() => setLocation("/")}>
+            <ArrowLeft className="w-4 h-4" />
+            {t("common.backToHomePage")}
+          </Button>
         </div>
       </div>
     </div>

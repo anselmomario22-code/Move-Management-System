@@ -309,12 +309,10 @@ export default function ForgotPassword() {
         )}
 
         <div className="text-center">
-          <Link href="/login">
-            <Button variant="ghost" size="sm" data-testid="button-back-login" className="gap-1.5">
-              <ArrowLeft className="w-4 h-4" />
-              {t("forgotPassword.backToLogin")}
-            </Button>
-          </Link>
+          <Button variant="ghost" size="sm" data-testid="button-back-login" className="gap-1.5" onClick={() => setLocation("/login")}>
+            <ArrowLeft className="w-4 h-4" />
+            {t("forgotPassword.backToLogin")}
+          </Button>
         </div>
       </div>
     </div>
