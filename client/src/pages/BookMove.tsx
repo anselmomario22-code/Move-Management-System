@@ -27,6 +27,14 @@ import { validatePassword } from "@/lib/password-validation";
 import { useAuth } from "@/hooks/use-auth";
 import { useProfile } from "@/hooks/use-profiles";
 import { useToast } from "@/hooks/use-toast";
+import vehicleMotorcycleImg from "@assets/images/vehicle-motorcycle.png";
+import vehicleSedanImg from "@assets/images/vehicle-sedan.png";
+import vehicleMinivanImg from "@assets/images/vehicle-minivan.png";
+import vehiclePanelvanImg from "@assets/images/vehicle-panelvan.png";
+import vehicleRefrigeratedImg from "@assets/images/vehicle-refrigerated.png";
+import vehicleLightTruckImg from "@assets/images/vehicle-light-truck.png";
+import vehicleMediumTruckImg from "@assets/images/vehicle-medium-truck.png";
+import vehicleHeavyTruckImg from "@assets/images/vehicle-heavy-truck.png";
 
 function createFormSchema(t: (key: any) => string) {
   return z.object({
@@ -80,11 +88,23 @@ function parseMaxVolume(maxVolume: string | null | undefined): { l: number; w: n
   return { l: parseFloat(l) * mul, w: parseFloat(w) * mul, h: parseFloat(h) * mul };
 }
 
+const vehicleImages: Record<string, string> = {
+  motorcycle: vehicleMotorcycleImg,
+  sedan: vehicleSedanImg,
+  minivan: vehicleMinivanImg,
+  panelvan: vehiclePanelvanImg,
+  refrigerated_van: vehicleRefrigeratedImg,
+  light_truck: vehicleLightTruckImg,
+  medium_truck: vehicleMediumTruckImg,
+  heavy_truck: vehicleHeavyTruckImg,
+};
+
 const vehicleIcons: Record<string, any> = {
   motorcycle: Bike,
   sedan: Car,
   minivan: Truck,
   panelvan: Truck,
+  refrigerated_van: Truck,
   light_truck: Truck,
   medium_truck: Truck,
   heavy_truck: Truck,
@@ -106,7 +126,7 @@ export default function BookMove() {
   const vehicleTypes = useMemo(() => {
     if (!allVehicleTypes) return allVehicleTypes;
     if (serviceType === "cargo" || serviceType === "moving") {
-      return allVehicleTypes.filter(vt => ["light_truck", "medium_truck", "heavy_truck"].includes(vt.type));
+      return allVehicleTypes.filter(vt => ["light_truck", "medium_truck", "heavy_truck", "refrigerated_van"].includes(vt.type));
     }
     if (serviceType === "packages") {
       return allVehicleTypes.filter(vt => ["motorcycle", "sedan", "light_truck"].includes(vt.type));
@@ -720,22 +740,26 @@ export default function BookMove() {
                     {loadingVehicles ? (
                       <div className="text-center py-8 text-muted-foreground">{t("booking.loadingVehicles")}</div>
                     ) : (
-                      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
                         {vehicleTypes?.map((vt) => {
-                          const Icon = vehicleIcons[vt.type] || Truck;
                           const isSelected = selectedVehicleId === vt.id;
+                          const imgSrc = vehicleImages[vt.type];
                           return (
                             <div
                               key={vt.id}
                               data-testid={`vehicle-${vt.type}`}
                               onClick={() => form.setValue("vehicleTypeId", vt.id, { shouldValidate: true })}
                               className={`
-                                cursor-pointer rounded-xl border-2 p-4 flex flex-col items-center gap-2 transition-all
+                                cursor-pointer rounded-xl border-2 p-3 flex flex-col items-center gap-1.5 transition-all
                                 ${isSelected ? 'border-primary bg-primary/5 shadow-md' : 'border-border hover:border-primary/50'}
                               `}
                             >
-                              <Icon className={`w-8 h-8 ${isSelected ? 'text-primary' : 'text-muted-foreground'}`} />
-                              <span className="font-semibold text-sm text-center">{tVehicleName(vt.type)}</span>
+                              {imgSrc ? (
+                                <img src={imgSrc} alt={tVehicleName(vt.type)} className="w-full h-20 object-contain" />
+                              ) : (
+                                <Truck className={`w-8 h-8 ${isSelected ? 'text-primary' : 'text-muted-foreground'}`} />
+                              )}
+                              <span className="font-semibold text-sm text-center leading-tight">{tVehicleName(vt.type)}</span>
                               <span className="text-xs text-muted-foreground">{vt.maxWeight}kg {t("booking.maxWeight")}</span>
                               <span className="text-sm font-bold text-primary">{formatCurrency(vt.basePrice)}+</span>
                             </div>

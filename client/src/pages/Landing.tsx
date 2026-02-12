@@ -57,11 +57,32 @@ import { getRegionalConfig, applyPhoneMask, getPhoneWithCode } from "@/lib/regio
 import { PhoneCountrySelector, getFullPhoneNumber } from "@/components/PhoneCountrySelector";
 import { LocationInput } from "@/components/LocationInput";
 
+import vehicleMotorcycleImg from "@assets/images/vehicle-motorcycle.png";
+import vehicleSedanImg from "@assets/images/vehicle-sedan.png";
+import vehicleMinivanImg from "@assets/images/vehicle-minivan.png";
+import vehiclePanelvanImg from "@assets/images/vehicle-panelvan.png";
+import vehicleRefrigeratedImg from "@assets/images/vehicle-refrigerated.png";
+import vehicleLightTruckImg from "@assets/images/vehicle-light-truck.png";
+import vehicleMediumTruckImg from "@assets/images/vehicle-medium-truck.png";
+import vehicleHeavyTruckImg from "@assets/images/vehicle-heavy-truck.png";
+
+const vehicleImages: Record<string, string> = {
+  motorcycle: vehicleMotorcycleImg,
+  sedan: vehicleSedanImg,
+  minivan: vehicleMinivanImg,
+  panelvan: vehiclePanelvanImg,
+  refrigerated_van: vehicleRefrigeratedImg,
+  light_truck: vehicleLightTruckImg,
+  medium_truck: vehicleMediumTruckImg,
+  heavy_truck: vehicleHeavyTruckImg,
+};
+
 const vehicleIcons: Record<string, any> = {
   motorcycle: Bike,
   sedan: Car,
   minivan: Truck,
   panelvan: Truck,
+  refrigerated_van: Truck,
   light_truck: Truck,
   medium_truck: Truck,
   heavy_truck: Truck,
@@ -488,9 +509,9 @@ export default function Landing() {
             </p>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-7 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
             {vehicleTypes?.map((vt) => {
-              const Icon = vehicleIcons[vt.type] || Truck;
+              const imgSrc = vehicleImages[vt.type];
               return (
                 <div
                   key={vt.id}
@@ -498,9 +519,13 @@ export default function Landing() {
                   className="bg-background p-4 rounded-2xl border border-border/50 text-center hover:shadow-lg hover:border-primary/30 transition-all cursor-pointer group"
                   data-testid={`vehicle-card-${vt.type}`}
                 >
-                  <div className="w-12 h-12 mx-auto mb-3 bg-primary/10 rounded-xl flex items-center justify-center group-hover:bg-primary/20 transition-colors">
-                    <Icon className="w-6 h-6 text-primary" />
-                  </div>
+                  {imgSrc ? (
+                    <img src={imgSrc} alt={tVehicleName(vt.type)} className="w-full h-20 object-contain mx-auto mb-3" />
+                  ) : (
+                    <div className="w-12 h-12 mx-auto mb-3 bg-primary/10 rounded-xl flex items-center justify-center group-hover:bg-primary/20 transition-colors">
+                      <Truck className="w-6 h-6 text-primary" />
+                    </div>
+                  )}
                   <div
                     className="font-semibold text-sm"
                     data-testid={`text-vehicle-name-${vt.type}`}
