@@ -46,6 +46,8 @@ import {
   Calculator,
   Loader2,
   DollarSign,
+  Truck,
+  Users,
 } from "lucide-react";
 
 const VEHICLE_TYPES = [
@@ -159,6 +161,10 @@ export default function AdminPricing() {
   const [simulationResult, setSimulationResult] =
     useState<SimulationResult | null>(null);
 
+  const [vehicleEditDialog, setVehicleEditDialog] = useState(false);
+  const [editingVehicle, setEditingVehicle] = useState<any | null>(null);
+  const [helperFeeValue, setHelperFeeValue] = useState("");
+
   const [simRuleId, setSimRuleId] = useState("");
   const [simDistance, setSimDistance] = useState("10");
   const [simDuration, setSimDuration] = useState("30");
@@ -264,6 +270,53 @@ export default function AdminPricing() {
     onError: (error: Error) => {
       toast({
         title: t("admin.simulationFailed"),
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const { data: vehicleTypes, isLoading: vehicleTypesLoading } = useQuery<any[]>({
+    queryKey: ["/api/admin/vehicle-types"],
+  });
+
+  const { data: helperFeeSetting } = useQuery<{ value: string }>({
+    queryKey: ["/api/settings/helper_fee_default"],
+  });
+
+  const vehicleUpdateMutation = useMutation({
+    mutationFn: async ({ id, data }: { id: number; data: Record<string, unknown> }) => {
+      const res = await apiRequest("PUT", `/api/admin/vehicle-types/${id}`, data);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/vehicle-types"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/vehicle-types"] });
+      toast({ title: t("admin.vehiclePriceUpdated") });
+      setVehicleEditDialog(false);
+      setEditingVehicle(null);
+    },
+    onError: (error: Error) => {
+      toast({
+        title: t("admin.vehiclePriceUpdateFailed"),
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const helperFeeMutation = useMutation({
+    mutationFn: async (value: string) => {
+      const res = await apiRequest("PUT", "/api/admin/settings/helper_fee_default", { value });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/settings/helper_fee_default"] });
+      toast({ title: t("admin.helperFeeSaved") });
+    },
+    onError: (error: Error) => {
+      toast({
+        title: t("admin.helperFeeSaveFailed"),
         description: error.message,
         variant: "destructive",
       });
@@ -749,6 +802,209 @@ export default function AdminPricing() {
         </CardContent>
       </Card>
 
+      {/* Vehicle Base Prices Section */}
+      <Card data-testid="card-vehicle-base-prices">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 flex-wrap text-lg">
+            <Truck className="h-5 w-5" />
+            {t("admin.vehicleBasePrices")}
+          </CardTitle>
+          <p className="text-sm text-muted-foreground">
+            {t("admin.vehicleBasePricesDesc")}
+          </p>
+        </CardHeader>
+        <CardContent>
+          {vehicleTypesLoading ? (
+            <div
+              className="flex items-center justify-center py-12"
+              data-testid="loading-vehicle-types"
+            >
+              <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
+            </div>
+          ) : vehicleTypes && vehicleTypes.length > 0 ? (
+            <div className="overflow-x-auto">
+              <Table data-testid="table-vehicle-types">
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>{t("admin.vehicleType")}</TableHead>
+                    <TableHead>{t("admin.basePrice")}</TableHead>
+                    <TableHead>{t("admin.pricePerKm")}</TableHead>
+                    <TableHead>{t("common.actions")}</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {vehicleTypes.map((vt: any) => (
+                    <TableRow key={vt.id} data-testid={`row-vehicle-type-${vt.id}`}>
+                      <TableCell>
+                        <Badge variant="secondary" data-testid={`badge-vehicle-type-${vt.id}`}>
+                          {(vt.type || vt.vehicleType || "").replace(/_/g, " ")}
+                        </Badge>
+                      </TableCell>
+                      <TableCell data-testid={`text-vehicle-base-price-${vt.id}`}>
+                        {formatMoney(vt.basePrice || 0)}
+                      </TableCell>
+                      <TableCell data-testid={`text-vehicle-price-per-km-${vt.id}`}>
+                        {formatMoney(vt.pricePerKm || 0)}
+                      </TableCell>
+                      <TableCell>
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          onClick={() => {
+                            setEditingVehicle(vt);
+                            setVehicleEditDialog(true);
+                          }}
+                          data-testid={`button-edit-vehicle-${vt.id}`}
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </div>
+          ) : (
+            <div
+              className="text-center py-12 text-muted-foreground"
+              data-testid="text-no-vehicle-types"
+            >
+              {t("admin.vehicleBasePricesDesc")}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Helper Fee Default Section */}
+      <Card data-testid="card-helper-fee-default">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 flex-wrap text-lg">
+            <Users className="h-5 w-5" />
+            {t("admin.helperFeeDefault")}
+          </CardTitle>
+          <p className="text-sm text-muted-foreground">
+            {t("admin.helperFeeDefaultDesc")}
+          </p>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 items-end">
+            <div className="space-y-2">
+              <Label htmlFor="helper-fee-value">{t("admin.helperFeeValue")}</Label>
+              <div className="flex items-center gap-2">
+                <Input
+                  id="helper-fee-value"
+                  type="number"
+                  value={helperFeeValue || helperFeeSetting?.value || ""}
+                  onChange={(e) => setHelperFeeValue(e.target.value)}
+                  data-testid="input-helper-fee-value"
+                />
+                <span
+                  className="text-sm text-muted-foreground whitespace-nowrap"
+                  data-testid="text-helper-fee-currency"
+                >
+                  ({formatMoney(parseInt(helperFeeValue || helperFeeSetting?.value || "0", 10))})
+                </span>
+              </div>
+            </div>
+            <div>
+              <Button
+                onClick={() => {
+                  const val = helperFeeValue || helperFeeSetting?.value || "0";
+                  helperFeeMutation.mutate(val);
+                }}
+                disabled={helperFeeMutation.isPending}
+                data-testid="button-save-helper-fee"
+              >
+                {helperFeeMutation.isPending && (
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                )}
+                {t("common.save")}
+              </Button>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Vehicle Type Edit Dialog */}
+      <Dialog open={vehicleEditDialog} onOpenChange={(open) => {
+        if (!open) {
+          setVehicleEditDialog(false);
+          setEditingVehicle(null);
+        }
+      }}>
+        <DialogContent data-testid="dialog-edit-vehicle-price">
+          <DialogHeader>
+            <DialogTitle>{t("admin.editVehiclePrice")}</DialogTitle>
+          </DialogHeader>
+          {editingVehicle && (
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label>{t("admin.vehicleType")}</Label>
+                <Badge variant="secondary" data-testid="text-editing-vehicle-type">
+                  {(editingVehicle.type || editingVehicle.vehicleType || "").replace(/_/g, " ")}
+                </Badge>
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit-base-price">{t("admin.basePrice")} (cents)</Label>
+                <Input
+                  id="edit-base-price"
+                  type="number"
+                  defaultValue={editingVehicle.basePrice || 0}
+                  onChange={(e) => {
+                    setEditingVehicle({ ...editingVehicle, basePrice: parseInt(e.target.value) || 0 });
+                  }}
+                  data-testid="input-edit-vehicle-base-price"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="edit-price-per-km">{t("admin.pricePerKm")} (cents)</Label>
+                <Input
+                  id="edit-price-per-km"
+                  type="number"
+                  defaultValue={editingVehicle.pricePerKm || 0}
+                  onChange={(e) => {
+                    setEditingVehicle({ ...editingVehicle, pricePerKm: parseInt(e.target.value) || 0 });
+                  }}
+                  data-testid="input-edit-vehicle-price-per-km"
+                />
+              </div>
+              <DialogFooter>
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => {
+                    setVehicleEditDialog(false);
+                    setEditingVehicle(null);
+                  }}
+                  data-testid="button-cancel-vehicle-edit"
+                >
+                  {t("common.cancel")}
+                </Button>
+                <Button
+                  onClick={() => {
+                    vehicleUpdateMutation.mutate({
+                      id: editingVehicle.id,
+                      data: {
+                        basePrice: editingVehicle.basePrice,
+                        pricePerKm: editingVehicle.pricePerKm,
+                      },
+                    });
+                  }}
+                  disabled={vehicleUpdateMutation.isPending}
+                  data-testid="button-save-vehicle-price"
+                >
+                  {vehicleUpdateMutation.isPending && (
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                  )}
+                  {t("common.save")}
+                </Button>
+              </DialogFooter>
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+
+      {/* Pricing Rule Dialog */}
       <Dialog open={dialogOpen} onOpenChange={(open) => !open && closeDialog()}>
         <DialogContent
           className="max-w-2xl max-h-[90vh] overflow-y-auto"

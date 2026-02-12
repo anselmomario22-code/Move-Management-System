@@ -701,25 +701,36 @@ export async function registerRoutes(
       }
 
       if (helperFeeEach <= 0) {
-        const currencyDefaults: Record<string, number> = {
-          BRL: 10000,
-          USD: 10000,
-          EUR: 10000,
-          GBP: 10000,
-          AED: 10000,
-          SAR: 10000,
-          QAR: 10000,
-          KWD: 3000,
-          BHD: 4000,
-          OMR: 4000,
-          MXN: 200000,
-          ARS: 1000000,
-          COP: 4000000,
-          CLP: 8000000,
-          PEN: 35000,
-          VES: 500000,
-        };
-        helperFeeEach = currencyDefaults[currency] || 10000;
+        const settingKey = `helper_fee_default_${currency}`;
+        const setting = await storage.getSetting(settingKey);
+        if (setting && setting.value && !isNaN(Number(setting.value))) {
+          helperFeeEach = Number(setting.value);
+        } else {
+          const globalSetting = await storage.getSetting('helper_fee_default');
+          if (globalSetting && globalSetting.value && !isNaN(Number(globalSetting.value))) {
+            helperFeeEach = Number(globalSetting.value);
+          } else {
+            const currencyDefaults: Record<string, number> = {
+              BRL: 10000,
+              USD: 10000,
+              EUR: 10000,
+              GBP: 10000,
+              AED: 10000,
+              SAR: 10000,
+              QAR: 10000,
+              KWD: 3000,
+              BHD: 4000,
+              OMR: 4000,
+              MXN: 200000,
+              ARS: 1000000,
+              COP: 4000000,
+              CLP: 8000000,
+              PEN: 35000,
+              VES: 500000,
+            };
+            helperFeeEach = currencyDefaults[currency] || 10000;
+          }
+        }
       }
 
       res.json({ helperFeeEach, currency });
@@ -2616,6 +2627,46 @@ export async function registerRoutes(
         return res.status(400).json({ message: err.errors[0].message });
       }
       throw err;
+    }
+  });
+
+  // Admin Vehicle Types Management
+  app.get('/api/admin/vehicle-types', isAuthenticated, isAdmin, async (_req: any, res) => {
+    const types = await storage.getVehicleTypes();
+    res.json(types);
+  });
+
+  app.put('/api/admin/vehicle-types/:id', isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const data = z.object({
+        basePrice: z.number().min(0).optional(),
+        pricePerKm: z.number().min(0).optional(),
+        name: z.string().min(1).optional(),
+        description: z.string().optional(),
+        maxWeight: z.number().min(0).optional(),
+        maxVolume: z.string().optional(),
+      }).parse(req.body);
+
+      const updated = await storage.updateVehicleType(id, data);
+      if (!updated) {
+        return res.status(404).json({ message: "Vehicle type not found" });
+      }
+
+      await storage.createAuditLog({
+        userId: req.user.claims.sub,
+        action: 'vehicle_type_update',
+        entityType: 'vehicle_type',
+        entityId: String(id),
+        details: data as any,
+      });
+
+      res.json(updated);
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      res.status(500).json({ message: "Error updating vehicle type" });
     }
   });
 

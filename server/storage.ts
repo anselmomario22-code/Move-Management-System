@@ -14,6 +14,7 @@ import {
 export interface IStorage {
   getVehicleTypes(): Promise<VehicleType[]>;
   getVehicleType(id: number): Promise<VehicleType | undefined>;
+  updateVehicleType(id: number, data: Partial<{ basePrice: number; pricePerKm: number; name: string; description: string; maxWeight: number; maxVolume: string }>): Promise<VehicleType | undefined>;
   getProfile(userId: string): Promise<ProfileWithUser | undefined>;
   getProfileByRole(userId: string, role: string): Promise<ProfileWithUser | undefined>;
   getProfileById(id: number): Promise<Profile | undefined>;
@@ -83,6 +84,11 @@ export class DatabaseStorage implements IStorage {
   async getVehicleType(id: number): Promise<VehicleType | undefined> {
     const [vt] = await db.select().from(vehicleTypes).where(eq(vehicleTypes.id, id));
     return vt;
+  }
+
+  async updateVehicleType(id: number, data: Partial<{ basePrice: number; pricePerKm: number; name: string; description: string; maxWeight: number; maxVolume: string }>): Promise<VehicleType | undefined> {
+    const [updated] = await db.update(vehicleTypes).set(data).where(eq(vehicleTypes.id, id)).returning();
+    return updated;
   }
 
   async getProfile(userId: string): Promise<ProfileWithUser | undefined> {
