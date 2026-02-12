@@ -708,7 +708,7 @@ export default function BookMove() {
           <h1 className="text-2xl sm:text-3xl font-display font-bold" data-testid="text-page-title">{t("booking.title")}</h1>
         </div>
 
-        <div className="flex justify-between mb-6 relative">
+        <div className="flex justify-between gap-2 mb-6 relative">
           <div className="absolute top-4 left-0 right-0 h-0.5 bg-border -z-10" />
           {STEPS.map((label, i) => (
             <div key={`${label}-${i}`} className="flex flex-col items-center gap-1 bg-background px-1">
@@ -740,7 +740,7 @@ export default function BookMove() {
                     {loadingVehicles ? (
                       <div className="text-center py-8 text-muted-foreground">{t("booking.loadingVehicles")}</div>
                     ) : (
-                      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+                      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-4">
                         {vehicleTypes?.map((vt) => {
                           const isSelected = selectedVehicleId === vt.id;
                           const imgSrc = vehicleImages[vt.type];
@@ -750,14 +750,14 @@ export default function BookMove() {
                               data-testid={`vehicle-${vt.type}`}
                               onClick={() => form.setValue("vehicleTypeId", vt.id, { shouldValidate: true })}
                               className={`
-                                cursor-pointer rounded-xl border-2 p-3 flex flex-col items-center gap-1.5 transition-all
+                                cursor-pointer rounded-xl border-2 p-4 flex flex-col items-center gap-2 transition-all
                                 ${isSelected ? 'border-primary bg-primary/5 shadow-md' : 'border-border hover:border-primary/50'}
                               `}
                             >
                               {imgSrc ? (
-                                <img src={imgSrc} alt={tVehicleName(vt.type)} className="w-full h-20 object-contain" />
+                                <img src={imgSrc} alt={tVehicleName(vt.type)} className="w-full h-32 sm:h-36 object-contain" />
                               ) : (
-                                <Truck className={`w-8 h-8 ${isSelected ? 'text-primary' : 'text-muted-foreground'}`} />
+                                <Truck className={`w-10 h-10 ${isSelected ? 'text-primary' : 'text-muted-foreground'}`} />
                               )}
                               <span className="font-semibold text-sm text-center leading-tight">{tVehicleName(vt.type)}</span>
                               <span className="text-xs text-muted-foreground">{vt.maxWeight}kg {t("booking.maxWeight")}</span>
