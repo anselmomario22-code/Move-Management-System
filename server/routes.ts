@@ -1918,10 +1918,10 @@ export async function registerRoutes(
 
   app.post(api.moves.cancel.path, isAuthenticated, async (req: any, res) => {
     const userId = req.user.claims.sub;
-    const profile = await storage.getProfile(userId);
+    const allProfiles = await storage.getProfilesByUserId(userId);
     const id = parseInt(req.params.id);
     
-    if (!profile) {
+    if (!allProfiles || allProfiles.length === 0) {
       return res.status(403).json({ message: "Profile required" });
     }
 
@@ -1929,7 +1929,8 @@ export async function registerRoutes(
     
     if (!move) return res.status(404).json({ message: t("move.notFound", req) });
     
-    if (move.customerId !== profile.id) {
+    const isOwner = allProfiles.some(p => p.id === move.customerId);
+    if (!isOwner) {
       return res.status(403).json({ message: "You can only cancel your own moves" });
     }
 

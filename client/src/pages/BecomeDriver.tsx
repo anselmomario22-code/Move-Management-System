@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { DateInput } from "@/components/DateInput";
 import { useToast } from "@/hooks/use-toast";
 import {
   User,
@@ -384,13 +385,11 @@ export default function BecomeDriver() {
 
       <div className="space-y-2">
         <Label>{t("driverReg.dateOfBirth")}</Label>
-        <Input
-          type="date"
+        <DateInput
           value={formData.dateOfBirth}
-          onChange={(e) => updateField("dateOfBirth", e.target.value)}
+          onChange={(val) => updateField("dateOfBirth", val)}
           data-testid="input-date-of-birth"
         />
-        <p className="text-xs text-muted-foreground">{t("common.dateFormatHint")}: DD/MM/YYYY</p>
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -553,13 +552,11 @@ export default function BecomeDriver() {
           </div>
           <div className="space-y-2">
             <Label>{t("driverReg.driverLicenseExpiry")}</Label>
-            <Input
-              type="date"
+            <DateInput
               value={formData.driverLicenseExpiry}
-              onChange={(e) => updateField("driverLicenseExpiry", e.target.value)}
+              onChange={(val) => updateField("driverLicenseExpiry", val)}
               data-testid="input-license-expiry"
             />
-            <p className="text-xs text-muted-foreground">{t("common.dateFormatHint")}: DD/MM/YYYY</p>
           </div>
         </div>
       </div>

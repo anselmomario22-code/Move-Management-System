@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { LocationInput } from "@/components/LocationInput";
+import { DateInput } from "@/components/DateInput";
 import { MapContainer, TileLayer, Marker, Polyline } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -1095,9 +1096,14 @@ export default function BookMove() {
                           <FormItem>
                             <FormLabel>{t("booking.scheduleDateLabel")}</FormLabel>
                             <FormControl>
-                              <Input data-testid="input-schedule" type="datetime-local" className="h-12" {...field} />
+                              <DateInput
+                                data-testid="input-schedule"
+                                value={field.value || ""}
+                                onChange={field.onChange}
+                                includeTime
+                                minDate={new Date()}
+                              />
                             </FormControl>
-                            <p className="text-xs text-muted-foreground">{t("common.dateFormatHint")}: DD/MM/YYYY</p>
                             <FormMessage />
                           </FormItem>
                         )}

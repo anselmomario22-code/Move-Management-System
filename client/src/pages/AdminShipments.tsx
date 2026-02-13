@@ -3,6 +3,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { formatDate, formatDateTime } from "@/lib/date-format";
+import { DateInput } from "@/components/DateInput";
 import { formatCurrency } from "@/lib/currency";
 import { tVehicleName, useTranslation } from "@/lib/i18n";
 import {
@@ -342,24 +343,22 @@ export default function AdminShipments() {
             </div>
 
             <div className="flex flex-col gap-1">
-              <label className="text-xs font-medium text-muted-foreground">{t("admin.dateFrom")} (DD/MM/YYYY)</label>
-              <Input
-                type="date"
+              <label className="text-xs font-medium text-muted-foreground">{t("admin.dateFrom")}</label>
+              <DateInput
                 value={dateFrom}
-                onChange={(e) => setDateFrom(e.target.value)}
-                className="w-40"
+                onChange={setDateFrom}
                 data-testid="input-date-from"
+                className="w-40"
               />
             </div>
 
             <div className="flex flex-col gap-1">
-              <label className="text-xs font-medium text-muted-foreground">{t("admin.dateTo")} (DD/MM/YYYY)</label>
-              <Input
-                type="date"
+              <label className="text-xs font-medium text-muted-foreground">{t("admin.dateTo")}</label>
+              <DateInput
                 value={dateTo}
-                onChange={(e) => setDateTo(e.target.value)}
-                className="w-40"
+                onChange={setDateTo}
                 data-testid="input-date-to"
+                className="w-40"
               />
             </div>
 
