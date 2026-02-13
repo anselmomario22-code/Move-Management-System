@@ -63,6 +63,8 @@ export default function Login() {
 
       await queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
       await queryClient.invalidateQueries({ queryKey: ["/api/profiles/me"] });
+      await queryClient.refetchQueries({ queryKey: ["/api/auth/user"] });
+      await queryClient.refetchQueries({ queryKey: ["/api/profiles/me"] });
 
       toast({
         title: t("login.welcome"),
@@ -70,7 +72,7 @@ export default function Login() {
       });
 
       if (data.role === "driver") {
-        setLocation("/driver");
+        setLocation("/driver-dashboard");
       } else if (data.role === "admin") {
         setLocation("/admin");
       } else {

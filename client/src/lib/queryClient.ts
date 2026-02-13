@@ -1,10 +1,19 @@
 import { QueryClient, QueryFunction } from "@tanstack/react-query";
+import { getUserCurrencyCode } from "@/lib/currency";
 
 function getLanguageHeader(): string {
   try {
     return localStorage.getItem("language") || navigator.language || "en";
   } catch {
     return "en";
+  }
+}
+
+function getCurrencyHeader(): string {
+  try {
+    return getUserCurrencyCode();
+  } catch {
+    return "BRL";
   }
 }
 
@@ -22,6 +31,7 @@ export async function apiRequest(
 ): Promise<Response> {
   const headers: Record<string, string> = {
     "X-Language": getLanguageHeader(),
+    "X-Currency": getCurrencyHeader(),
   };
   if (data) {
     headers["Content-Type"] = "application/json";
@@ -47,6 +57,7 @@ export const getQueryFn: <T>(options: {
       credentials: "include",
       headers: {
         "X-Language": getLanguageHeader(),
+        "X-Currency": getCurrencyHeader(),
       },
     });
 

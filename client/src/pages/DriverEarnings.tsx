@@ -7,7 +7,7 @@ import { ArrowLeft, DollarSign, Clock, Wallet, TrendingUp, ExternalLink, AlertCi
 import { Link, useLocation } from "wouter";
 import { formatShortDate } from "@/lib/date-format";
 import type { MoveWithDetails } from "@shared/schema";
-import { formatCurrency } from "@/lib/currency";
+import { formatCurrency, getUserCurrencyCode } from "@/lib/currency";
 import { useTranslation } from "@/lib/i18n";
 
 interface EarningsData {
@@ -136,21 +136,21 @@ export default function DriverEarnings() {
                       </div>
                       <div className="text-right shrink-0 ml-3">
                         <div className="font-bold text-green-600" data-testid={`text-earning-${move.id}`}>
-                          +{formatCurrency(driverEarning, move.currency || "BRL")}
+                          +{formatCurrency(driverEarning, move.currency || getUserCurrencyCode())}
                         </div>
                         {move.tip && move.tip > 0 && (
                           <div className="text-xs text-muted-foreground">
-                            +{formatCurrency(move.tip, move.currency || "BRL")} {t("earnings.tip")}
+                            +{formatCurrency(move.tip, move.currency || getUserCurrencyCode())} {t("earnings.tip")}
                           </div>
                         )}
                       </div>
                     </div>
                     <div className="flex items-center gap-2 text-[10px] text-muted-foreground">
-                      <span>{t("earnings.serviceTotal")}: {formatCurrency(move.price, move.currency || "BRL")}</span>
+                      <span>{t("earnings.serviceTotal")}: {formatCurrency(move.price, move.currency || getUserCurrencyCode())}</span>
                       <span>×</span>
                       <span>{commissionPercent}%</span>
                       <span>=</span>
-                      <span className="text-green-600 font-medium">{formatCurrency(driverEarning, move.currency || "BRL")}</span>
+                      <span className="text-green-600 font-medium">{formatCurrency(driverEarning, move.currency || getUserCurrencyCode())}</span>
                     </div>
                   </div>
                 );

@@ -21,7 +21,7 @@ const roleConfig = {
   },
   driver: {
     icon: Truck,
-    path: "/driver",
+    path: "/driver-dashboard",
     labelKey: "role.driver" as const,
     switchedKey: "driver.switchedToDriver" as const,
   },
@@ -50,8 +50,10 @@ export function RoleSwitchBanner({ currentRole }: RoleSwitchBannerProps) {
       return apiRequest(api.profiles.switchRole.method, api.profiles.switchRole.path, { activeRole });
     },
     onSuccess: async (_res: any, activeRole: string) => {
-      queryClient.invalidateQueries({ queryKey: [api.profiles.me.path] });
-      queryClient.invalidateQueries({ queryKey: ["/api/profiles/roles"] });
+      await queryClient.invalidateQueries({ queryKey: [api.profiles.me.path] });
+      await queryClient.invalidateQueries({ queryKey: ["/api/profiles/roles"] });
+      await queryClient.refetchQueries({ queryKey: [api.profiles.me.path] });
+      await queryClient.refetchQueries({ queryKey: ["/api/profiles/roles"] });
       const config = roleConfig[activeRole as keyof typeof roleConfig];
       toast({
         title: `${t("nav.switchTo")} ${t(config.labelKey)}`,

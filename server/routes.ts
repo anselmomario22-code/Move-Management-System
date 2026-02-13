@@ -666,10 +666,11 @@ export async function registerRoutes(
         const hCount = input.helpersCount ?? (input.requiresHelper ? 1 : 0);
         const helperFeeEach = 10000;
         const helper = hCount * helperFeeEach;
+        const fallbackCurrency = (req.query.currency as string) || (req.headers['x-currency'] as string) || 'BRL';
         res.json({
           price: base + distance + helper,
           breakdown: { baseFare: base, distanceCost: distance, helpersCost: helper, helpersCount: hCount, helperFeeEach, total: base + distance + helper },
-          currency: 'BRL',
+          currency: fallbackCurrency,
         });
       }
     } catch (err) {
@@ -680,8 +681,9 @@ export async function registerRoutes(
     }
   });
 
-  app.get("/api/helper-pricing", async (req, res) => {
+  app.get("/api/helper-pricing", async (req: any, res) => {
     try {
+      const clientCurrency = req.headers['x-currency'] as string || '';
       const countryCode = (req.query.country as string || "BR").toUpperCase();
       const vehicleTypeId = req.query.vehicleTypeId ? parseInt(req.query.vehicleTypeId as string) : undefined;
 
@@ -738,9 +740,11 @@ export async function registerRoutes(
         }
       }
 
-      res.json({ helperFeeEach, currency });
+      const responseCurrency = clientCurrency || currency;
+      res.json({ helperFeeEach, currency: responseCurrency });
     } catch (err) {
-      res.json({ helperFeeEach: 10000, currency: "BRL" });
+      const fallbackCurrency = (req.headers['x-currency'] as string) || "BRL";
+      res.json({ helperFeeEach: 10000, currency: fallbackCurrency });
     }
   });
 
@@ -987,6 +991,9 @@ export async function registerRoutes(
         if (loginErr) {
           console.error("Login error:", loginErr);
           return res.status(500).json({ message: t("auth.loginError", req) });
+        }
+        if (req.session) {
+          req.session.activeRole = activeRole;
         }
         const availableRoles = allProfiles.map(p => p.role);
         res.json({
@@ -1676,10 +1683,20 @@ export async function registerRoutes(
 
   app.post(api.moves.create.path, isAuthenticated, async (req: any, res) => {
     const userId = req.user.claims.sub;
-    const profile = await storage.getProfile(userId);
+    const activeRole = req.user.activeRole || req.session?.activeRole;
     
-    const isActingAsDriver = profile?.role === 'driver' || 
-      (profile?.activeRole === 'driver' && profile?.canBeDriver && profile?.verificationStatus === 'approved');
+    let profile;
+    if (activeRole) {
+      profile = await storage.getProfileByRole(userId, activeRole);
+    }
+    if (!profile) {
+      profile = await storage.getProfileByRole(userId, 'customer');
+    }
+    if (!profile) {
+      profile = await storage.getProfile(userId);
+    }
+    
+    const isActingAsDriver = profile?.role === 'driver' && activeRole === 'driver';
     
     if (!profile || isActingAsDriver) {
       return res.status(403).json({ message: t("booking.onlyCustomers", req) });

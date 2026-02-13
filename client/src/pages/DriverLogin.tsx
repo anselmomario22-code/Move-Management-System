@@ -20,7 +20,7 @@ export default function DriverLogin() {
 
   useEffect(() => {
     if (user) {
-      setLocation("/driver");
+      setLocation("/driver-dashboard");
     }
   }, [user, setLocation]);
 
@@ -63,6 +63,8 @@ export default function DriverLogin() {
 
       await queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
       await queryClient.invalidateQueries({ queryKey: ["/api/profiles/me"] });
+      await queryClient.refetchQueries({ queryKey: ["/api/auth/user"] });
+      await queryClient.refetchQueries({ queryKey: ["/api/profiles/me"] });
 
       toast({
         title: t("login.welcome"),
@@ -74,7 +76,7 @@ export default function DriverLogin() {
       } else if (data.role === "admin") {
         setLocation("/admin");
       } else {
-        setLocation("/driver");
+        setLocation("/driver-dashboard");
       }
     } catch (err) {
       toast({

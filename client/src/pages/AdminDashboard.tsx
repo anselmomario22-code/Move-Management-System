@@ -5,6 +5,7 @@ import { useProfile } from "@/hooks/use-profiles";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useTranslation } from "@/lib/i18n";
+import { formatCurrency } from "@/lib/currency";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -38,12 +39,6 @@ interface DashboardStats {
   failedPayments: number;
 }
 
-function formatBRL(cents: number): string {
-  return new Intl.NumberFormat("pt-BR", {
-    style: "currency",
-    currency: "BRL",
-  }).format(cents / 100);
-}
 
 export default function AdminDashboard() {
   const { user } = useAuth();
@@ -171,7 +166,7 @@ export default function AdminDashboard() {
     { title: t("admin.totalShipments"), value: stats?.totalMoves ?? 0, icon: Package, testId: "kpi-total-shipments" },
     { title: t("admin.activeShipments"), value: stats?.activeMoves ?? 0, icon: Truck, testId: "kpi-active-shipments" },
     { title: t("admin.completedToday"), value: stats?.completedToday ?? 0, icon: CheckCircle, testId: "kpi-completed-today" },
-    { title: t("admin.revenue"), value: formatBRL(stats?.revenue ?? 0), icon: DollarSign, testId: "kpi-revenue" },
+    { title: t("admin.revenue"), value: formatCurrency(stats?.revenue ?? 0), icon: DollarSign, testId: "kpi-revenue" },
     { title: t("admin.driversOnline"), value: stats?.driversOnline ?? 0, icon: Users, testId: "kpi-drivers-online" },
     { title: t("admin.failedPayments"), value: stats?.failedPayments ?? 0, icon: AlertTriangle, testId: "kpi-failed-payments" },
   ];
@@ -321,7 +316,7 @@ export default function AdminDashboard() {
                   <div className="flex items-center gap-2">
                     {shipment.price != null && (
                       <span className="text-sm font-medium text-foreground" data-testid={`text-shipment-price-${shipment.id}`}>
-                        {formatBRL(shipment.price)}
+                        {formatCurrency(shipment.price)}
                       </span>
                     )}
                     <Badge

@@ -11,7 +11,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { PaymentDialog } from "./PaymentDialog";
-import { formatCurrency } from "@/lib/currency";
+import { formatCurrency, getUserCurrencyCode } from "@/lib/currency";
 import { useTranslation, tVehicleName } from "@/lib/i18n";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 
@@ -123,7 +123,7 @@ export function MoveCard({ move, isDriverView, onAction, actionLabel, actionVari
         </div>
         <div className="text-right">
           <div className="text-xl font-display font-bold text-primary" data-testid={`text-price-${move.id}`}>
-            {formatCurrency(move.price, move.currency || "BRL")}
+            {formatCurrency(move.price, move.currency || getUserCurrencyCode())}
           </div>
           {move.vehicleType && (
             <div className="text-xs text-muted-foreground font-medium flex items-center justify-end gap-1">
@@ -345,48 +345,48 @@ export function MoveCard({ move, isDriverView, onAction, actionLabel, actionVari
                     {breakdown.baseFare != null && (
                       <div className="flex justify-between text-xs">
                         <span className="text-muted-foreground">{t("moveCard.baseFare")}</span>
-                        <span>{formatCurrency(breakdown.baseFare, move.currency || "BRL")}</span>
+                        <span>{formatCurrency(breakdown.baseFare, move.currency || getUserCurrencyCode())}</span>
                       </div>
                     )}
                     {breakdown.distanceCost != null && breakdown.distanceCost > 0 && (
                       <div className="flex justify-between text-xs">
                         <span className="text-muted-foreground">{t("moveCard.distanceCost")}</span>
-                        <span>{formatCurrency(breakdown.distanceCost, move.currency || "BRL")}</span>
+                        <span>{formatCurrency(breakdown.distanceCost, move.currency || getUserCurrencyCode())}</span>
                       </div>
                     )}
                     {breakdown.durationCost != null && breakdown.durationCost > 0 && (
                       <div className="flex justify-between text-xs">
                         <span className="text-muted-foreground">{t("moveCard.durationCost")}</span>
-                        <span>{formatCurrency(breakdown.durationCost, move.currency || "BRL")}</span>
+                        <span>{formatCurrency(breakdown.durationCost, move.currency || getUserCurrencyCode())}</span>
                       </div>
                     )}
                     {breakdown.helpersCount > 0 && (
                       <div className="flex justify-between text-xs">
                         <span className="text-muted-foreground">{t("moveCard.helpersCost")} (x{breakdown.helpersCount})</span>
-                        <span>{formatCurrency(breakdown.helpersCost || 0, move.currency || "BRL")}</span>
+                        <span>{formatCurrency(breakdown.helpersCost || 0, move.currency || getUserCurrencyCode())}</span>
                       </div>
                     )}
                     {breakdown.stairsCost > 0 && (
                       <div className="flex justify-between text-xs">
                         <span className="text-muted-foreground">{t("moveCard.stairsCost")}</span>
-                        <span>{formatCurrency(breakdown.stairsCost, move.currency || "BRL")}</span>
+                        <span>{formatCurrency(breakdown.stairsCost, move.currency || getUserCurrencyCode())}</span>
                       </div>
                     )}
                     {breakdown.extraStopsCost > 0 && (
                       <div className="flex justify-between text-xs">
                         <span className="text-muted-foreground">{t("moveCard.extraStopsCost")}</span>
-                        <span>{formatCurrency(breakdown.extraStopsCost, move.currency || "BRL")}</span>
+                        <span>{formatCurrency(breakdown.extraStopsCost, move.currency || getUserCurrencyCode())}</span>
                       </div>
                     )}
                     {breakdown.waitingCost > 0 && (
                       <div className="flex justify-between text-xs">
                         <span className="text-muted-foreground">{t("moveCard.waitingCost")}</span>
-                        <span>{formatCurrency(breakdown.waitingCost, move.currency || "BRL")}</span>
+                        <span>{formatCurrency(breakdown.waitingCost, move.currency || getUserCurrencyCode())}</span>
                       </div>
                     )}
                     <div className="border-t border-border/50 pt-1.5 flex justify-between text-xs font-semibold">
                       <span>{t("moveCard.totalPrice")}</span>
-                      <span className="text-primary">{formatCurrency(move.price, move.currency || "BRL")}</span>
+                      <span className="text-primary">{formatCurrency(move.price, move.currency || getUserCurrencyCode())}</span>
                     </div>
                   </div>
                 )}
@@ -475,15 +475,15 @@ export function MoveCard({ move, isDriverView, onAction, actionLabel, actionVari
             <div className="space-y-3 p-4 rounded-md bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800">
               <div className="flex justify-between items-center text-sm">
                 <span className="text-muted-foreground">{t("cancel.originalPrice")}</span>
-                <span className="font-medium">{formatCurrency((move.price || 0) / 100)}</span>
+                <span className="font-medium">{formatCurrency(move.price || 0, move.currency || getUserCurrencyCode())}</span>
               </div>
               <div className="flex justify-between items-center text-sm text-amber-700 dark:text-amber-400">
                 <span>{t("cancel.feeLabel")} ({cancelFeePercent}%)</span>
-                <span className="font-medium">-{formatCurrency(feeAmount / 100)}</span>
+                <span className="font-medium">-{formatCurrency(feeAmount, move.currency || getUserCurrencyCode())}</span>
               </div>
               <div className="border-t border-amber-200 dark:border-amber-700 pt-2 flex justify-between items-center">
                 <span className="font-medium">{t("cancel.refundAmount")}</span>
-                <span className="font-bold text-primary">{formatCurrency(refundAmount / 100)}</span>
+                <span className="font-bold text-primary">{formatCurrency(refundAmount, move.currency || getUserCurrencyCode())}</span>
               </div>
             </div>
           )}
