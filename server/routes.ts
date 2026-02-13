@@ -3,7 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { setupAuth, registerAuthRoutes, isAuthenticated } from "./replit_integrations/auth";
 import { registerObjectStorageRoutes } from "./replit_integrations/object_storage";
-import { isAdmin, isAdminMaster } from "./admin";
+import { isAdmin, isAdminMaster, isUltraAdmin } from "./admin";
 import { calculatePrice } from "./pricing";
 import { api } from "@shared/routes";
 import { z } from "zod";
@@ -43,9 +43,10 @@ const VEHICLE_HIERARCHY: Record<string, number> = {
   minivan: 3,
   panelvan: 4,
   refrigerated_van: 5,
-  light_truck: 6,
-  medium_truck: 7,
-  heavy_truck: 8,
+  freezer: 6,
+  light_truck: 7,
+  medium_truck: 8,
+  heavy_truck: 9,
 };
 
 function getCompatibleVehicleTypes(driverVehicleType: string): string[] {
@@ -89,12 +90,29 @@ async function seedVehicleTypes() {
       { type: 'light_truck' as const, name: 'Light Truck', description: 'Home moves, large items', maxWeight: 2000, maxVolume: '4m x 2m x 2m', basePrice: 5000, pricePerKm: 300, icon: 'truck' },
       { type: 'medium_truck' as const, name: 'Medium Truck', description: 'Full home relocations', maxWeight: 5000, maxVolume: '6m x 2.5m x 2.5m', basePrice: 8000, pricePerKm: 400, icon: 'truck' },
       { type: 'heavy_truck' as const, name: 'Heavy Truck', description: 'Commercial, industrial', maxWeight: 10000, maxVolume: '8m x 2.5m x 3m', basePrice: 15000, pricePerKm: 600, icon: 'truck' },
+      { type: 'freezer' as const, name: 'Freezer', description: 'Temperature-controlled, frozen goods', maxWeight: 3000, maxVolume: '5m x 2m x 2.2m', basePrice: 10000, pricePerKm: 500, icon: 'truck' },
     ];
     
     for (const vt of vehicleData) {
       await db.insert(vehicleTypes).values(vt);
     }
     console.log('Seeded vehicle types');
+  } else {
+    const existingTypes = await storage.getVehicleTypes();
+    const hasFreezer = existingTypes.some(v => v.type === 'freezer');
+    if (!hasFreezer) {
+      await db.insert(vehicleTypes).values({
+        type: 'freezer' as any,
+        name: 'Freezer',
+        description: 'Temperature-controlled, frozen goods',
+        maxWeight: 3000,
+        maxVolume: '5m x 2m x 2.2m',
+        basePrice: 10000,
+        pricePerKm: 500,
+        icon: 'truck',
+      });
+      console.log('Seeded freezer vehicle type');
+    }
   }
 }
 
@@ -2225,9 +2243,16 @@ export async function registerRoutes(
           .regex(/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?`~]/, "Password must contain a special character"),
         firstName: z.string().min(1),
         lastName: z.string().min(1),
-        adminLevel: z.enum(['master', 'restricted']),
+        adminLevel: z.enum(['ultra', 'master', 'restricted']),
         adminPermissions: z.array(z.string()).optional().default([]),
       }).parse(req.body);
+
+      if (adminLevel === 'ultra') {
+        const ultraCount = await storage.getUltraAdminCount();
+        if (ultraCount >= 2) {
+          return res.status(400).json({ message: "Maximum of 2 Ultra Admin Masters reached" });
+        }
+      }
 
       const existingUser = await db.query.users.findFirst({
         where: (u, { eq: eq2 }) => eq2(u.email, email)
@@ -2364,13 +2389,25 @@ export async function registerRoutes(
     try {
       const targetUserId = req.params.userId;
       const { adminLevel, adminPermissions } = z.object({
-        adminLevel: z.enum(['master', 'restricted']).optional(),
+        adminLevel: z.enum(['ultra', 'master', 'restricted']).optional(),
         adminPermissions: z.array(z.string()).optional(),
       }).parse(req.body);
 
       const profile = await storage.getProfile(targetUserId);
       if (!profile || profile.role !== 'admin') {
         return res.status(404).json({ message: "Admin não encontrado" });
+      }
+
+      if (adminLevel === 'ultra') {
+        const ultraCount = await storage.getUltraAdminCount();
+        if (ultraCount >= 2) {
+          return res.status(400).json({ message: "Maximum of 2 Ultra Admin Masters reached" });
+        }
+      }
+
+      const { ULTRA_ADMIN_EMAIL: ultraEmail } = await import("@shared/schema");
+      if (profile.user?.email?.toLowerCase() === ultraEmail.toLowerCase() && adminLevel && adminLevel !== 'ultra') {
+        return res.status(400).json({ message: "Cannot demote the permanent Ultra Admin Master" });
       }
 
       const updates: Record<string, any> = {};
@@ -3072,6 +3109,357 @@ export async function registerRoutes(
     });
     
     res.json(setting);
+  });
+
+  // ===== Ultra Admin Master Management =====
+  app.post('/api/admin/promote-ultra', isAuthenticated, isAdmin, isUltraAdmin, async (req: any, res) => {
+    try {
+      const { email } = z.object({ email: z.string().email() }).parse(req.body);
+      const ultraCount = await storage.getUltraAdminCount();
+      if (ultraCount >= 2) {
+        return res.status(400).json({ message: "Maximum of 2 Ultra Admin Masters reached" });
+      }
+      const targetUser = await db.query.users.findFirst({
+        where: (u, { eq: eq2 }) => eq2(u.email, email)
+      });
+      if (!targetUser) {
+        return res.status(404).json({ message: "User not found" });
+      }
+      const adminProfile = await storage.getProfileByRole(targetUser.id, 'admin');
+      if (!adminProfile) {
+        return res.status(400).json({ message: "User must be an admin first" });
+      }
+      if (adminProfile.adminLevel === 'ultra') {
+        return res.status(400).json({ message: "User is already an Ultra Admin Master" });
+      }
+      await storage.updateProfileByRole(targetUser.id, 'admin', { adminLevel: 'ultra' as any });
+      await storage.createAuditLog({
+        userId: req.user.claims.sub,
+        action: 'ultra_admin_promoted',
+        entityType: 'profile',
+        entityId: targetUser.id,
+        details: { email } as any,
+      });
+      res.json({ success: true, email });
+    } catch (err) {
+      if (err instanceof z.ZodError) return res.status(400).json({ message: err.errors[0].message });
+      console.error("Promote ultra admin error:", err);
+      res.status(500).json({ message: "Error promoting ultra admin" });
+    }
+  });
+
+  app.post('/api/admin/demote-ultra', isAuthenticated, isAdmin, isUltraAdmin, async (req: any, res) => {
+    try {
+      const { email } = z.object({ email: z.string().email() }).parse(req.body);
+      const { ULTRA_ADMIN_EMAIL } = await import("@shared/schema");
+      if (email.toLowerCase() === ULTRA_ADMIN_EMAIL.toLowerCase()) {
+        return res.status(400).json({ message: "Cannot demote the permanent Ultra Admin Master" });
+      }
+      const targetUser = await db.query.users.findFirst({
+        where: (u, { eq: eq2 }) => eq2(u.email, email)
+      });
+      if (!targetUser) return res.status(404).json({ message: "User not found" });
+      await storage.updateProfileByRole(targetUser.id, 'admin', { adminLevel: 'master' as any });
+      await storage.createAuditLog({
+        userId: req.user.claims.sub,
+        action: 'ultra_admin_demoted',
+        entityType: 'profile',
+        entityId: targetUser.id,
+        details: { email } as any,
+      });
+      res.json({ success: true });
+    } catch (err) {
+      console.error("Demote ultra admin error:", err);
+      res.status(500).json({ message: "Error demoting ultra admin" });
+    }
+  });
+
+  app.get('/api/admin/ultra-admins', isAuthenticated, isAdmin, async (req: any, res) => {
+    const allProfiles = await storage.getAllProfiles();
+    const ultraAdmins = allProfiles.filter(p => p.role === 'admin' && p.adminLevel === 'ultra');
+    res.json(ultraAdmins);
+  });
+
+  // ===== Vehicle Admin Management =====
+  app.put('/api/admin/vehicle-types/:id', isAuthenticated, isAdmin, isAdminMaster, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const updates = z.object({
+        name: z.string().optional(),
+        description: z.string().optional(),
+        maxWeight: z.number().min(0).optional(),
+        maxVolume: z.string().optional(),
+        basePrice: z.number().min(0).optional(),
+        pricePerKm: z.number().min(0).optional(),
+      }).parse(req.body);
+      const updated = await storage.updateVehicleType(id, updates);
+      if (!updated) return res.status(404).json({ message: "Vehicle type not found" });
+      await storage.createAuditLog({
+        userId: req.user.claims.sub,
+        action: 'vehicle_type_updated',
+        entityType: 'vehicle_type',
+        entityId: String(id),
+        details: updates as any,
+      });
+      res.json(updated);
+    } catch (err) {
+      if (err instanceof z.ZodError) return res.status(400).json({ message: err.errors[0].message });
+      res.status(500).json({ message: "Error updating vehicle type" });
+    }
+  });
+
+  // ===== Financial Routes (Ultra Admin Only) =====
+  app.get('/api/ultra/financial/summary', isAuthenticated, isAdmin, isUltraAdmin, async (req: any, res) => {
+    const summary = await storage.getFinancialSummary();
+    res.json(summary);
+  });
+
+  app.get('/api/ultra/financial/transactions', isAuthenticated, isAdmin, isUltraAdmin, async (req: any, res) => {
+    const { type, status, limit } = req.query;
+    const transactions = await storage.getFinancialTransactions({
+      type: type as string,
+      status: status as string,
+      limit: limit ? parseInt(limit as string) : undefined,
+    });
+    res.json(transactions);
+  });
+
+  app.post('/api/ultra/financial/transactions', isAuthenticated, isAdmin, isUltraAdmin, async (req: any, res) => {
+    try {
+      const data = z.object({
+        type: z.enum(["deposit", "withdrawal", "transfer", "commission", "refund", "adjustment"]),
+        amount: z.number().min(1),
+        currency: z.string().default("BRL"),
+        description: z.string().optional(),
+        fromAccountId: z.string().optional(),
+        toAccountId: z.string().optional(),
+        reference: z.string().optional(),
+        bankDetails: z.record(z.any()).optional(),
+      }).parse(req.body);
+      const tx = await storage.createFinancialTransaction({
+        ...data,
+        status: 'pending',
+        createdBy: req.user.claims.sub,
+      });
+      await storage.createAuditLog({
+        userId: req.user.claims.sub,
+        action: 'financial_transaction_created',
+        entityType: 'financial_transaction',
+        entityId: String(tx.id),
+        details: data as any,
+      });
+      res.status(201).json(tx);
+    } catch (err) {
+      if (err instanceof z.ZodError) return res.status(400).json({ message: err.errors[0].message });
+      res.status(500).json({ message: "Error creating transaction" });
+    }
+  });
+
+  app.patch('/api/ultra/financial/transactions/:id', isAuthenticated, isAdmin, isUltraAdmin, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const { status } = z.object({ status: z.enum(["pending", "processing", "completed", "failed", "cancelled"]) }).parse(req.body);
+      const updated = await storage.updateFinancialTransaction(id, {
+        status: status as any,
+        processedAt: status === 'completed' || status === 'failed' ? new Date() : undefined,
+      });
+      await storage.createAuditLog({
+        userId: req.user.claims.sub,
+        action: 'financial_transaction_updated',
+        entityType: 'financial_transaction',
+        entityId: String(id),
+        details: { status } as any,
+      });
+      res.json(updated);
+    } catch (err) {
+      if (err instanceof z.ZodError) return res.status(400).json({ message: err.errors[0].message });
+      res.status(500).json({ message: "Error updating transaction" });
+    }
+  });
+
+  app.get('/api/ultra/withdrawals', isAuthenticated, isAdmin, isUltraAdmin, async (req: any, res) => {
+    const { userId, status } = req.query;
+    const requests = await storage.getWithdrawalRequests({
+      userId: userId as string,
+      status: status as string,
+    });
+    res.json(requests);
+  });
+
+  app.post('/api/ultra/withdrawals', isAuthenticated, isAdmin, isUltraAdmin, async (req: any, res) => {
+    try {
+      const data = z.object({
+        userId: z.string(),
+        amount: z.number().min(1),
+        currency: z.string().default("BRL"),
+        bankName: z.string().optional(),
+        bankAgency: z.string().optional(),
+        bankAccount: z.string().optional(),
+        pixKey: z.string().optional(),
+        notes: z.string().optional(),
+      }).parse(req.body);
+      const req2 = await storage.createWithdrawalRequest({
+        ...data,
+        status: 'pending',
+      });
+      await storage.createAuditLog({
+        userId: req.user.claims.sub,
+        action: 'withdrawal_created',
+        entityType: 'withdrawal_request',
+        entityId: String(req2.id),
+        details: data as any,
+      });
+      res.status(201).json(req2);
+    } catch (err) {
+      if (err instanceof z.ZodError) return res.status(400).json({ message: err.errors[0].message });
+      res.status(500).json({ message: "Error creating withdrawal" });
+    }
+  });
+
+  app.patch('/api/ultra/withdrawals/:id', isAuthenticated, isAdmin, isUltraAdmin, async (req: any, res) => {
+    try {
+      const id = parseInt(req.params.id);
+      const { status, notes } = z.object({
+        status: z.enum(["pending", "processing", "completed", "failed", "cancelled"]),
+        notes: z.string().optional(),
+      }).parse(req.body);
+      const updated = await storage.updateWithdrawalRequest(id, {
+        status: status as any,
+        notes: notes || undefined,
+        processedBy: req.user.claims.sub,
+        processedAt: status === 'completed' || status === 'failed' ? new Date() : undefined,
+      });
+      await storage.createAuditLog({
+        userId: req.user.claims.sub,
+        action: 'withdrawal_updated',
+        entityType: 'withdrawal_request',
+        entityId: String(id),
+        details: { status, notes } as any,
+      });
+      res.json(updated);
+    } catch (err) {
+      if (err instanceof z.ZodError) return res.status(400).json({ message: err.errors[0].message });
+      res.status(500).json({ message: "Error updating withdrawal" });
+    }
+  });
+
+  // ===== Reports (Ultra Admin) =====
+  app.get('/api/ultra/reports/overview', isAuthenticated, isAdmin, isUltraAdmin, async (req: any, res) => {
+    try {
+      const stats = await storage.getDashboardStats();
+      const financialSummary = await storage.getFinancialSummary();
+      const recentTransactions = await storage.getFinancialTransactions({ limit: 10 });
+      const pendingWithdrawals = await storage.getWithdrawalRequests({ status: 'pending' });
+      const allProfiles = await storage.getAllProfiles();
+      const adminProfiles = allProfiles.filter(p => p.role === 'admin');
+      const driverProfiles = allProfiles.filter(p => p.role === 'driver');
+      const customerProfiles = allProfiles.filter(p => p.role === 'customer');
+      
+      res.json({
+        stats,
+        financialSummary,
+        recentTransactions,
+        pendingWithdrawals: pendingWithdrawals.length,
+        adminCount: adminProfiles.length,
+        driverCount: driverProfiles.length,
+        customerCount: customerProfiles.length,
+        ultraAdmins: adminProfiles.filter(p => p.adminLevel === 'ultra').map(p => ({
+          email: p.user?.email,
+          name: `${p.user?.firstName || ''} ${p.user?.lastName || ''}`.trim(),
+        })),
+      });
+    } catch (err) {
+      console.error("Report overview error:", err);
+      res.status(500).json({ message: "Error generating report" });
+    }
+  });
+
+  app.get('/api/ultra/reports/moves', isAuthenticated, isAdmin, isUltraAdmin, async (req: any, res) => {
+    try {
+      const { dateFrom, dateTo, status, city } = req.query;
+      const filters: any = {};
+      if (status) filters.status = status;
+      if (city) filters.city = city;
+      if (dateFrom) filters.dateFrom = new Date(dateFrom as string);
+      if (dateTo) filters.dateTo = new Date(dateTo as string);
+      const allMoves = await storage.getAllMoves(filters);
+      const totalRevenue = allMoves.filter(m => m.status === 'completed').reduce((sum, m) => sum + m.price, 0);
+      res.json({
+        moves: allMoves,
+        totalCount: allMoves.length,
+        completedCount: allMoves.filter(m => m.status === 'completed').length,
+        cancelledCount: allMoves.filter(m => m.status === 'cancelled').length,
+        pendingCount: allMoves.filter(m => m.status === 'pending').length,
+        totalRevenue,
+      });
+    } catch (err) {
+      console.error("Report moves error:", err);
+      res.status(500).json({ message: "Error generating moves report" });
+    }
+  });
+
+  app.get('/api/ultra/reports/drivers', isAuthenticated, isAdmin, isUltraAdmin, async (req: any, res) => {
+    try {
+      const driverProfiles = await storage.getDriverProfiles();
+      const driversWithEarnings = driverProfiles.map(d => ({
+        id: d.id,
+        userId: d.userId,
+        name: `${d.user?.firstName || ''} ${d.user?.lastName || ''}`.trim(),
+        email: d.user?.email,
+        phone: d.phone,
+        vehicleType: d.vehicleType?.name,
+        rating: d.rating,
+        totalMoves: d.totalMoves,
+        totalEarnings: d.totalEarnings,
+        pendingEarnings: d.pendingEarnings,
+        withdrawnEarnings: d.withdrawnEarnings,
+        isAvailable: d.isAvailable,
+        verificationStatus: d.verificationStatus,
+      }));
+      res.json({ drivers: driversWithEarnings, totalDrivers: driversWithEarnings.length });
+    } catch (err) {
+      console.error("Report drivers error:", err);
+      res.status(500).json({ message: "Error generating drivers report" });
+    }
+  });
+
+  app.get('/api/ultra/reports/financial', isAuthenticated, isAdmin, isUltraAdmin, async (req: any, res) => {
+    try {
+      const summary = await storage.getFinancialSummary();
+      const transactions = await storage.getFinancialTransactions({ limit: 500 });
+      const withdrawals = await storage.getWithdrawalRequests({});
+      const auditLogsList = await storage.getAuditLogs(200);
+      const financialAudits = auditLogsList.filter(a => 
+        a.action.includes('financial') || a.action.includes('withdrawal') || a.action.includes('payment')
+      );
+      res.json({
+        summary,
+        transactions,
+        withdrawals,
+        auditTrail: financialAudits,
+      });
+    } catch (err) {
+      console.error("Financial report error:", err);
+      res.status(500).json({ message: "Error generating financial report" });
+    }
+  });
+
+  // Bank API integration placeholder
+  app.post('/api/ultra/bank/connect', isAuthenticated, isAdmin, isUltraAdmin, async (req: any, res) => {
+    res.json({
+      message: "Bank API integration endpoint ready. Configure bank credentials in platform settings.",
+      supportedBanks: ["Banco do Brasil", "Itau", "Bradesco", "Santander", "Nubank", "Inter", "C6 Bank"],
+      requiredFields: ["bankCode", "agencyNumber", "accountNumber", "accountType", "apiKey"],
+      status: "awaiting_configuration",
+    });
+  });
+
+  app.get('/api/ultra/bank/status', isAuthenticated, isAdmin, isUltraAdmin, async (req: any, res) => {
+    const bankConfig = await storage.getSetting('bank_api_config');
+    res.json({
+      configured: !!bankConfig,
+      status: bankConfig ? 'connected' : 'not_configured',
+    });
   });
 
   return httpServer;

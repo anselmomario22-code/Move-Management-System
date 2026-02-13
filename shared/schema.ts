@@ -8,9 +8,9 @@ import { users } from "./models/auth";
 
 export const roleEnum = pgEnum("role", ["customer", "driver", "admin"]);
 export const accountTypeEnum = pgEnum("account_type", ["person", "company"]);
-export const adminLevelEnum = pgEnum("admin_level", ["master", "restricted"]);
+export const adminLevelEnum = pgEnum("admin_level", ["ultra", "master", "restricted"]);
 export const moveStatusEnum = pgEnum("move_status", ["pending", "accepted", "in_progress", "completed", "cancelled"]);
-export const vehicleTypeEnum = pgEnum("vehicle_type", ["motorcycle", "sedan", "minivan", "panelvan", "light_truck", "medium_truck", "heavy_truck", "refrigerated_van"]);
+export const vehicleTypeEnum = pgEnum("vehicle_type", ["motorcycle", "sedan", "minivan", "panelvan", "light_truck", "medium_truck", "heavy_truck", "refrigerated_van", "freezer"]);
 export const verificationStatusEnum = pgEnum("verification_status", ["pending", "approved", "rejected"]);
 
 export const shipmentStatusEnum = pgEnum("shipment_status", [
@@ -302,6 +302,54 @@ export const paymentsRelations = relations(payments, ({ one }) => ({
     references: [moves.id],
   }),
 }));
+
+export const financialTransactionTypeEnum = pgEnum("financial_transaction_type", ["deposit", "withdrawal", "transfer", "commission", "refund", "adjustment"]);
+export const financialTransactionStatusEnum = pgEnum("financial_transaction_status", ["pending", "processing", "completed", "failed", "cancelled"]);
+
+export const financialTransactions = pgTable("financial_transactions", {
+  id: serial("id").primaryKey(),
+  type: financialTransactionTypeEnum("type").notNull(),
+  status: financialTransactionStatusEnum("status").default("pending").notNull(),
+  amount: integer("amount").notNull(),
+  currency: varchar("currency", { length: 10 }).notNull().default("BRL"),
+  description: text("description"),
+  fromAccountId: varchar("from_account_id"),
+  toAccountId: varchar("to_account_id"),
+  moveId: integer("move_id").references(() => moves.id),
+  reference: text("reference"),
+  bankDetails: jsonb("bank_details").$type<Record<string, any>>(),
+  metadata: jsonb("metadata").$type<Record<string, any>>(),
+  createdBy: varchar("created_by").references(() => users.id),
+  createdAt: timestamp("created_at").defaultNow(),
+  processedAt: timestamp("processed_at"),
+});
+
+export const withdrawalRequests = pgTable("withdrawal_requests", {
+  id: serial("id").primaryKey(),
+  userId: varchar("user_id").notNull().references(() => users.id),
+  amount: integer("amount").notNull(),
+  currency: varchar("currency", { length: 10 }).notNull().default("BRL"),
+  status: financialTransactionStatusEnum("status").default("pending").notNull(),
+  bankName: text("bank_name"),
+  bankAgency: text("bank_agency"),
+  bankAccount: text("bank_account"),
+  pixKey: text("pix_key"),
+  notes: text("notes"),
+  processedBy: varchar("processed_by").references(() => users.id),
+  createdAt: timestamp("created_at").defaultNow(),
+  processedAt: timestamp("processed_at"),
+});
+
+export const insertFinancialTransactionSchema = createInsertSchema(financialTransactions).omit({ id: true, createdAt: true });
+export type FinancialTransaction = typeof financialTransactions.$inferSelect;
+export type InsertFinancialTransaction = z.infer<typeof insertFinancialTransactionSchema>;
+
+export const insertWithdrawalRequestSchema = createInsertSchema(withdrawalRequests).omit({ id: true, createdAt: true });
+export type WithdrawalRequest = typeof withdrawalRequests.$inferSelect;
+export type InsertWithdrawalRequest = z.infer<typeof insertWithdrawalRequestSchema>;
+
+export const ULTRA_ADMIN_EMAIL = "mario@bnmgrp.com";
+export const MAX_ULTRA_ADMINS = 2;
 
 export const insertVehicleTypeSchema = createInsertSchema(vehicleTypes).omit({ id: true });
 export const insertProfileSchema = createInsertSchema(profiles).omit({ id: true });

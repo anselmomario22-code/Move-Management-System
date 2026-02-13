@@ -37,6 +37,7 @@ import vehicleRefrigeratedImg from "@assets/images/vehicle-refrigerated.png";
 import vehicleLightTruckImg from "@assets/images/vehicle-light-truck.png";
 import vehicleMediumTruckImg from "@assets/images/vehicle-medium-truck.png";
 import vehicleHeavyTruckImg from "@assets/images/vehicle-heavy-truck.png";
+import vehicleFreezerImg from "@assets/images/vehicle-freezer.png";
 
 function createFormSchema(t: (key: any) => string) {
   return z.object({
@@ -99,6 +100,7 @@ const vehicleImages: Record<string, string> = {
   minivan: vehicleMinivanImg,
   panelvan: vehiclePanelvanImg,
   refrigerated_van: vehicleRefrigeratedImg,
+  freezer: vehicleFreezerImg,
   light_truck: vehicleLightTruckImg,
   medium_truck: vehicleMediumTruckImg,
   heavy_truck: vehicleHeavyTruckImg,
@@ -110,6 +112,7 @@ const vehicleIcons: Record<string, any> = {
   minivan: Truck,
   panelvan: Truck,
   refrigerated_van: Truck,
+  freezer: Truck,
   light_truck: Truck,
   medium_truck: Truck,
   heavy_truck: Truck,
@@ -121,6 +124,7 @@ const vehicleMaxHelpers: Record<string, number> = {
   minivan: 2,
   panelvan: 2,
   refrigerated_van: 2,
+  freezer: 2,
   light_truck: 3,
   medium_truck: 4,
   heavy_truck: 5,

@@ -24,6 +24,8 @@ import AdminInvitations from "@/pages/AdminInvitations";
 import AdminLogin from "@/pages/AdminLogin";
 import AdminUsers from "@/pages/AdminUsers";
 import AdminDrivers from "@/pages/AdminDrivers";
+import AdminFinance from "@/pages/AdminFinance";
+import AdminReports from "@/pages/AdminReports";
 import Login from "@/pages/Login";
 import Register from "@/pages/Register";
 import ForgotPassword from "@/pages/ForgotPassword";
@@ -151,6 +153,22 @@ function Router() {
           <AuthWrapper>
             <AdminGuard>
               <AdminDrivers />
+            </AdminGuard>
+          </AuthWrapper>
+        </Route>
+
+        <Route path="/admin/finance">
+          <AuthWrapper>
+            <AdminGuard>
+              <AdminFinance />
+            </AdminGuard>
+          </AuthWrapper>
+        </Route>
+
+        <Route path="/admin/reports">
+          <AuthWrapper>
+            <AdminGuard>
+              <AdminReports />
             </AdminGuard>
           </AuthWrapper>
         </Route>

@@ -3,12 +3,15 @@ import { eq, and, desc, or, sql, like, gte, lte, inArray } from "drizzle-orm";
 import { 
   users, profiles, moves, reviews, vehicleTypes,
   countries, cities, pricingRules, payments, auditLogs, invitations, platformSettings,
+  financialTransactions, withdrawalRequests,
   type User, type Profile, type Move, type Review, type VehicleType,
   type InsertProfile, type InsertMove, type InsertReview, type MoveWithDetails, type ProfileWithUser,
   type Country, type InsertCountry, type City, type InsertCity,
   type PricingRule, type InsertPricingRule, type PricingRuleWithRelations, type CountryWithCities,
   type Payment, type InsertPayment, type AuditLog, type InsertAuditLog,
-  type Invitation, type InsertInvitation, type PlatformSetting
+  type Invitation, type InsertInvitation, type PlatformSetting,
+  type FinancialTransaction, type InsertFinancialTransaction,
+  type WithdrawalRequest, type InsertWithdrawalRequest
 } from "@shared/schema";
 
 export interface IStorage {
@@ -74,6 +77,15 @@ export interface IStorage {
   getSetting(key: string): Promise<PlatformSetting | undefined>;
   getSettings(): Promise<PlatformSetting[]>;
   upsertSetting(key: string, value: string, description?: string): Promise<PlatformSetting>;
+  getUltraAdminCount(): Promise<number>;
+  createFinancialTransaction(tx: InsertFinancialTransaction): Promise<FinancialTransaction>;
+  getFinancialTransactions(filters?: { type?: string; status?: string; limit?: number }): Promise<FinancialTransaction[]>;
+  getFinancialTransaction(id: number): Promise<FinancialTransaction | undefined>;
+  updateFinancialTransaction(id: number, updates: Partial<FinancialTransaction>): Promise<FinancialTransaction>;
+  createWithdrawalRequest(req: InsertWithdrawalRequest): Promise<WithdrawalRequest>;
+  getWithdrawalRequests(filters?: { userId?: string; status?: string }): Promise<WithdrawalRequest[]>;
+  updateWithdrawalRequest(id: number, updates: Partial<WithdrawalRequest>): Promise<WithdrawalRequest>;
+  getFinancialSummary(): Promise<{ totalRevenue: number; totalWithdrawals: number; pendingWithdrawals: number; platformBalance: number }>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -604,6 +616,75 @@ export class DatabaseStorage implements IStorage {
       .values({ key, value, description })
       .returning();
     return created;
+  }
+  async getUltraAdminCount(): Promise<number> {
+    const [result] = await db.select({ count: sql<number>`count(*)` })
+      .from(profiles)
+      .where(and(eq(profiles.role, 'admin'), eq(profiles.adminLevel, 'ultra')));
+    return Number(result?.count || 0);
+  }
+
+  async createFinancialTransaction(tx: InsertFinancialTransaction): Promise<FinancialTransaction> {
+    const [result] = await db.insert(financialTransactions).values(tx).returning();
+    return result;
+  }
+
+  async getFinancialTransactions(filters?: { type?: string; status?: string; limit?: number }): Promise<FinancialTransaction[]> {
+    const conditions = [];
+    if (filters?.type) conditions.push(eq(financialTransactions.type, filters.type as any));
+    if (filters?.status) conditions.push(eq(financialTransactions.status, filters.status as any));
+    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+    return await db.select().from(financialTransactions)
+      .where(whereClause)
+      .orderBy(desc(financialTransactions.createdAt))
+      .limit(filters?.limit || 100);
+  }
+
+  async getFinancialTransaction(id: number): Promise<FinancialTransaction | undefined> {
+    const [result] = await db.select().from(financialTransactions).where(eq(financialTransactions.id, id));
+    return result;
+  }
+
+  async updateFinancialTransaction(id: number, updates: Partial<FinancialTransaction>): Promise<FinancialTransaction> {
+    const [result] = await db.update(financialTransactions).set(updates).where(eq(financialTransactions.id, id)).returning();
+    return result;
+  }
+
+  async createWithdrawalRequest(req: InsertWithdrawalRequest): Promise<WithdrawalRequest> {
+    const [result] = await db.insert(withdrawalRequests).values(req).returning();
+    return result;
+  }
+
+  async getWithdrawalRequests(filters?: { userId?: string; status?: string }): Promise<WithdrawalRequest[]> {
+    const conditions = [];
+    if (filters?.userId) conditions.push(eq(withdrawalRequests.userId, filters.userId));
+    if (filters?.status) conditions.push(eq(withdrawalRequests.status, filters.status as any));
+    const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
+    return await db.select().from(withdrawalRequests)
+      .where(whereClause)
+      .orderBy(desc(withdrawalRequests.createdAt));
+  }
+
+  async updateWithdrawalRequest(id: number, updates: Partial<WithdrawalRequest>): Promise<WithdrawalRequest> {
+    const [result] = await db.update(withdrawalRequests).set(updates).where(eq(withdrawalRequests.id, id)).returning();
+    return result;
+  }
+
+  async getFinancialSummary(): Promise<{ totalRevenue: number; totalWithdrawals: number; pendingWithdrawals: number; platformBalance: number }> {
+    const [revenueResult] = await db.select({ sum: sql<number>`coalesce(sum(price), 0)` }).from(moves).where(eq(moves.status, 'completed'));
+    const [withdrawnResult] = await db.select({ sum: sql<number>`coalesce(sum(amount), 0)` }).from(withdrawalRequests).where(eq(withdrawalRequests.status, 'completed'));
+    const [pendingResult] = await db.select({ sum: sql<number>`coalesce(sum(amount), 0)` }).from(withdrawalRequests).where(eq(withdrawalRequests.status, 'pending'));
+
+    const totalRevenue = Number(revenueResult?.sum || 0);
+    const totalWithdrawals = Number(withdrawnResult?.sum || 0);
+    const pendingWithdrawals = Number(pendingResult?.sum || 0);
+
+    return {
+      totalRevenue,
+      totalWithdrawals,
+      pendingWithdrawals,
+      platformBalance: totalRevenue - totalWithdrawals,
+    };
   }
 }
 

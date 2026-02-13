@@ -2,7 +2,7 @@
 
 ## Overview
 
-MAAV is a full-stack logistics and cargo marketplace operating in Brazil, connecting businesses and individuals with verified drivers for freight, package delivery, and moving services. The platform supports 8 vehicle types, real-time job posting, role-based dashboards, an advanced pricing engine, and multi-language capabilities. It aims to streamline logistics operations and provide a comprehensive solution for cargo and moving needs.
+MAAV is a full-stack logistics and cargo marketplace operating in Brazil, connecting businesses and individuals with verified drivers for freight, package delivery, and moving services. The platform supports 9 vehicle types (including Freezer), real-time job posting, role-based dashboards, an advanced pricing engine, and multi-language capabilities. It aims to streamline logistics operations and provide a comprehensive solution for cargo and moving needs.
 
 ## User Preferences
 
@@ -39,8 +39,11 @@ The MAAV platform is built as a monorepo with a clear separation between fronten
 - **Payment Processing**: Enhanced payment UI supporting credit cards, digital wallets (Apple Pay, Google Pay, PayPal), and Brazil-specific methods (PIX, Boleto).
 - **Cancellation Policy**: Permanent cancellation with a 5% fee after 30 minutes to cover driver costs.
 - **User Management**: Strong password requirements across all registration flows, detailed user profiles including regional document fields (e.g., CPF), and a 2-step password recovery process. Unverified users can re-register.
-- **Vehicle Management**: Added `refrigerated_van` vehicle type, renamed "Sedan" to "Car", and implemented service-based vehicle filtering.
+- **Vehicle Management**: Added `refrigerated_van` and `freezer` vehicle types, renamed "Sedan" to "Car", and implemented service-based vehicle filtering. Admin endpoint to update vehicle weight/dimensions.
 - **Driver Commission**: Auto-calculated driver earnings on move completion with admin-configurable commission percentage (default 80% driver, 20% platform). Earnings tracked per driver profile.
+- **Ultra Admin Master**: Special admin level limited to 2 users max, with mario@bnmgrp.com as permanent ultra admin. Provides access to financial management (transactions, withdrawals, bank API integration) and branded report generation with PDF download.
+- **Financial System**: Database tables for `financial_transactions` and `withdrawal_requests` with full CRUD. Supports deposit, withdrawal, transfer, commission, refund, and adjustment transaction types.
+- **Report Generation**: Ultra Admin can generate Overview, Moves, Drivers, and Financial reports with online preview and PDF download using jsPDF with MAAV branding (logo, company info, page numbers).
 
 ### Shared Code
 A `shared/` directory contains Drizzle schema definitions, Zod schemas for API routes, and authentication models, ensuring consistency between frontend and backend.
@@ -49,10 +52,10 @@ A `shared/` directory contains Drizzle schema definitions, Zod schemas for API r
 Each move/shipment gets a unique order number (format: `MV{YYMMDD}-{XXXXX}`) generated automatically on creation. The booking form includes receiver contact fields (name, phone, email) so drivers have the delivery recipient's information. Receiver details are visible to both customers and drivers in the MoveCard component.
 
 ### Database Schema
-Key entities include `users`, `sessions`, `profiles` (for roles), `vehicle_types`, `moves` (shipments with `order_number`, `receiver_name`, `receiver_phone`, `receiver_email`), `reviews`, `pricing_rules`, `countries`, `cities`, `payments`, `audit_logs`, `invitations`, and `platform_settings`.
+Key entities include `users`, `sessions`, `profiles` (for roles), `vehicle_types`, `moves` (shipments with `order_number`, `receiver_name`, `receiver_phone`, `receiver_email`), `reviews`, `pricing_rules`, `countries`, `cities`, `payments`, `audit_logs`, `invitations`, `platform_settings`, `financial_transactions`, and `withdrawal_requests`.
 
 ### Smart Job Filtering
-Drivers see only jobs compatible with their vehicle type using a size hierarchy: motorcycle(1) → sedan(2) → minivan(3) → panelvan(4) → refrigerated_van(5) → light_truck(6) → medium_truck(7) → heavy_truck(8). A driver with a medium_truck sees jobs for motorcycle through medium_truck. Distance filtering uses the Haversine formula with an admin-configurable max radius (default 100km). The `/api/moves/available` endpoint handles both filters. Geolocation is optional—if denied, all vehicle-compatible jobs are shown.
+Drivers see only jobs compatible with their vehicle type using a size hierarchy: motorcycle(1) → sedan(2) → minivan(3) → panelvan(4) → refrigerated_van(5) → freezer(6) → light_truck(7) → medium_truck(8) → heavy_truck(9). A driver with a medium_truck sees jobs for motorcycle through medium_truck. Distance filtering uses the Haversine formula with an admin-configurable max radius (default 100km). The `/api/moves/available` endpoint handles both filters. Geolocation is optional—if denied, all vehicle-compatible jobs are shown.
 
 ### Platform Settings
 Admin-configurable settings stored in `platform_settings` table (key-value pairs). Currently supports `max_job_distance_km`. GET `/api/settings/:key` (authenticated), PUT `/api/admin/settings/:key` (admin-only).

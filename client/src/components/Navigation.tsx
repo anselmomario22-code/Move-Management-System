@@ -3,7 +3,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useProfile } from "@/hooks/use-profiles";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { LayoutDashboard, Truck, LogOut, PlusCircle, UserPlus, FileText, Wallet, Briefcase, Shield, DollarSign, Globe, Package, ChevronDown, Mail, User, Settings } from "lucide-react";
+import { LayoutDashboard, Truck, LogOut, PlusCircle, UserPlus, FileText, Wallet, Briefcase, Shield, DollarSign, Globe, Package, ChevronDown, Mail, User, Settings, BarChart3, Banknote } from "lucide-react";
 import maavLogo from "@assets/05-maav-logo-site-01_1770369362820.png";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
@@ -72,6 +72,16 @@ export function Navigation() {
                     <AdminNavLink href="/admin/invitations" active={location === "/admin/invitations"} icon={Mail}>
                       {t("admin.invitations") || "Invitations"}
                     </AdminNavLink>
+                    {profile?.adminLevel === 'ultra' && (
+                      <>
+                        <AdminNavLink href="/admin/finance" active={location === "/admin/finance"} icon={Banknote}>
+                          {t("ultra.financeTitle")}
+                        </AdminNavLink>
+                        <AdminNavLink href="/admin/reports" active={location === "/admin/reports"} icon={BarChart3}>
+                          {t("reports.title")}
+                        </AdminNavLink>
+                      </>
+                    )}
                   </>
                 )}
 
@@ -202,6 +212,12 @@ export function Navigation() {
               <MobileNavLink href="/admin/shipments" active={location === "/admin/shipments"} icon={Package} label={t("nav.shipments")} />
               <MobileNavLink href="/admin/users" active={location === "/admin/users"} icon={User} label={t("admin.users")} />
               <MobileNavLink href="/admin/drivers" active={location === "/admin/drivers"} icon={Truck} label={t("adminDrivers.title")} />
+              {profile?.adminLevel === 'ultra' && (
+                <>
+                  <MobileNavLink href="/admin/finance" active={location === "/admin/finance"} icon={Banknote} label={t("ultra.financeTitle")} />
+                  <MobileNavLink href="/admin/reports" active={location === "/admin/reports"} icon={BarChart3} label={t("reports.title")} />
+                </>
+              )}
             </>
           )}
           {isActingAsCustomer && (
