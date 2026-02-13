@@ -16,7 +16,8 @@ import { DateInput } from "@/components/DateInput";
 import { MapContainer, TileLayer, Marker, Polyline } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { ArrowLeft, ArrowDown, ArrowRight, MapPin, Calendar as CalendarIcon, Package, Bike, Car, Truck, Check, Loader2, LogIn, CreditCard, QrCode, Copy, CheckCircle2, Mail, Lock, Eye, EyeOff, LayoutDashboard, CircleDot, Flag, Smartphone, Wallet, FileText, Ruler, Weight, Sparkles, Navigation, Clock, Camera, ImagePlus, X, User } from "lucide-react";
+import { ArrowLeft, ArrowDown, ArrowRight, MapPin, Calendar as CalendarIcon, Package, Bike, Car, Truck, Check, Loader2, LogIn, CreditCard, QrCode, Copy, CheckCircle2, Mail, Lock, Eye, EyeOff, LayoutDashboard, CircleDot, Flag, Smartphone, Wallet, FileText, Ruler, Weight, Sparkles, Navigation, Clock, Camera, ImagePlus, X, User, AlertTriangle } from "lucide-react";
+import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogAction, AlertDialogCancel } from "@/components/ui/alert-dialog";
 import { z } from "zod";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -112,6 +113,17 @@ const vehicleIcons: Record<string, any> = {
   light_truck: Truck,
   medium_truck: Truck,
   heavy_truck: Truck,
+};
+
+const vehicleMaxHelpers: Record<string, number> = {
+  motorcycle: 0,
+  sedan: 1,
+  minivan: 2,
+  panelvan: 2,
+  refrigerated_van: 2,
+  light_truck: 3,
+  medium_truck: 4,
+  heavy_truck: 5,
 };
 
 export default function BookMove() {
@@ -224,6 +236,10 @@ export default function BookMove() {
   const [cardCvv, setCardCvv] = useState("");
 
   const [suggestedVehicleId, setSuggestedVehicleId] = useState<number | null>(null);
+  const [showCargoWarning, setShowCargoWarning] = useState(false);
+  const [showHelperWarning, setShowHelperWarning] = useState(false);
+  const [cargoWarningDetails, setCargoWarningDetails] = useState<string[]>([]);
+  const [pendingNextStep, setPendingNextStep] = useState(false);
   const [routeGeometry, setRouteGeometry] = useState<[number, number][] | null>(null);
   const [routeDistance, setRouteDistance] = useState<number | null>(null);
   const [routeDuration, setRouteDuration] = useState<number | null>(null);
@@ -251,10 +267,11 @@ export default function BookMove() {
 
   useEffect(() => {
     const countryCode = getUserCountryCode();
+    const detectedCurrency = getUserCurrencyCode();
     const url = selectedVehicleId && selectedVehicleId > 0
       ? `/api/helper-pricing?country=${countryCode}&vehicleTypeId=${selectedVehicleId}`
       : `/api/helper-pricing?country=${countryCode}`;
-    fetch(url)
+    fetch(url, { headers: { "X-Currency": detectedCurrency } })
       .then(r => r.json())
       .then(data => {
         if (data.helperFeeEach) setHelperFeeEach(data.helperFeeEach);
@@ -722,6 +739,46 @@ export default function BookMove() {
     });
   };
 
+  const checkCargoAndHelperWarnings = (): { cargoExceeds: boolean; helperExceeds: boolean; cargoDetails: string[] } => {
+    const vehicle = vehicleTypes?.find(v => v.id === selectedVehicleId);
+    if (!vehicle) return { cargoExceeds: false, helperExceeds: false, cargoDetails: [] };
+
+    const details: string[] = [];
+    let cargoExceeds = false;
+    const w = cargoWeight || 0;
+    const l = cargoLength || 0;
+    const wi = cargoWidth || 0;
+    const h = cargoHeight || 0;
+
+    if (w > 0 && vehicle.maxWeight && w > vehicle.maxWeight) {
+      cargoExceeds = true;
+      details.push(t("booking.cargoExceedsWeight").replace("{value}", String(w)).replace("{max}", String(vehicle.maxWeight)));
+    }
+
+    const dims = parseMaxVolume(vehicle.maxVolume);
+    if (dims && (l > 0 || wi > 0 || h > 0)) {
+      if ((l > 0 && l > dims.l) || (wi > 0 && wi > dims.w) || (h > 0 && h > dims.h)) {
+        cargoExceeds = true;
+        details.push(t("booking.cargoExceedsDimensions").replace("{max}", vehicle.maxVolume || ""));
+      }
+    }
+
+    let helperExceeds = false;
+    if (requiresHelper) {
+      const maxH = vehicleMaxHelpers[vehicle.type] ?? 10;
+      const count = helpersCount || 1;
+      if (count > maxH) {
+        helperExceeds = true;
+      }
+    }
+
+    return { cargoExceeds, helperExceeds, cargoDetails: details };
+  };
+
+  const proceedToNextStep = () => {
+    setStep(s => s + 1);
+  };
+
   const nextStep = async () => {
     let isValid = true;
 
@@ -735,13 +792,27 @@ export default function BookMove() {
       isValid = await form.trigger(["pickupAddress", "dropoffAddress"]);
     }
 
+    if (step === 2 && isValid) {
+      const { cargoExceeds, helperExceeds, cargoDetails } = checkCargoAndHelperWarnings();
+      if (cargoExceeds) {
+        setCargoWarningDetails(cargoDetails);
+        setShowCargoWarning(true);
+        setPendingNextStep(helperExceeds);
+        return;
+      }
+      if (helperExceeds) {
+        setShowHelperWarning(true);
+        return;
+      }
+    }
+
     if (step === GUEST_DATA_STEP && isGuestFlow) {
       const registered = await handleRegister();
       if (!registered) return;
     }
 
     if (isValid) {
-      setStep(s => s + 1);
+      proceedToNextStep();
     }
   };
 
@@ -2205,6 +2276,80 @@ export default function BookMove() {
           </CardContent>
         </Card>
       </div>
+
+      <AlertDialog open={showCargoWarning} onOpenChange={setShowCargoWarning}>
+        <AlertDialogContent data-testid="dialog-cargo-warning">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <AlertTriangle className="w-5 h-5 text-destructive" />
+              {t("booking.cargoExceedsVehicle")}
+            </AlertDialogTitle>
+            <AlertDialogDescription className="space-y-2">
+              <p>{t("booking.cargoExceedsVehicleDesc").replace("{vehicle}", selectedVehicle ? tVehicleName(selectedVehicle.type) : "")}</p>
+              {cargoWarningDetails.length > 0 && (
+                <ul className="list-disc pl-5 space-y-1 text-sm">
+                  {cargoWarningDetails.map((detail, i) => (
+                    <li key={i}>{detail}</li>
+                  ))}
+                </ul>
+              )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => { setShowCargoWarning(false); setPendingNextStep(false); }} data-testid="button-cargo-warning-back">
+              {t("booking.warningGoBack")}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                setShowCargoWarning(false);
+                if (pendingNextStep) {
+                  setShowHelperWarning(true);
+                } else {
+                  proceedToNextStep();
+                }
+              }}
+              data-testid="button-cargo-warning-continue"
+            >
+              {t("booking.warningContinue")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+
+      <AlertDialog open={showHelperWarning} onOpenChange={setShowHelperWarning}>
+        <AlertDialogContent data-testid="dialog-helper-warning">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <AlertTriangle className="w-5 h-5 text-destructive" />
+              {t("booking.helpersExceedCapacity")}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {(() => {
+                const vehicle = vehicleTypes?.find(v => v.id === selectedVehicleId);
+                const maxH = vehicle ? (vehicleMaxHelpers[vehicle.type] ?? 10) : 10;
+                return t("booking.helpersExceedCapacityDesc")
+                  .replace("{count}", String(helpersCount || 1))
+                  .replace("{vehicle}", vehicle ? tVehicleName(vehicle.type) : "")
+                  .replace("{max}", String(maxH));
+              })()}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => { setShowHelperWarning(false); }} data-testid="button-helper-warning-back">
+              {t("booking.warningGoBack")}
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                setShowHelperWarning(false);
+                proceedToNextStep();
+              }}
+              data-testid="button-helper-warning-continue"
+            >
+              {t("booking.warningContinue")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
