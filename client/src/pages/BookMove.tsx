@@ -1514,6 +1514,28 @@ export default function BookMove() {
                       </>
                     ) : (
                       <>
+                    <div className="rounded-xl border-2 border-primary/30 bg-primary/5 p-4 flex flex-col sm:flex-row items-start sm:items-center gap-3 sm:gap-4" data-testid="banner-already-have-account">
+                      <div className="flex items-center gap-3 flex-1 min-w-0">
+                        <div className="w-10 h-10 rounded-full bg-primary/15 flex items-center justify-center flex-shrink-0">
+                          <LogIn className="w-5 h-5 text-primary" />
+                        </div>
+                        <div>
+                          <p className="font-semibold text-sm">{t("booking.alreadyHaveAccount")}</p>
+                          <p className="text-xs text-muted-foreground">{t("booking.alreadyHaveAccountDesc")}</p>
+                        </div>
+                      </div>
+                      <Button
+                        type="button"
+                        variant="default"
+                        onClick={() => setShowLoginInBooking(true)}
+                        className="flex-shrink-0 w-full sm:w-auto"
+                        data-testid="button-switch-to-login-top"
+                      >
+                        <LogIn className="w-4 h-4 mr-2" />
+                        {t("booking.doLogin")}
+                      </Button>
+                    </div>
+
                     <div className="bg-gradient-to-br from-primary/10 to-accent/10 p-6 rounded-2xl border border-primary/20">
                       <h3 className="text-lg font-bold mb-2" data-testid="text-guest-data-title">{t("guest.createAccount")}</h3>
                       <p className="text-sm text-muted-foreground">
@@ -1675,19 +1697,6 @@ export default function BookMove() {
                       </p>
                     </div>
 
-                    <div className="text-center pt-2 border-t">
-                      <p className="text-sm text-muted-foreground">
-                        {t("booking.alreadyHaveAccount")}{" "}
-                        <button
-                          type="button"
-                          className="text-primary font-medium hover:underline"
-                          onClick={() => setShowLoginInBooking(true)}
-                          data-testid="button-switch-to-login"
-                        >
-                          {t("booking.doLogin")}
-                        </button>
-                      </p>
-                    </div>
                       </>
                     )}
                   </div>
