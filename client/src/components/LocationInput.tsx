@@ -368,7 +368,8 @@ export function LocationInput({
             
             {showSuggestions && suggestions.length > 0 && (
               <div 
-                className="absolute z-50 w-full mt-1 bg-background border border-border rounded-md shadow-lg max-h-60 overflow-y-auto"
+                className="absolute z-50 mt-1 bg-background border border-border rounded-md shadow-lg max-h-80 overflow-y-auto"
+                style={{ minWidth: "100%", width: "max-content", maxWidth: "min(500px, 90vw)", left: 0 }}
                 data-testid={testId ? `${testId}-suggestions` : undefined}
               >
                 {suggestions.map((suggestion) => (
@@ -376,13 +377,13 @@ export function LocationInput({
                     key={suggestion.place_id}
                     role="option"
                     tabIndex={0}
-                    className="w-full px-4 py-3 text-left flex items-start gap-3 border-b last:border-b-0 cursor-pointer hover-elevate"
+                    className="px-4 py-3 text-left flex items-start gap-3 border-b last:border-b-0 cursor-pointer hover-elevate"
                     onClick={() => selectSuggestion(suggestion)}
                     onKeyDown={(e) => e.key === 'Enter' && selectSuggestion(suggestion)}
                     data-testid={testId ? `${testId}-suggestion-${suggestion.place_id}` : undefined}
                   >
                     <MapPin className="w-4 h-4 text-primary mt-0.5 shrink-0" />
-                    <span className="text-sm text-foreground line-clamp-2">
+                    <span className="text-sm text-foreground whitespace-normal break-words">
                       {suggestion.display_name}
                     </span>
                   </div>
