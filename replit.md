@@ -45,8 +45,11 @@ The MAAV platform is built as a monorepo with a clear separation between fronten
 ### Shared Code
 A `shared/` directory contains Drizzle schema definitions, Zod schemas for API routes, and authentication models, ensuring consistency between frontend and backend.
 
+### Order & Receiver System
+Each move/shipment gets a unique order number (format: `MV{YYMMDD}-{XXXXX}`) generated automatically on creation. The booking form includes receiver contact fields (name, phone, email) so drivers have the delivery recipient's information. Receiver details are visible to both customers and drivers in the MoveCard component.
+
 ### Database Schema
-Key entities include `users`, `sessions`, `profiles` (for roles), `vehicle_types`, `moves` (shipments), `reviews`, `pricing_rules`, `countries`, `cities`, `payments`, `audit_logs`, `invitations`, and `platform_settings`.
+Key entities include `users`, `sessions`, `profiles` (for roles), `vehicle_types`, `moves` (shipments with `order_number`, `receiver_name`, `receiver_phone`, `receiver_email`), `reviews`, `pricing_rules`, `countries`, `cities`, `payments`, `audit_logs`, `invitations`, and `platform_settings`.
 
 ### Smart Job Filtering
 Drivers see only jobs compatible with their vehicle type using a size hierarchy: motorcycle(1) → sedan(2) → minivan(3) → panelvan(4) → refrigerated_van(5) → light_truck(6) → medium_truck(7) → heavy_truck(8). A driver with a medium_truck sees jobs for motorcycle through medium_truck. Distance filtering uses the Haversine formula with an admin-configurable max radius (default 100km). The `/api/moves/available` endpoint handles both filters. Geolocation is optional—if denied, all vehicle-compatible jobs are shown.

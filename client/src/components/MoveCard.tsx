@@ -3,7 +3,7 @@ import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { differenceInMinutes } from "date-fns";
-import { MapPin, Calendar, Package, ArrowRight, Truck, Clock, User, Navigation, X, ExternalLink, CreditCard, CheckCircle2, AlertTriangle, ChevronDown, ChevronUp, Camera, Route, Timer, Users, FileText, Ruler, Layers } from "lucide-react";
+import { MapPin, Calendar, Package, ArrowRight, Truck, Clock, User, Navigation, X, ExternalLink, CreditCard, CheckCircle2, AlertTriangle, ChevronDown, ChevronUp, Camera, Route, Timer, Users, FileText, Ruler, Layers, Phone, Mail, Hash } from "lucide-react";
 import { formatShortDate, formatDate } from "@/lib/date-format";
 import { useLocation } from "wouter";
 import type { MoveWithDetails } from "@shared/schema";
@@ -114,8 +114,14 @@ export function MoveCard({ move, isDriverView, onAction, actionLabel, actionVari
               </Badge>
             )}
           </div>
+          {move.orderNumber && (
+            <div className="flex items-center gap-1.5 text-xs font-mono text-muted-foreground mt-1" data-testid={`text-order-number-${move.id}`}>
+              <Hash className="w-3 h-3" />
+              {move.orderNumber}
+            </div>
+          )}
           {displayDate && (
-            <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-2">
+            <div className="flex items-center gap-1.5 text-xs text-muted-foreground mt-1">
               <Clock className="w-3.5 h-3.5" />
               {move.isImmediate ? t("booking.asap") : formatShortDate(displayDate)}
             </div>
@@ -226,6 +232,21 @@ export function MoveCard({ move, isDriverView, onAction, actionLabel, actionVari
             </div>
           )}
         </div>
+
+        {!isDriverView && move.receiverName && (
+          <div className="pt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
+            <User className="w-3.5 h-3.5" />
+            <span className="font-medium">{t("moveCard.receiver")}:</span>
+            <span>{move.receiverName}</span>
+            {move.receiverPhone && (
+              <>
+                <span className="text-border">|</span>
+                <Phone className="w-3 h-3" />
+                <span>{move.receiverPhone}</span>
+              </>
+            )}
+          </div>
+        )}
 
         {isDriverView && (
           <div className="pt-2">
@@ -338,6 +359,32 @@ export function MoveCard({ move, isDriverView, onAction, actionLabel, actionVari
                     </div>
                   )}
                 </div>
+
+                {(move.receiverName || move.receiverPhone || move.receiverEmail) && (
+                  <div className="p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg space-y-2" data-testid={`receiver-info-${move.id}`}>
+                    <div className="text-[10px] text-blue-700 dark:text-blue-300 font-medium uppercase tracking-wider flex items-center gap-1.5">
+                      <User className="w-3.5 h-3.5" />
+                      {t("moveCard.receiverContact")}
+                    </div>
+                    {move.receiverName && (
+                      <p className="text-sm font-medium text-foreground" data-testid={`text-receiver-name-${move.id}`}>{move.receiverName}</p>
+                    )}
+                    <div className="flex flex-col gap-1">
+                      {move.receiverPhone && (
+                        <a href={`tel:${move.receiverPhone}`} className="flex items-center gap-1.5 text-xs text-blue-600 dark:text-blue-400" data-testid={`link-receiver-phone-${move.id}`}>
+                          <Phone className="w-3 h-3" />
+                          {move.receiverPhone}
+                        </a>
+                      )}
+                      {move.receiverEmail && (
+                        <a href={`mailto:${move.receiverEmail}`} className="flex items-center gap-1.5 text-xs text-blue-600 dark:text-blue-400" data-testid={`link-receiver-email-${move.id}`}>
+                          <Mail className="w-3 h-3" />
+                          {move.receiverEmail}
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                )}
 
                 {breakdown && (
                   <div className="p-3 bg-muted/30 rounded-lg space-y-1.5">

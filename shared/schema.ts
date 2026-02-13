@@ -161,9 +161,13 @@ export const profiles = pgTable("profiles", {
 
 export const moves = pgTable("moves", {
   id: serial("id").primaryKey(),
+  orderNumber: varchar("order_number", { length: 20 }),
   customerId: integer("customer_id").notNull().references(() => profiles.id),
   driverId: integer("driver_id").references(() => profiles.id),
   vehicleTypeId: integer("vehicle_type_id").notNull().references(() => vehicleTypes.id),
+  receiverName: text("receiver_name"),
+  receiverPhone: text("receiver_phone"),
+  receiverEmail: text("receiver_email"),
   pickupAddress: text("pickup_address").notNull(),
   pickupDetails: text("pickup_details"),
   pickupLat: real("pickup_lat"),

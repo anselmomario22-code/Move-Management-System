@@ -47,6 +47,9 @@ function createFormSchema(t: (key: any) => string) {
     dropoffDetails: z.string().optional(),
     dropoffLat: z.number().optional(),
     dropoffLng: z.number().optional(),
+    receiverName: z.string().min(2, t("booking.receiverNameRequired")).optional().or(z.literal("")),
+    receiverPhone: z.string().min(8, t("booking.receiverPhoneRequired")).optional().or(z.literal("")),
+    receiverEmail: z.string().email(t("validation.invalidEmail")).optional().or(z.literal("")),
     scheduledDate: z.string().optional(),
     isImmediate: z.boolean().default(true),
     description: z.string().optional(),
@@ -161,6 +164,9 @@ export default function BookMove() {
       dropoffDetails: "",
       dropoffLat: undefined,
       dropoffLng: undefined,
+      receiverName: "",
+      receiverPhone: "",
+      receiverEmail: "",
       scheduledDate: "",
       isImmediate: true,
       description: "",
@@ -574,6 +580,9 @@ export default function BookMove() {
         dropoffDetails: data.dropoffDetails || null,
         dropoffLat: data.dropoffLat || null,
         dropoffLng: data.dropoffLng || null,
+        receiverName: data.receiverName || null,
+        receiverPhone: data.receiverPhone || null,
+        receiverEmail: data.receiverEmail || null,
         scheduledDate: data.scheduledDate ? data.scheduledDate : null,
         isImmediate: finalIsImmediate,
         description: data.description || null,
@@ -689,6 +698,9 @@ export default function BookMove() {
       dropoffDetails: data.dropoffDetails || null,
       dropoffLat: data.dropoffLat || null,
       dropoffLng: data.dropoffLng || null,
+      receiverName: data.receiverName || null,
+      receiverPhone: data.receiverPhone || null,
+      receiverEmail: data.receiverEmail || null,
       scheduledDate: data.scheduledDate ? new Date(data.scheduledDate) : null,
       isImmediate: finalIsImmediate,
       description: data.description || null,
@@ -946,6 +958,55 @@ export default function BookMove() {
                           )}
                         />
                       </div>
+                    </div>
+
+                    <div className="space-y-3 pt-2">
+                      <div className="flex items-center gap-2 text-sm font-semibold">
+                        <User className="w-4 h-4 text-primary" />
+                        {t("booking.receiverInfo")}
+                      </div>
+                      <p className="text-xs text-muted-foreground">{t("booking.receiverInfoDesc")}</p>
+                      <div className="grid gap-3 sm:grid-cols-2">
+                        <FormField
+                          control={form.control}
+                          name="receiverName"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel className="text-xs">{t("booking.receiverName")}</FormLabel>
+                              <FormControl>
+                                <Input data-testid="input-receiver-name" placeholder={t("booking.receiverNamePlaceholder")} {...field} />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                        <FormField
+                          control={form.control}
+                          name="receiverPhone"
+                          render={({ field }) => (
+                            <FormItem>
+                              <FormLabel className="text-xs">{t("booking.receiverPhone")}</FormLabel>
+                              <FormControl>
+                                <Input data-testid="input-receiver-phone" placeholder={t("booking.receiverPhonePlaceholder")} {...field} />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      </div>
+                      <FormField
+                        control={form.control}
+                        name="receiverEmail"
+                        render={({ field }) => (
+                          <FormItem>
+                            <FormLabel className="text-xs">{t("booking.receiverEmail")}</FormLabel>
+                            <FormControl>
+                              <Input data-testid="input-receiver-email" type="email" placeholder={t("booking.receiverEmailPlaceholder")} {...field} />
+                            </FormControl>
+                            <FormMessage />
+                          </FormItem>
+                        )}
+                      />
                     </div>
 
                     {routeGeometry && routeGeometry.length > 0 && (
@@ -1734,6 +1795,20 @@ export default function BookMove() {
                         <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.when")}</span>
                         <p className="font-medium">{isImmediate ? t("booking.asap") : form.getValues("scheduledDate") || t("booking.notSet")}</p>
                       </div>
+                      {(form.getValues("receiverName") || form.getValues("receiverPhone")) && (
+                        <div className="space-y-1 p-3 bg-muted/30 rounded-lg sm:col-span-2">
+                          <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.receiverInfo")}</span>
+                          {form.getValues("receiverName") && (
+                            <p className="font-medium text-sm" data-testid="text-review-receiver-name">{form.getValues("receiverName")}</p>
+                          )}
+                          {form.getValues("receiverPhone") && (
+                            <p className="text-xs text-muted-foreground" data-testid="text-review-receiver-phone">{form.getValues("receiverPhone")}</p>
+                          )}
+                          {form.getValues("receiverEmail") && (
+                            <p className="text-xs text-muted-foreground" data-testid="text-review-receiver-email">{form.getValues("receiverEmail")}</p>
+                          )}
+                        </div>
+                      )}
                     </div>
 
                     {requiresHelper && (

@@ -1448,6 +1448,9 @@ export async function registerRoutes(
         dropoffDetails: z.string().nullish(),
         dropoffLat: z.number().nullish(),
         dropoffLng: z.number().nullish(),
+        receiverName: z.string().nullish(),
+        receiverPhone: z.string().nullish(),
+        receiverEmail: z.string().email().nullish().or(z.literal("")),
         scheduledDate: z.string().nullish(),
         isImmediate: z.boolean().default(true),
         description: z.string().nullish(),
@@ -1516,7 +1519,6 @@ export async function registerRoutes(
         }
       }
 
-      // Create the booking
       const moveData = {
         vehicleTypeId: input.vehicleTypeId,
         pickupAddress: input.pickupAddress,
@@ -1527,6 +1529,9 @@ export async function registerRoutes(
         dropoffDetails: input.dropoffDetails || null,
         dropoffLat: input.dropoffLat || null,
         dropoffLng: input.dropoffLng || null,
+        receiverName: input.receiverName || null,
+        receiverPhone: input.receiverPhone || null,
+        receiverEmail: input.receiverEmail || null,
         scheduledDate: input.scheduledDate ? new Date(input.scheduledDate) : null,
         isImmediate: input.isImmediate,
         description: input.description || null,

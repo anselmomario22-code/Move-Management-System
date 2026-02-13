@@ -200,11 +200,22 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createMove(move: InsertMove): Promise<Move> {
+    const orderNumber = this.generateOrderNumber();
     const [newMove] = await db.insert(moves).values({
       ...move,
+      orderNumber,
       status: 'pending',
     }).returning();
     return newMove;
+  }
+
+  private generateOrderNumber(): string {
+    const now = new Date();
+    const year = now.getFullYear().toString().slice(-2);
+    const month = String(now.getMonth() + 1).padStart(2, '0');
+    const day = String(now.getDate()).padStart(2, '0');
+    const random = Math.random().toString(36).substring(2, 7).toUpperCase();
+    return `MV${year}${month}${day}-${random}`;
   }
 
   async getMove(id: number): Promise<MoveWithDetails | undefined> {
