@@ -201,6 +201,11 @@ export default function BookMove() {
   const [verificationCodeFromServer, setVerificationCodeFromServer] = useState<string | null>(null);
   const [registeredEmail, setRegisteredEmail] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
+  const [showLoginInBooking, setShowLoginInBooking] = useState(false);
+  const [loginEmail, setLoginEmail] = useState("");
+  const [loginPassword, setLoginPassword] = useState("");
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
+  const [isLoggingIn, setIsLoggingIn] = useState(false);
 
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<PaymentMethod | null>(null);
   const [pixCode, setPixCode] = useState<string | null>(null);
@@ -490,6 +495,61 @@ export default function BookMove() {
       toast({ title: t("toast.codeResent"), description: t("toast.codeResentDesc") });
     } catch (error: any) {
       toast({ title: t("toast.resendError"), description: error.message || t("toast.resendErrorDesc"), variant: "destructive" });
+    }
+  };
+
+  const handleBookingLogin = async () => {
+    if (!loginEmail || !loginPassword) {
+      toast({
+        title: t("login.requiredFields"),
+        description: t("login.fillEmailPassword"),
+        variant: "destructive",
+      });
+      return;
+    }
+
+    setIsLoggingIn(true);
+    try {
+      const res = await fetch("/api/auth/login-password", {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Language": localStorage.getItem("language") || navigator.language || "en" },
+        credentials: "include",
+        body: JSON.stringify({ email: loginEmail, password: loginPassword, loginType: "customer" }),
+      });
+
+      const data = await res.json();
+
+      if (!res.ok) {
+        toast({
+          title: t("login.error"),
+          description: data.message || t("login.invalidCredentials"),
+          variant: "destructive",
+        });
+        return;
+      }
+
+      await queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
+      await queryClient.invalidateQueries({ queryKey: ["/api/profiles/me"] });
+
+      await queryClient.refetchQueries({ queryKey: ["/api/auth/user"] });
+      await queryClient.refetchQueries({ queryKey: ["/api/profiles/me"] });
+
+      toast({
+        title: t("login.welcome"),
+        description: t("booking.loginSuccessReview"),
+      });
+
+      setStartedAsGuest(false);
+      setShowLoginInBooking(false);
+      setStep(3);
+    } catch (err) {
+      toast({
+        title: t("login.error"),
+        description: t("toast.tryAgain"),
+        variant: "destructive",
+      });
+    } finally {
+      setIsLoggingIn(false);
     }
   };
 
@@ -1314,6 +1374,85 @@ export default function BookMove() {
                 {/* Guest Step 3: Your Data with Password */}
                 {step === GUEST_DATA_STEP && isGuestFlow && (
                   <div className="space-y-6 animate-in fade-in duration-300">
+                    {showLoginInBooking ? (
+                      <>
+                        <div className="bg-gradient-to-br from-primary/10 to-accent/10 p-6 rounded-2xl border border-primary/20">
+                          <h3 className="text-lg font-bold mb-2" data-testid="text-login-title">{t("booking.loginToAccount")}</h3>
+                          <p className="text-sm text-muted-foreground">
+                            {t("booking.loginToAccountDesc")}
+                          </p>
+                        </div>
+
+                        <div className="space-y-4">
+                          <div className="space-y-2">
+                            <Label htmlFor="booking-login-email">{t("login.email")}</Label>
+                            <Input
+                              id="booking-login-email"
+                              type="email"
+                              placeholder={t("guest.emailPlaceholder")}
+                              value={loginEmail}
+                              onChange={(e) => setLoginEmail(e.target.value)}
+                              data-testid="input-booking-login-email"
+                            />
+                          </div>
+
+                          <div className="space-y-2">
+                            <Label htmlFor="booking-login-password">{t("login.password")}</Label>
+                            <div className="relative">
+                              <Input
+                                id="booking-login-password"
+                                type={showLoginPassword ? "text" : "password"}
+                                placeholder={t("guest.passwordPlaceholder")}
+                                value={loginPassword}
+                                onChange={(e) => setLoginPassword(e.target.value)}
+                                onKeyDown={(e) => { if (e.key === "Enter") handleBookingLogin(); }}
+                                data-testid="input-booking-login-password"
+                              />
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className="absolute right-1 top-1/2 -translate-y-1/2"
+                                onClick={() => setShowLoginPassword(!showLoginPassword)}
+                                tabIndex={-1}
+                              >
+                                {showLoginPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                              </Button>
+                            </div>
+                          </div>
+
+                          <Button
+                            type="button"
+                            className="w-full"
+                            onClick={handleBookingLogin}
+                            disabled={isLoggingIn}
+                            data-testid="button-booking-login"
+                          >
+                            {isLoggingIn ? (
+                              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                            ) : (
+                              <LogIn className="w-4 h-4 mr-2" />
+                            )}
+                            {t("booking.loginAndReview")}
+                          </Button>
+                        </div>
+
+                        <div className="text-center pt-2 border-t">
+                          <p className="text-sm text-muted-foreground">
+                            {t("booking.noAccountYet")}{" "}
+                            <button
+                              type="button"
+                              className="text-primary font-medium hover:underline"
+                              onClick={() => setShowLoginInBooking(false)}
+                              data-testid="button-switch-to-register"
+                            >
+                              {t("booking.createAccount")}
+                            </button>
+                          </p>
+                        </div>
+                      </>
+                    ) : (
+                      <>
                     <div className="bg-gradient-to-br from-primary/10 to-accent/10 p-6 rounded-2xl border border-primary/20">
                       <h3 className="text-lg font-bold mb-2" data-testid="text-guest-data-title">{t("guest.createAccount")}</h3>
                       <p className="text-sm text-muted-foreground">
@@ -1474,6 +1613,22 @@ export default function BookMove() {
                         {t("guest.dataSecure")}
                       </p>
                     </div>
+
+                    <div className="text-center pt-2 border-t">
+                      <p className="text-sm text-muted-foreground">
+                        {t("booking.alreadyHaveAccount")}{" "}
+                        <button
+                          type="button"
+                          className="text-primary font-medium hover:underline"
+                          onClick={() => setShowLoginInBooking(true)}
+                          data-testid="button-switch-to-login"
+                        >
+                          {t("booking.doLogin")}
+                        </button>
+                      </p>
+                    </div>
+                      </>
+                    )}
                   </div>
                 )}
 
@@ -1911,7 +2066,7 @@ export default function BookMove() {
                           {t("common.next")}
                         </Button>
                       )}
-                      {step === GUEST_DATA_STEP && (
+                      {step === GUEST_DATA_STEP && !showLoginInBooking && (
                         <Button
                           type="button"
                           onClick={nextStep}
