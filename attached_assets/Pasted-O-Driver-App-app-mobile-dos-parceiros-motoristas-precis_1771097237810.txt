@@ -1,0 +1,45 @@
+O Driver App (app mobile dos parceiros/motoristas) precisa usar a API deste Web App como backend centralizado. Adicione os seguintes endpoints REST para o Driver App se comunicar:
+
+1. POST /api/drivers/login
+
+Recebe: { email, password }
+Busca o usuário na tabela users pelo email
+Compara a senha com password_hash usando bcrypt
+Retorna os dados do parceiro (join entre users e profiles):
+{
+  "id", "firstName" (de first_name), "lastName" (de last_name), "email",
+  "phone" (de profiles.phone), "countryCode" (de profiles.country_code),
+  "documentNumber" (de profiles.cpf), "country": "Brasil",
+  "vehiclePlate" (de profiles.license_plate), "vehicleModel" (de profiles.vehicle_model),
+  "vehicleColor" (de profiles.vehicle_color), "vehicleType": null,
+  "photoUrl" (de users.profile_image_url ou profiles.profile_photo_url),
+  "rating" (de profiles.rating), "totalTrips" (de profiles.total_moves),
+  "isActive" (de profiles.is_available), "isVerified" (de profiles.verification_status),
+  "createdAt", "updatedAt"
+}
+401 se email não encontrado ou senha incorreta
+403 se conta desativada (is_available = false)
+2. POST /api/drivers/register
+
+Recebe: { firstName, lastName, email, phone, countryCode, documentNumber, country, password }
+Hash da senha com bcrypt (10 rounds)
+Cria registro na tabela users (email, first_name, last_name, password_hash)
+Cria registro na tabela profiles (user_id, role='driver', active_role='driver', phone, country_code, cpf, can_be_driver=true)
+Usar transaction para garantir consistência
+409 se email já existe
+Retorna os mesmos campos do login
+3. GET /api/drivers/:id
+
+Busca usuário por id com join em profiles
+Retorna os mesmos campos do login
+404 se não encontrado
+4. PUT /api/drivers/:id
+
+Recebe campos parciais para atualizar
+Campos de users: firstName→first_name, lastName→last_name, photoUrl→profile_image_url
+Campos de profiles: phone, countryCode→country_code, vehiclePlate→license_plate, vehicleModel→vehicle_model, vehicleColor→vehicle_color
+Retorna o parceiro atualizado
+404 se não encontrado
+CORS: Permitir requisições de qualquer origem (o Driver App é um app mobile)
+
+Importante: Esses endpoints devem funcionar junto com os endpoints existentes do Web App, sem quebrar nada.

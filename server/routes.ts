@@ -9,13 +9,39 @@ import { api } from "@shared/routes";
 import { z } from "zod";
 import { db } from "./db";
 import { vehicleTypes, payments as paymentsTable, users, profiles, auditLogs, invitations } from "@shared/schema";
-import { eq } from "drizzle-orm";
+import { eq, and } from "drizzle-orm";
 import multer from "multer";
 import path from "path";
 import { randomUUID } from "crypto";
 import bcrypt from "bcryptjs";
+import cors from "cors";
+import jwt from "jsonwebtoken";
 import { sendVerificationEmail, sendWelcomeEmail, sendQuoteRequestEmail, sendPasswordResetEmail, getEmailLanguage } from "./email";
 import { t } from "./i18n";
+
+const JWT_SECRET = process.env.SESSION_SECRET || 'maav-driver-app-secret';
+
+function generateDriverToken(userId: string): string {
+  return jwt.sign({ userId, type: 'driver' }, JWT_SECRET, { expiresIn: '30d' });
+}
+
+function verifyDriverToken(req: any, res: any, next: any) {
+  const authHeader = req.headers.authorization;
+  if (!authHeader || !authHeader.startsWith('Bearer ')) {
+    return res.status(401).json({ message: "Authentication required" });
+  }
+  const token = authHeader.split(' ')[1];
+  try {
+    const decoded = jwt.verify(token, JWT_SECRET) as { userId: string; type: string };
+    if (decoded.type !== 'driver') {
+      return res.status(401).json({ message: "Invalid token type" });
+    }
+    req.driverUserId = decoded.userId;
+    next();
+  } catch (err) {
+    return res.status(401).json({ message: "Invalid or expired token" });
+  }
+}
 
 const uploadStorage = multer.diskStorage({
   destination: 'uploads/',
@@ -175,6 +201,14 @@ export async function registerRoutes(
   app: Express
 ): Promise<Server> {
   
+  const driverAppCors = cors({
+    origin: '*',
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-Language'],
+    credentials: false,
+  });
+  app.use('/api/drivers', driverAppCors);
+
   await setupAuth(app);
   registerAuthRoutes(app);
   registerObjectStorageRoutes(app);
@@ -3460,6 +3494,223 @@ export async function registerRoutes(
       configured: !!bankConfig,
       status: bankConfig ? 'connected' : 'not_configured',
     });
+  });
+
+  // =============================================
+  // Driver App Mobile API Endpoints
+  // =============================================
+
+  function formatDriverResponse(user: any, profile: any) {
+    return {
+      id: user.id,
+      firstName: user.firstName,
+      lastName: user.lastName,
+      email: user.email,
+      phone: profile?.phone || null,
+      countryCode: profile?.countryCode || null,
+      documentNumber: profile?.cpf || null,
+      country: "Brasil",
+      vehiclePlate: profile?.licensePlate || null,
+      vehicleModel: profile?.vehicleModel || null,
+      vehicleColor: profile?.vehicleColor || null,
+      vehicleType: profile?.vehicleTypeId || null,
+      photoUrl: user.profileImageUrl || profile?.profilePhotoUrl || null,
+      rating: profile?.rating || 5.0,
+      totalTrips: profile?.totalMoves || 0,
+      isActive: profile?.isAvailable ?? true,
+      isVerified: profile?.verificationStatus || "pending",
+      createdAt: user.createdAt,
+      updatedAt: user.updatedAt,
+    };
+  }
+
+  app.post('/api/drivers/login', async (req, res) => {
+    try {
+      const { email, password } = z.object({
+        email: z.string().email(),
+        password: z.string().min(1),
+      }).parse(req.body);
+
+      const [user] = await db.select().from(users).where(eq(users.email, email.toLowerCase())).limit(1);
+      if (!user) {
+        return res.status(401).json({ message: "Email or password incorrect" });
+      }
+
+      if (!user.passwordHash) {
+        return res.status(401).json({ message: "Email or password incorrect" });
+      }
+
+      const isValid = await bcrypt.compare(password, user.passwordHash);
+      if (!isValid) {
+        return res.status(401).json({ message: "Email or password incorrect" });
+      }
+
+      const [profile] = await db.select().from(profiles).where(
+        and(eq(profiles.userId, user.id), eq(profiles.role, 'driver'))
+      ).limit(1);
+
+      if (!profile) {
+        return res.status(401).json({ message: "No driver profile found for this account" });
+      }
+
+      if (!profile.isAvailable) {
+        return res.status(403).json({ message: "Account is deactivated" });
+      }
+
+      const token = generateDriverToken(user.id);
+      res.json({ ...formatDriverResponse(user, profile), token });
+    } catch (err: any) {
+      if (err?.name === 'ZodError') {
+        return res.status(400).json({ message: "Invalid request data", errors: err.errors });
+      }
+      console.error("Driver login error:", err);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.post('/api/drivers/register', async (req, res) => {
+    try {
+      const input = z.object({
+        firstName: z.string().min(2),
+        lastName: z.string().min(2),
+        email: z.string().email(),
+        phone: z.string().min(8),
+        countryCode: z.string().default("+55"),
+        documentNumber: z.string().optional(),
+        country: z.string().default("Brasil"),
+        password: z.string().min(8),
+      }).parse(req.body);
+
+      const existingUser = await db.select().from(users).where(eq(users.email, input.email.toLowerCase())).limit(1);
+      if (existingUser.length > 0) {
+        return res.status(409).json({ message: "Email already registered" });
+      }
+
+      const passwordHash = await bcrypt.hash(input.password, 10);
+
+      const result = await db.transaction(async (tx) => {
+        const [newUser] = await tx.insert(users).values({
+          email: input.email.toLowerCase(),
+          firstName: input.firstName,
+          lastName: input.lastName,
+          passwordHash,
+          emailVerified: false,
+        }).returning();
+
+        const [newProfile] = await tx.insert(profiles).values({
+          userId: newUser.id,
+          role: 'driver',
+          activeRole: 'driver',
+          phone: input.phone,
+          countryCode: input.countryCode,
+          cpf: input.documentNumber || null,
+          canBeDriver: true,
+          isAvailable: true,
+          verificationStatus: 'pending',
+        }).returning();
+
+        return { user: newUser, profile: newProfile };
+      });
+
+      const token = generateDriverToken(result.user.id);
+      res.status(201).json({ ...formatDriverResponse(result.user, result.profile), token });
+    } catch (err: any) {
+      if (err?.name === 'ZodError') {
+        return res.status(400).json({ message: "Invalid request data", errors: err.errors });
+      }
+      console.error("Driver register error:", err);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.get('/api/drivers/:id', verifyDriverToken, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+
+      if (req.driverUserId !== id) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const [user] = await db.select().from(users).where(eq(users.id, id)).limit(1);
+      if (!user) {
+        return res.status(404).json({ message: "Driver not found" });
+      }
+
+      const [profile] = await db.select().from(profiles).where(
+        and(eq(profiles.userId, id), eq(profiles.role, 'driver'))
+      ).limit(1);
+
+      if (!profile) {
+        return res.status(404).json({ message: "Driver profile not found" });
+      }
+
+      res.json(formatDriverResponse(user, profile));
+    } catch (err) {
+      console.error("Get driver error:", err);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.put('/api/drivers/:id', verifyDriverToken, async (req: any, res) => {
+    try {
+      const { id } = req.params;
+
+      if (req.driverUserId !== id) {
+        return res.status(403).json({ message: "Access denied" });
+      }
+
+      const input = z.object({
+        firstName: z.string().min(2).optional(),
+        lastName: z.string().min(2).optional(),
+        photoUrl: z.string().optional(),
+        phone: z.string().min(8).optional(),
+        countryCode: z.string().optional(),
+        vehiclePlate: z.string().optional(),
+        vehicleModel: z.string().optional(),
+        vehicleColor: z.string().optional(),
+      }).parse(req.body);
+
+      const [user] = await db.select().from(users).where(eq(users.id, id)).limit(1);
+      if (!user) {
+        return res.status(404).json({ message: "Driver not found" });
+      }
+
+      const userUpdates: Record<string, any> = {};
+      if (input.firstName !== undefined) userUpdates.firstName = input.firstName;
+      if (input.lastName !== undefined) userUpdates.lastName = input.lastName;
+      if (input.photoUrl !== undefined) userUpdates.profileImageUrl = input.photoUrl;
+
+      if (Object.keys(userUpdates).length > 0) {
+        userUpdates.updatedAt = new Date();
+        await db.update(users).set(userUpdates).where(eq(users.id, id));
+      }
+
+      const profileUpdates: Record<string, any> = {};
+      if (input.phone !== undefined) profileUpdates.phone = input.phone;
+      if (input.countryCode !== undefined) profileUpdates.countryCode = input.countryCode;
+      if (input.vehiclePlate !== undefined) profileUpdates.licensePlate = input.vehiclePlate;
+      if (input.vehicleModel !== undefined) profileUpdates.vehicleModel = input.vehicleModel;
+      if (input.vehicleColor !== undefined) profileUpdates.vehicleColor = input.vehicleColor;
+
+      if (Object.keys(profileUpdates).length > 0) {
+        await db.update(profiles).set(profileUpdates).where(
+          and(eq(profiles.userId, id), eq(profiles.role, 'driver'))
+        );
+      }
+
+      const [updatedUser] = await db.select().from(users).where(eq(users.id, id)).limit(1);
+      const [updatedProfile] = await db.select().from(profiles).where(
+        and(eq(profiles.userId, id), eq(profiles.role, 'driver'))
+      ).limit(1);
+
+      res.json(formatDriverResponse(updatedUser, updatedProfile));
+    } catch (err: any) {
+      if (err?.name === 'ZodError') {
+        return res.status(400).json({ message: "Invalid request data", errors: err.errors });
+      }
+      console.error("Update driver error:", err);
+      res.status(500).json({ message: "Internal server error" });
+    }
   });
 
   return httpServer;
