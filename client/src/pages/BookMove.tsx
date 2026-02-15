@@ -25,7 +25,7 @@ import { formatCurrency, getUserCurrencyCode, getUserCountryCode } from "@/lib/c
 import { getRegionalConfig, applyPhoneMask } from "@/lib/regional";
 import { PhoneCountrySelector, getFullPhoneNumber } from "@/components/PhoneCountrySelector";
 import { useTranslation, tVehicleName, tVehicleDesc } from "@/lib/i18n";
-import { validatePassword } from "@/lib/password-validation";
+import { validatePassword, checkPasswordStrength, getPasswordRequirements } from "@/lib/password-validation";
 import { useAuth } from "@/hooks/use-auth";
 import { useProfile } from "@/hooks/use-profiles";
 import { useToast } from "@/hooks/use-toast";
@@ -1746,6 +1746,20 @@ export default function BookMove() {
                                   </Button>
                                 </div>
                               </FormControl>
+                              {field.value && (
+                                <div className="space-y-1.5 pt-1" data-testid="guest-password-strength-indicator">
+                                  {(() => {
+                                    const { met } = checkPasswordStrength(field.value);
+                                    const requirements = getPasswordRequirements(t);
+                                    return requirements.map((req: string, i: number) => (
+                                      <div key={i} className={`flex items-center gap-2 text-xs ${met[i] ? 'text-green-600 dark:text-green-400' : 'text-muted-foreground'}`}>
+                                        <CheckCircle2 className={`w-3 h-3 flex-shrink-0 ${met[i] ? 'opacity-100' : 'opacity-30'}`} />
+                                        <span>{req}</span>
+                                      </div>
+                                    ));
+                                  })()}
+                                </div>
+                              )}
                               <FormMessage />
                             </FormItem>
                           )}

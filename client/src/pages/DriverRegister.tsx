@@ -15,7 +15,7 @@ import { getRegionalConfig, applyPhoneMask, applyDocumentMask } from "@/lib/regi
 import { PhoneCountrySelector, getFullPhoneNumber } from "@/components/PhoneCountrySelector";
 import { Loader2, Eye, EyeOff, ArrowLeft, Truck, CheckCircle2, Mail, Phone, User, Lock, FileText, Camera, Upload, Car, LogIn } from "lucide-react";
 import maavLogo from "@assets/05-maav-logo-site-01_1770369362820.png";
-import { validatePassword } from "@/lib/password-validation";
+import { validatePassword, checkPasswordStrength, getPasswordRequirements } from "@/lib/password-validation";
 
 async function uploadFilePublic(file: File): Promise<string> {
   const formData = new FormData();
@@ -532,6 +532,20 @@ export default function DriverRegister() {
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </Button>
               </div>
+              {password && (
+                <div className="space-y-1.5 pt-1" data-testid="driver-password-strength-indicator">
+                  {(() => {
+                    const { met } = checkPasswordStrength(password);
+                    const requirements = getPasswordRequirements(t);
+                    return requirements.map((req: string, i: number) => (
+                      <div key={i} className={`flex items-center gap-2 text-xs ${met[i] ? 'text-green-600 dark:text-green-400' : 'text-muted-foreground'}`}>
+                        <CheckCircle2 className={`w-3 h-3 flex-shrink-0 ${met[i] ? 'opacity-100' : 'opacity-30'}`} />
+                        <span>{req}</span>
+                      </div>
+                    ));
+                  })()}
+                </div>
+              )}
             </div>
 
             <div className="space-y-2">
