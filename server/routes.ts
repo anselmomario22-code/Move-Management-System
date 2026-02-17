@@ -1657,7 +1657,8 @@ export async function registerRoutes(
       const move = await storage.getMove(moveId);
       if (!move) return res.status(404).json({ message: t("move.notFound", req) });
 
-      const profile = await storage.getProfileByRole(req.user.id, "customer");
+      const userId = req.user.claims.sub;
+      const profile = await storage.getProfileByRole(userId, "customer");
       if (!profile || profile.id !== move.customerId) {
         return res.status(403).json({ message: t("move.unauthorized", req) });
       }
@@ -1823,7 +1824,8 @@ export async function registerRoutes(
       const move = await storage.getMove(payment.moveId);
       if (!move) return res.status(404).json({ message: t("move.notFound", req) });
 
-      const profile = await storage.getProfileByRole(req.user.id, "customer");
+      const userId = req.user.claims.sub;
+      const profile = await storage.getProfileByRole(userId, "customer");
       if (!profile || profile.id !== move.customerId) {
         return res.status(403).json({ message: t("move.unauthorized", req) });
       }
