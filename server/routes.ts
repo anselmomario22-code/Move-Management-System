@@ -1648,7 +1648,7 @@ export async function registerRoutes(
     try {
       const moveId = parseInt(req.params.id);
       const { method, email, payerCpf, payerName, countryCode } = z.object({
-        method: z.enum(["pix", "card", "cash", "boleto", "apple_pay", "google_pay", "bank_transfer", "wire_transfer"]),
+        method: z.enum(["pix", "card", "boleto", "apple_pay", "google_pay", "bank_transfer", "wire_transfer"]),
         email: z.string().email(),
         payerCpf: z.string().optional(),
         payerName: z.string().optional(),
@@ -1680,17 +1680,6 @@ export async function registerRoutes(
       const externalId = `MV${moveId}-${Date.now()}`;
       const currency = move.currency || 'BRL';
       const description = `MAAV - Pedido ${move.orderNumber || moveId}`;
-
-      if (method === 'cash') {
-        const result = await paymentService.processCashPayment({ externalId });
-        const payment = await storage.createPayment({
-          moveId, provider: result.provider, status: 'completed', method: 'cash',
-          amount: move.price, currency,
-          metadata: { guestEmail: email } as Record<string, any>,
-        });
-        await storage.updateMove(moveId, { paymentStatus: 'completed', paymentMethod: 'cash' });
-        return res.json({ payment });
-      }
 
       if (method === 'pix') {
         const result = await paymentService.processPixPayment({

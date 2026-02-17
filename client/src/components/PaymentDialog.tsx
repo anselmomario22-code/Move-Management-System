@@ -20,7 +20,7 @@ interface PaymentDialogProps {
   countryCode?: string;
 }
 
-type PaymentMethod = "pix" | "card" | "cash" | "boleto" | "apple_pay" | "google_pay" | "bank_transfer" | "wire_transfer";
+type PaymentMethod = "pix" | "card" | "boleto" | "apple_pay" | "google_pay" | "bank_transfer" | "wire_transfer";
 
 export function PaymentDialog({ move, open, onOpenChange, userEmail, countryCode = "BR" }: PaymentDialogProps) {
   const { toast } = useToast();
@@ -53,14 +53,6 @@ export function PaymentDialog({ move, open, onOpenChange, userEmail, countryCode
       const data = await response.json();
       setPaymentId(data.payment.id);
       setProvider(data.provider || "demo");
-
-      if (selectedMethod === "cash") {
-        setStep("success");
-        queryClient.invalidateQueries({ queryKey: ["/api/moves"] });
-        queryClient.invalidateQueries({ queryKey: ["/api/moves", move.id, "payment"] });
-        toast({ title: t("payment.recorded"), description: t("payment.cashRegistered") });
-        return;
-      }
 
       if (selectedMethod === "pix" && data.pixCode) {
         setPixCode(data.pixCode);
@@ -144,10 +136,9 @@ export function PaymentDialog({ move, open, onOpenChange, userEmail, countryCode
     { id: "card", label: t("payment.creditCard"), description: t("payment.creditCardDesc"), icon: CreditCard },
     { id: "apple_pay", label: "Apple Pay", description: t("payment.applePayDesc"), icon: SiApplepay, iconType: "si" },
     { id: "google_pay", label: "Google Pay", description: t("payment.googlePayDesc"), icon: SiGooglepay, iconType: "si" },
-    { id: "cash", label: t("payment.cash"), description: t("payment.cashDesc"), icon: Banknote },
   ];
 
-  const methods = allMethods.filter(m => allowedMethods.includes(m.id) || m.id === "cash");
+  const methods = allMethods.filter(m => allowedMethods.includes(m.id));
 
   const isDemo = provider === "demo";
 

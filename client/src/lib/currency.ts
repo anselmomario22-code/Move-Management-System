@@ -244,3 +244,11 @@ export function getUserCurrencyCode(): string {
 export function getUserCountryCode(): string {
   return detectUserCurrency().country || "BR";
 }
+
+export async function getResolvedCountryCode(): Promise<string> {
+  if (ipFetchPromise) {
+    const info = await ipFetchPromise;
+    return info.country || "BR";
+  }
+  return detectUserCurrency().country || "BR";
+}

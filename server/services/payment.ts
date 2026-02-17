@@ -338,16 +338,6 @@ export async function processWireTransferPayment(params: {
   };
 }
 
-export async function processCashPayment(params: {
-  externalId: string;
-}): Promise<PaymentResult> {
-  return {
-    provider: "demo",
-    providerReference: `cash-${params.externalId}`,
-    status: "completed",
-  };
-}
-
 export async function checkPaymentStatus(provider: PaymentProvider, reference: string, method: string): Promise<{ status: string; paid: boolean }> {
   if (provider === "banco_inter") {
     if (method === "pix") {

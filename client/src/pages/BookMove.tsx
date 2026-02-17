@@ -22,7 +22,7 @@ import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, A
 import { z } from "zod";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { formatCurrency, getUserCurrencyCode, getUserCountryCode } from "@/lib/currency";
+import { formatCurrency, getUserCurrencyCode, getUserCountryCode, getResolvedCountryCode } from "@/lib/currency";
 import { getRegionalConfig, applyPhoneMask } from "@/lib/regional";
 import { PhoneCountrySelector, getFullPhoneNumber } from "@/components/PhoneCountrySelector";
 import { useTranslation, tVehicleName, tVehicleDesc } from "@/lib/i18n";
@@ -83,7 +83,7 @@ function createFormSchema(t: (key: any) => string) {
 
 type BookingForm = z.infer<ReturnType<typeof createFormSchema>>;
 
-type PaymentMethod = "pix" | "card" | "boleto" | "cash" | "apple_pay" | "google_pay" | "bank_transfer" | "wire_transfer";
+type PaymentMethod = "pix" | "card" | "boleto" | "apple_pay" | "google_pay" | "bank_transfer" | "wire_transfer";
 
 function parseMaxVolume(maxVolume: string | null | undefined): { l: number; w: number; h: number } | null {
   if (!maxVolume) return null;
@@ -141,7 +141,13 @@ export default function BookMove() {
   const { user } = useAuth();
   const { data: profile } = useProfile();
   const { toast } = useToast();
-  const countryCode = getUserCountryCode();
+  const [countryCode, setCountryCode] = useState(getUserCountryCode());
+
+  useEffect(() => {
+    getResolvedCountryCode().then(code => {
+      setCountryCode(code);
+    });
+  }, []);
 
   const serviceType = new URLSearchParams(window.location.search).get("service");
   const vehicleTypes = useMemo(() => {
@@ -160,7 +166,7 @@ export default function BookMove() {
   const [startedAsGuest, setStartedAsGuest] = useState(!user);
   const isGuestFlow = startedAsGuest;
 
-  const GUEST_STEPS = [t("booking.stepVehicle"), t("booking.stepLocations"), t("booking.stepDetails"), t("booking.stepYourData"), t("booking.stepVerification"), t("booking.stepReview"), t("booking.stepPayment")];
+  const GUEST_STEPS = [t("booking.stepVehicle"), t("booking.stepLocations"), t("booking.stepDetails"), t("booking.stepYourData"), t("booking.stepVerification"), t("payment.reviewAndPay")];
   const LOGGED_STEPS = [t("booking.stepVehicle"), t("booking.stepLocations"), t("booking.stepDetails"), t("booking.stepReview")];
   const STEPS = isGuestFlow ? GUEST_STEPS : LOGGED_STEPS;
   const lastStep = STEPS.length - 1;
@@ -168,7 +174,6 @@ export default function BookMove() {
   const GUEST_DATA_STEP = 3;
   const GUEST_VERIFY_STEP = 4;
   const GUEST_REVIEW_STEP = 5;
-  const GUEST_PAYMENT_STEP = 6;
 
   const form = useForm<BookingForm>({
     resolver: zodResolver(createFormSchema(t)),
@@ -641,12 +646,6 @@ export default function BookMove() {
         onSuccess: (data) => {
           setPaymentId(data.payment.id);
 
-          if (selectedPaymentMethod === "cash") {
-            setPaymentStep("success");
-            toast({ title: t("toast.paymentRegistered"), description: t("toast.cashPaymentSuccess") });
-            return;
-          }
-
           if (selectedPaymentMethod === "pix" && data.pixCode) {
             setPixCode(data.pixCode);
             setPaymentStep("processing");
@@ -846,7 +845,7 @@ export default function BookMove() {
   const { data: availableMethodsData } = useQuery({
     queryKey: ["/api/payment-methods", countryCode],
     queryFn: () => fetch(`/api/payment-methods/${countryCode}`).then(r => r.json()),
-    enabled: isGuestFlow && step === GUEST_PAYMENT_STEP,
+    enabled: isGuestFlow && step === GUEST_REVIEW_STEP,
   });
 
   const allPaymentMethods: { id: PaymentMethod; label: string; description: string; icon: any }[] = [
@@ -857,11 +856,10 @@ export default function BookMove() {
     { id: "card", label: t("payment.creditCard"), description: t("payment.creditCardDesc"), icon: CreditCard },
     { id: "apple_pay", label: "Apple Pay", description: t("payment.applePayDesc"), icon: SiApplepay },
     { id: "google_pay", label: "Google Pay", description: t("payment.googlePayDesc"), icon: SiGooglepay },
-    { id: "cash", label: t("payment.cash"), description: t("payment.cashDesc"), icon: Banknote },
   ];
 
   const allowedIds = availableMethodsData?.methods || ["card", "apple_pay", "google_pay"];
-  const paymentMethods = allPaymentMethods.filter(m => allowedIds.includes(m.id) || m.id === "cash");
+  const paymentMethods = allPaymentMethods.filter(m => allowedIds.includes(m.id));
 
   const formatCardNumber = (value: string) => {
     const nums = value.replace(/\D/g, "").slice(0, 16);
@@ -1958,300 +1956,294 @@ export default function BookMove() {
                 {/* Guest Step 5: Review (after verification and booking created) */}
                 {step === GUEST_REVIEW_STEP && isGuestFlow && (
                   <div className="space-y-6 animate-in fade-in duration-300">
-                    <div className="bg-green-50 dark:bg-green-900/20 p-4 rounded-xl border border-green-200 dark:border-green-800 flex items-center gap-3">
-                      <CheckCircle2 className="w-6 h-6 text-green-600 dark:text-green-400 flex-shrink-0" />
-                      <div>
-                        <p className="font-semibold text-green-800 dark:text-green-200" data-testid="text-booking-created">{t("guest.bookingCreated")}</p>
-                        <p className="text-sm text-green-700 dark:text-green-300">{t("guest.trackingCode")} {guestTrackingCode}</p>
-                      </div>
-                    </div>
-
-                    <div className="bg-primary/10 p-6 rounded-2xl border border-primary/20">
-                      <div className="flex items-center gap-3 text-3xl font-bold text-primary mb-1">
-                        {formatCurrency(estimatedPrice, priceCurrency)}
-                      </div>
-                      <p className="text-muted-foreground">{t("booking.estimatedTotal")}</p>
-                    </div>
-
-                    <div className="grid sm:grid-cols-2 gap-4">
-                      <div className="space-y-1 p-3 bg-muted/30 rounded-lg">
-                        <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.vehicle")}</span>
-                        <p className="font-medium">{selectedVehicle?.name}</p>
-                      </div>
-                      <div className="space-y-1 p-3 bg-muted/30 rounded-lg">
-                        <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.items")}</span>
-                        <p className="font-medium">{itemCount} {t("booking.item")}</p>
-                      </div>
-                      <div className="space-y-1 p-3 bg-muted/30 rounded-lg">
-                        <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.from")}</span>
-                        <p className="font-medium text-sm">{form.getValues("pickupAddress")}</p>
-                      </div>
-                      <div className="space-y-1 p-3 bg-muted/30 rounded-lg">
-                        <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.to")}</span>
-                        <p className="font-medium text-sm">{form.getValues("dropoffAddress")}</p>
-                      </div>
-                      <div className="space-y-1 p-3 bg-muted/30 rounded-lg">
-                        <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.when")}</span>
-                        <p className="font-medium">{isImmediate ? t("booking.asap") : form.getValues("scheduledDate") || t("booking.notSet")}</p>
-                      </div>
-                      <div className="space-y-1 p-3 bg-muted/30 rounded-lg">
-                        <span className="text-xs text-muted-foreground uppercase font-bold">{t("guest.contact")}</span>
-                        <p className="font-medium text-sm">{form.getValues("guestFirstName")} {form.getValues("guestLastName")}</p>
-                        <p className="text-xs text-muted-foreground">{form.getValues("guestEmail")}</p>
-                      </div>
-                    </div>
-
-                    <div className="p-4 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg text-amber-800 dark:text-amber-200 text-sm font-medium">
-                      {t("guest.paymentRequired")}
-                    </div>
-                  </div>
-                )}
-
-                {/* Guest Step 6: Payment */}
-                {step === GUEST_PAYMENT_STEP && isGuestFlow && (
-                  <div className="space-y-6 animate-in fade-in duration-300">
-                    <div className="flex items-center gap-2 text-lg font-semibold border-b pb-2">
-                      <CreditCard className="w-5 h-5 text-primary" />
-                      {t("payment.title")}
-                    </div>
-
-                    <div className="flex items-center justify-between p-3 bg-muted/50 rounded-md" data-testid="text-payment-amount">
-                      <span className="text-sm text-muted-foreground">{t("payment.totalAmount")}</span>
-                      <span className="text-xl font-bold text-foreground">{formatCurrency(estimatedPrice, priceCurrency)}</span>
-                    </div>
-
-                    {paymentStep === "select" && (
+                    {paymentStep !== "success" && (
                       <>
-                        <p className="text-sm text-muted-foreground">
-                          {t("payment.chooseMethod")}
-                        </p>
-                        <div className="grid gap-2">
-                          {paymentMethods.map((method) => (
-                            <Card
-                              key={method.id}
-                              className={`cursor-pointer transition-all ${
-                                selectedPaymentMethod === method.id
-                                  ? "ring-2 ring-primary"
-                                  : "hover-elevate"
-                              }`}
-                              onClick={() => setSelectedPaymentMethod(method.id)}
-                              data-testid={`button-payment-method-${method.id}`}
-                            >
-                              <CardContent className="flex items-center gap-3 p-3">
-                                <div className={`w-10 h-10 rounded-md flex items-center justify-center ${
-                                  selectedPaymentMethod === method.id
-                                    ? "bg-primary text-primary-foreground"
-                                    : "bg-muted text-muted-foreground"
-                                }`}>
-                                  <method.icon className="w-5 h-5" />
-                                </div>
-                                <div className="flex-1">
-                                  <p className="font-medium text-foreground">{method.label}</p>
-                                  <p className="text-xs text-muted-foreground">{method.description}</p>
-                                </div>
-                                {selectedPaymentMethod === method.id && (
-                                  <CheckCircle2 className="w-5 h-5 text-primary" />
-                                )}
-                              </CardContent>
-                            </Card>
-                          ))}
+                        <div className="bg-green-50 dark:bg-green-900/20 p-4 rounded-xl border border-green-200 dark:border-green-800 flex items-center gap-3">
+                          <CheckCircle2 className="w-6 h-6 text-green-600 dark:text-green-400 flex-shrink-0" />
+                          <div>
+                            <p className="font-semibold text-green-800 dark:text-green-200" data-testid="text-booking-created">{t("guest.bookingCreated")}</p>
+                            <p className="text-sm text-green-700 dark:text-green-300">{t("guest.trackingCode")} {guestTrackingCode}</p>
+                          </div>
                         </div>
 
-                        {selectedPaymentMethod === "card" && (
-                          <div className="space-y-3 p-4 bg-muted/30 rounded-md border border-border">
-                            <div className="flex items-center gap-2 mb-1">
-                              <CreditCard className="w-4 h-4 text-primary" />
-                              <span className="text-sm font-medium text-foreground">{t("payment.cardDetails")}</span>
-                            </div>
-                            <div>
-                              <Label className="text-xs text-muted-foreground">{t("payment.cardNumber")}</Label>
-                              <Input
-                                type="text"
-                                placeholder="0000 0000 0000 0000"
-                                value={cardNumber}
-                                onChange={(e) => setCardNumber(formatCardNumber(e.target.value))}
-                                maxLength={19}
-                                data-testid="input-card-number"
-                              />
-                            </div>
-                            <div>
-                              <Label className="text-xs text-muted-foreground">{t("payment.cardHolder")}</Label>
-                              <Input
-                                type="text"
-                                placeholder={t("payment.cardHolderPlaceholder")}
-                                value={cardName}
-                                onChange={(e) => setCardName(e.target.value.toUpperCase())}
-                                data-testid="input-card-name"
-                              />
-                            </div>
-                            <div className="grid grid-cols-2 gap-3">
-                              <div>
-                                <Label className="text-xs text-muted-foreground">{t("payment.cardExpiry")}</Label>
-                                <Input
-                                  type="text"
-                                  placeholder="MM/YY"
-                                  value={cardExpiry}
-                                  onChange={(e) => setCardExpiry(formatCardExpiry(e.target.value))}
-                                  maxLength={5}
-                                  data-testid="input-card-expiry"
-                                />
-                              </div>
-                              <div>
-                                <Label className="text-xs text-muted-foreground">CVV</Label>
-                                <Input
-                                  type="password"
-                                  placeholder="***"
-                                  value={cardCvv}
-                                  onChange={(e) => setCardCvv(e.target.value.replace(/\D/g, "").slice(0, 4))}
-                                  maxLength={4}
-                                  data-testid="input-card-cvv"
-                                />
-                              </div>
-                            </div>
+                        <div className="bg-primary/10 p-6 rounded-2xl border border-primary/20">
+                          <div className="flex items-center gap-3 text-3xl font-bold text-primary mb-1">
+                            {formatCurrency(estimatedPrice, priceCurrency)}
                           </div>
-                        )}
+                          <p className="text-muted-foreground">{t("booking.estimatedTotal")}</p>
+                        </div>
 
-                        {selectedPaymentMethod === "boleto" && (
-                          <div className="p-4 bg-muted/30 rounded-md border border-border text-center space-y-2">
-                            <FileText className="w-8 h-8 text-primary mx-auto" />
-                            <p className="text-sm text-muted-foreground">
-                              {t("payment.boletoNote")}
-                            </p>
+                        <div className="grid sm:grid-cols-2 gap-4">
+                          <div className="space-y-1 p-3 bg-muted/30 rounded-lg">
+                            <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.vehicle")}</span>
+                            <p className="font-medium">{selectedVehicle?.name}</p>
                           </div>
-                        )}
+                          <div className="space-y-1 p-3 bg-muted/30 rounded-lg">
+                            <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.items")}</span>
+                            <p className="font-medium">{itemCount} {t("booking.item")}</p>
+                          </div>
+                          <div className="space-y-1 p-3 bg-muted/30 rounded-lg">
+                            <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.from")}</span>
+                            <p className="font-medium text-sm">{form.getValues("pickupAddress")}</p>
+                          </div>
+                          <div className="space-y-1 p-3 bg-muted/30 rounded-lg">
+                            <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.to")}</span>
+                            <p className="font-medium text-sm">{form.getValues("dropoffAddress")}</p>
+                          </div>
+                          <div className="space-y-1 p-3 bg-muted/30 rounded-lg">
+                            <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.when")}</span>
+                            <p className="font-medium">{isImmediate ? t("booking.asap") : form.getValues("scheduledDate") || t("booking.notSet")}</p>
+                          </div>
+                          <div className="space-y-1 p-3 bg-muted/30 rounded-lg">
+                            <span className="text-xs text-muted-foreground uppercase font-bold">{t("guest.contact")}</span>
+                            <p className="font-medium text-sm">{form.getValues("guestFirstName")} {form.getValues("guestLastName")}</p>
+                            <p className="text-xs text-muted-foreground">{form.getValues("guestEmail")}</p>
+                          </div>
+                        </div>
 
-                        <Button
-                          type="button"
-                          className="w-full font-semibold"
-                          disabled={!selectedPaymentMethod || guestPayMutation.isPending}
-                          onClick={handleGuestPay}
-                          data-testid="button-submit-payment"
-                        >
-                          {guestPayMutation.isPending ? (
+                        <div className="border-t pt-6">
+                          <div className="flex items-center gap-2 text-lg font-semibold mb-4">
+                            <CreditCard className="w-5 h-5 text-primary" />
+                            {t("payment.chooseMethod")}
+                          </div>
+
+                          {paymentStep === "select" && (
                             <>
-                              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                              {t("payment.processingPayment")}
-                            </>
-                          ) : (
-                            `${t("payment.payAmount")} ${formatCurrency(estimatedPrice, priceCurrency)}`
-                          )}
-                        </Button>
-                      </>
-                    )}
-
-                    {paymentStep === "processing" && (
-                      <div className="space-y-4">
-                        {selectedPaymentMethod === "pix" && pixCode ? (
-                          <div className="space-y-3">
-                            <div className="flex items-center gap-2">
-                              <QrCode className="w-5 h-5 text-primary" />
-                              <span className="font-medium text-foreground">{t("payment.pixPayment")}</span>
-                            </div>
-                            <div className="bg-muted/50 p-3 rounded-md">
-                              <p className="text-xs text-muted-foreground mb-1">{t("payment.copyPixCode")}</p>
-                              <div className="flex items-center gap-2">
-                                <code className="text-xs break-all flex-1 text-foreground" data-testid="text-pix-code">
-                                  {pixCode.substring(0, 60)}...
-                                </code>
-                                <Button size="icon" variant="ghost" onClick={handleCopyPix} data-testid="button-copy-pix">
-                                  <Copy className="w-4 h-4" />
-                                </Button>
+                              <div className="grid gap-2">
+                                {paymentMethods.map((method) => (
+                                  <Card
+                                    key={method.id}
+                                    className={`cursor-pointer transition-all ${
+                                      selectedPaymentMethod === method.id
+                                        ? "ring-2 ring-primary"
+                                        : "hover-elevate"
+                                    }`}
+                                    onClick={() => setSelectedPaymentMethod(method.id)}
+                                    data-testid={`button-payment-method-${method.id}`}
+                                  >
+                                    <CardContent className="flex items-center gap-3 p-3">
+                                      <div className={`w-10 h-10 rounded-md flex items-center justify-center ${
+                                        selectedPaymentMethod === method.id
+                                          ? "bg-primary text-primary-foreground"
+                                          : "bg-muted text-muted-foreground"
+                                      }`}>
+                                        <method.icon className="w-5 h-5" />
+                                      </div>
+                                      <div className="flex-1">
+                                        <p className="font-medium text-foreground">{method.label}</p>
+                                        <p className="text-xs text-muted-foreground">{method.description}</p>
+                                      </div>
+                                      {selectedPaymentMethod === method.id && (
+                                        <CheckCircle2 className="w-5 h-5 text-primary" />
+                                      )}
+                                    </CardContent>
+                                  </Card>
+                                ))}
                               </div>
-                            </div>
-                            <p className="text-xs text-muted-foreground text-center">
-                              {t("payment.demoPixConfirm")}
-                            </p>
-                          </div>
-                        ) : selectedPaymentMethod === "boleto" && boletoData ? (
-                          <div className="space-y-3">
-                            <div className="flex items-center gap-2">
-                              <FileText className="w-5 h-5 text-primary" />
-                              <span className="font-medium text-foreground">{t("payment.boletoPayment")}</span>
-                            </div>
-                            <div className="bg-muted/50 p-3 rounded-md space-y-2">
-                              {boletoData.dueDate && (
-                                <div className="flex justify-between text-xs">
-                                  <span className="text-muted-foreground">{t("payment.dueDate")}:</span>
-                                  <span className="text-foreground font-medium">
-                                    {new Date(boletoData.dueDate + 'T12:00:00').toLocaleDateString('pt-BR')}
-                                  </span>
+
+                              {selectedPaymentMethod === "card" && (
+                                <div className="space-y-3 p-4 bg-muted/30 rounded-md border border-border mt-3">
+                                  <div className="flex items-center gap-2 mb-1">
+                                    <CreditCard className="w-4 h-4 text-primary" />
+                                    <span className="text-sm font-medium text-foreground">{t("payment.cardDetails")}</span>
+                                  </div>
+                                  <div>
+                                    <Label className="text-xs text-muted-foreground">{t("payment.cardNumber")}</Label>
+                                    <Input
+                                      type="text"
+                                      placeholder="0000 0000 0000 0000"
+                                      value={cardNumber}
+                                      onChange={(e) => setCardNumber(formatCardNumber(e.target.value))}
+                                      maxLength={19}
+                                      data-testid="input-card-number"
+                                    />
+                                  </div>
+                                  <div>
+                                    <Label className="text-xs text-muted-foreground">{t("payment.cardHolder")}</Label>
+                                    <Input
+                                      type="text"
+                                      placeholder={t("payment.cardHolderPlaceholder")}
+                                      value={cardName}
+                                      onChange={(e) => setCardName(e.target.value.toUpperCase())}
+                                      data-testid="input-card-name"
+                                    />
+                                  </div>
+                                  <div className="grid grid-cols-2 gap-3">
+                                    <div>
+                                      <Label className="text-xs text-muted-foreground">{t("payment.cardExpiry")}</Label>
+                                      <Input
+                                        type="text"
+                                        placeholder="MM/YY"
+                                        value={cardExpiry}
+                                        onChange={(e) => setCardExpiry(formatCardExpiry(e.target.value))}
+                                        maxLength={5}
+                                        data-testid="input-card-expiry"
+                                      />
+                                    </div>
+                                    <div>
+                                      <Label className="text-xs text-muted-foreground">CVV</Label>
+                                      <Input
+                                        type="password"
+                                        placeholder="***"
+                                        value={cardCvv}
+                                        onChange={(e) => setCardCvv(e.target.value.replace(/\D/g, "").slice(0, 4))}
+                                        maxLength={4}
+                                        data-testid="input-card-cvv"
+                                      />
+                                    </div>
+                                  </div>
                                 </div>
                               )}
-                              {boletoData.digitableLine && (
-                                <>
-                                  <p className="text-xs text-muted-foreground">{t("payment.digitableLine")}:</p>
-                                  <div className="flex items-center gap-2">
-                                    <code className="text-xs break-all flex-1 text-foreground" data-testid="text-boleto-line">
-                                      {boletoData.digitableLine}
-                                    </code>
-                                    <Button size="icon" variant="ghost" onClick={() => {
-                                      navigator.clipboard.writeText(boletoData.digitableLine!);
-                                      toast({ title: t("common.copied") });
-                                    }} data-testid="button-copy-boleto">
-                                      <Copy className="w-4 h-4" />
-                                    </Button>
-                                  </div>
-                                </>
-                              )}
-                            </div>
-                          </div>
-                        ) : selectedPaymentMethod === "card" || selectedPaymentMethod === "apple_pay" || selectedPaymentMethod === "google_pay" ? (
-                          <div className="space-y-3">
-                            <div className="flex items-center gap-2">
-                              {selectedPaymentMethod === "card" ? (
-                                <CreditCard className="w-5 h-5 text-primary" />
-                              ) : selectedPaymentMethod === "apple_pay" ? (
-                                <SiApplepay className="w-5 h-5 text-primary" />
-                              ) : (
-                                <SiGooglepay className="w-5 h-5 text-primary" />
-                              )}
-                              <span className="font-medium text-foreground">
-                                {selectedPaymentMethod === "card" ? t("payment.cardPayment") : selectedPaymentMethod === "apple_pay" ? "Apple Pay" : "Google Pay"}
-                              </span>
-                            </div>
-                            <div className="bg-muted/50 p-3 rounded-md text-center">
-                              <p className="text-sm text-muted-foreground">
-                                {t("payment.demoMode")}
-                              </p>
-                            </div>
-                          </div>
-                        ) : selectedPaymentMethod === "bank_transfer" || selectedPaymentMethod === "wire_transfer" ? (
-                          <div className="space-y-3">
-                            <div className="flex items-center gap-2">
-                              {selectedPaymentMethod === "bank_transfer" ? (
-                                <Building2 className="w-5 h-5 text-primary" />
-                              ) : (
-                                <Globe className="w-5 h-5 text-primary" />
-                              )}
-                              <span className="font-medium text-foreground">
-                                {selectedPaymentMethod === "bank_transfer" ? t("payment.bankTransfer") : t("payment.wireTransfer")}
-                              </span>
-                            </div>
-                            <div className="bg-muted/50 p-3 rounded-md text-center">
-                              <p className="text-sm text-muted-foreground">
-                                {t("payment.demoMode")}
-                              </p>
-                            </div>
-                          </div>
-                        ) : null}
 
-                        <Button
-                          type="button"
-                          className="w-full font-semibold"
-                          disabled={!paymentId || guestConfirmMutation.isPending}
-                          onClick={handleGuestConfirmPayment}
-                          data-testid="button-confirm-payment"
-                        >
-                          {guestConfirmMutation.isPending ? (
-                            <>
-                              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                              {t("payment.confirming")}
+                              {selectedPaymentMethod === "boleto" && (
+                                <div className="p-4 bg-muted/30 rounded-md border border-border text-center space-y-2 mt-3">
+                                  <FileText className="w-8 h-8 text-primary mx-auto" />
+                                  <p className="text-sm text-muted-foreground">
+                                    {t("payment.boletoNote")}
+                                  </p>
+                                </div>
+                              )}
+
+                              <Button
+                                type="button"
+                                size="lg"
+                                className="w-full font-semibold mt-4"
+                                disabled={!selectedPaymentMethod || guestPayMutation.isPending}
+                                onClick={handleGuestPay}
+                                data-testid="button-submit-payment"
+                              >
+                                {guestPayMutation.isPending ? (
+                                  <>
+                                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                                    {t("payment.processingPayment")}
+                                  </>
+                                ) : (
+                                  <>
+                                    <CreditCard className="w-4 h-4 mr-2" />
+                                    {`${t("payment.payAmount")} ${formatCurrency(estimatedPrice, priceCurrency)}`}
+                                  </>
+                                )}
+                              </Button>
                             </>
-                          ) : (
-                            t("payment.confirmPayment")
                           )}
-                        </Button>
-                      </div>
+
+                          {paymentStep === "processing" && (
+                            <div className="space-y-4">
+                              {selectedPaymentMethod === "pix" && pixCode ? (
+                                <div className="space-y-3">
+                                  <div className="flex items-center gap-2">
+                                    <QrCode className="w-5 h-5 text-primary" />
+                                    <span className="font-medium text-foreground">{t("payment.pixPayment")}</span>
+                                  </div>
+                                  <div className="bg-muted/50 p-3 rounded-md">
+                                    <p className="text-xs text-muted-foreground mb-1">{t("payment.copyPixCode")}</p>
+                                    <div className="flex items-center gap-2">
+                                      <code className="text-xs break-all flex-1 text-foreground" data-testid="text-pix-code">
+                                        {pixCode.substring(0, 60)}...
+                                      </code>
+                                      <Button size="icon" variant="ghost" onClick={handleCopyPix} data-testid="button-copy-pix">
+                                        <Copy className="w-4 h-4" />
+                                      </Button>
+                                    </div>
+                                  </div>
+                                  <p className="text-xs text-muted-foreground text-center">
+                                    {t("payment.demoPixConfirm")}
+                                  </p>
+                                </div>
+                              ) : selectedPaymentMethod === "boleto" && boletoData ? (
+                                <div className="space-y-3">
+                                  <div className="flex items-center gap-2">
+                                    <FileText className="w-5 h-5 text-primary" />
+                                    <span className="font-medium text-foreground">{t("payment.boletoPayment")}</span>
+                                  </div>
+                                  <div className="bg-muted/50 p-3 rounded-md space-y-2">
+                                    {boletoData.dueDate && (
+                                      <div className="flex justify-between text-xs">
+                                        <span className="text-muted-foreground">{t("payment.dueDate")}:</span>
+                                        <span className="text-foreground font-medium">
+                                          {new Date(boletoData.dueDate + 'T12:00:00').toLocaleDateString('pt-BR')}
+                                        </span>
+                                      </div>
+                                    )}
+                                    {boletoData.digitableLine && (
+                                      <>
+                                        <p className="text-xs text-muted-foreground">{t("payment.digitableLine")}:</p>
+                                        <div className="flex items-center gap-2">
+                                          <code className="text-xs break-all flex-1 text-foreground" data-testid="text-boleto-line">
+                                            {boletoData.digitableLine}
+                                          </code>
+                                          <Button size="icon" variant="ghost" onClick={() => {
+                                            navigator.clipboard.writeText(boletoData.digitableLine!);
+                                            toast({ title: t("common.copied") });
+                                          }} data-testid="button-copy-boleto">
+                                            <Copy className="w-4 h-4" />
+                                          </Button>
+                                        </div>
+                                      </>
+                                    )}
+                                  </div>
+                                </div>
+                              ) : selectedPaymentMethod === "card" || selectedPaymentMethod === "apple_pay" || selectedPaymentMethod === "google_pay" ? (
+                                <div className="space-y-3">
+                                  <div className="flex items-center gap-2">
+                                    {selectedPaymentMethod === "card" ? (
+                                      <CreditCard className="w-5 h-5 text-primary" />
+                                    ) : selectedPaymentMethod === "apple_pay" ? (
+                                      <SiApplepay className="w-5 h-5 text-primary" />
+                                    ) : (
+                                      <SiGooglepay className="w-5 h-5 text-primary" />
+                                    )}
+                                    <span className="font-medium text-foreground">
+                                      {selectedPaymentMethod === "card" ? t("payment.cardPayment") : selectedPaymentMethod === "apple_pay" ? "Apple Pay" : "Google Pay"}
+                                    </span>
+                                  </div>
+                                  <div className="bg-muted/50 p-3 rounded-md text-center">
+                                    <p className="text-sm text-muted-foreground">
+                                      {t("payment.demoMode")}
+                                    </p>
+                                  </div>
+                                </div>
+                              ) : selectedPaymentMethod === "bank_transfer" || selectedPaymentMethod === "wire_transfer" ? (
+                                <div className="space-y-3">
+                                  <div className="flex items-center gap-2">
+                                    {selectedPaymentMethod === "bank_transfer" ? (
+                                      <Building2 className="w-5 h-5 text-primary" />
+                                    ) : (
+                                      <Globe className="w-5 h-5 text-primary" />
+                                    )}
+                                    <span className="font-medium text-foreground">
+                                      {selectedPaymentMethod === "bank_transfer" ? t("payment.bankTransfer") : t("payment.wireTransfer")}
+                                    </span>
+                                  </div>
+                                  <div className="bg-muted/50 p-3 rounded-md text-center">
+                                    <p className="text-sm text-muted-foreground">
+                                      {t("payment.demoMode")}
+                                    </p>
+                                  </div>
+                                </div>
+                              ) : null}
+
+                              <Button
+                                type="button"
+                                size="lg"
+                                className="w-full font-semibold"
+                                disabled={!paymentId || guestConfirmMutation.isPending}
+                                onClick={handleGuestConfirmPayment}
+                                data-testid="button-confirm-payment"
+                              >
+                                {guestConfirmMutation.isPending ? (
+                                  <>
+                                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                                    {t("payment.confirming")}
+                                  </>
+                                ) : (
+                                  t("payment.confirmPayment")
+                                )}
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+                      </>
                     )}
 
                     {paymentStep === "success" && (
@@ -2292,7 +2284,7 @@ export default function BookMove() {
                 {/* Navigation buttons */}
                 <div className="flex justify-between pt-4 border-t gap-4">
                   {/* Hide back button on payment success or verification/review/payment steps for guests */}
-                  {!(step === GUEST_PAYMENT_STEP && isGuestFlow && paymentStep === "success") && (
+                  {!(step === GUEST_REVIEW_STEP && isGuestFlow && paymentStep === "success") && (
                     <Button
                       type="button"
                       variant="outline"
@@ -2339,11 +2331,7 @@ export default function BookMove() {
                           )}
                         </Button>
                       )}
-                      {step === GUEST_REVIEW_STEP && (
-                        <Button type="button" onClick={() => setStep(GUEST_PAYMENT_STEP)} data-testid="button-next">
-                          {t("guest.payNow")}
-                        </Button>
-                      )}
+                      
                     </>
                   ) : (
                     <>
