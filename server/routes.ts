@@ -1648,7 +1648,7 @@ export async function registerRoutes(
     try {
       const moveId = parseInt(req.params.id);
       const { method, email, payerCpf, payerName, countryCode } = z.object({
-        method: z.enum(["pix", "card", "cash", "boleto"]),
+        method: z.enum(["pix", "card", "cash", "boleto", "apple_pay", "google_pay", "bank_transfer", "wire_transfer"]),
         email: z.string().email(),
         payerCpf: z.string().optional(),
         payerName: z.string().optional(),
@@ -1749,6 +1749,62 @@ export async function registerRoutes(
           stripePublishableKey: paymentService.getStripePublishableKey(),
           provider: result.provider,
         });
+      }
+
+      if (method === 'apple_pay') {
+        const result = await paymentService.processApplePayPayment({
+          amount: move.price, currency, externalId, description, countryCode,
+        });
+        const payment = await storage.createPayment({
+          moveId, provider: result.provider, providerReference: result.providerReference,
+          status: 'processing', method: 'apple_pay', amount: move.price, currency,
+          metadata: { guestEmail: email } as Record<string, any>,
+        });
+        return res.json({
+          payment, clientSecret: result.clientSecret,
+          stripePublishableKey: paymentService.getStripePublishableKey(),
+          provider: result.provider,
+        });
+      }
+
+      if (method === 'google_pay') {
+        const result = await paymentService.processGooglePayPayment({
+          amount: move.price, currency, externalId, description, countryCode,
+        });
+        const payment = await storage.createPayment({
+          moveId, provider: result.provider, providerReference: result.providerReference,
+          status: 'processing', method: 'google_pay', amount: move.price, currency,
+          metadata: { guestEmail: email } as Record<string, any>,
+        });
+        return res.json({
+          payment, clientSecret: result.clientSecret,
+          stripePublishableKey: paymentService.getStripePublishableKey(),
+          provider: result.provider,
+        });
+      }
+
+      if (method === 'bank_transfer') {
+        const result = await paymentService.processBankTransferPayment({
+          amount: move.price, currency, externalId, description, countryCode,
+        });
+        const payment = await storage.createPayment({
+          moveId, provider: result.provider, providerReference: result.providerReference,
+          status: 'processing', method: 'bank_transfer', amount: move.price, currency,
+          metadata: { guestEmail: email } as Record<string, any>,
+        });
+        return res.json({ payment, provider: result.provider });
+      }
+
+      if (method === 'wire_transfer') {
+        const result = await paymentService.processWireTransferPayment({
+          amount: move.price, currency, externalId, description, countryCode,
+        });
+        const payment = await storage.createPayment({
+          moveId, provider: result.provider, providerReference: result.providerReference,
+          status: 'processing', method: 'wire_transfer', amount: move.price, currency,
+          metadata: { guestEmail: email } as Record<string, any>,
+        });
+        return res.json({ payment, provider: result.provider });
       }
 
       res.status(400).json({ message: "Invalid payment method" });

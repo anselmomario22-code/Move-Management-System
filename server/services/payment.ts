@@ -22,24 +22,94 @@ interface CountryPaymentConfig {
   cardProvider: PaymentProvider;
 }
 
+const cardProvider = stripeService.isConfigured() ? "stripe" as PaymentProvider : "demo" as PaymentProvider;
+
+const UNIVERSAL_METHODS = ["card", "apple_pay", "google_pay"];
+
 const COUNTRY_PAYMENT_CONFIG: Record<string, CountryPaymentConfig> = {
   BR: {
-    availableMethods: ["pix", "boleto", "card"],
+    availableMethods: ["pix", "bank_transfer", "boleto", ...UNIVERSAL_METHODS],
     pixProvider: bancoInterService.isConfigured() ? "banco_inter" : "demo",
     boletoProvider: bancoInterService.isConfigured() ? "banco_inter" : "demo",
-    cardProvider: stripeService.isConfigured() ? "stripe" : "demo",
+    cardProvider,
   },
   US: {
-    availableMethods: ["card"],
+    availableMethods: ["wire_transfer", ...UNIVERSAL_METHODS],
     pixProvider: "demo",
     boletoProvider: "demo",
-    cardProvider: stripeService.isConfigured() ? "stripe" : "demo",
+    cardProvider,
+  },
+  GB: {
+    availableMethods: ["bank_transfer", ...UNIVERSAL_METHODS],
+    pixProvider: "demo",
+    boletoProvider: "demo",
+    cardProvider,
+  },
+  EU: {
+    availableMethods: ["bank_transfer", ...UNIVERSAL_METHODS],
+    pixProvider: "demo",
+    boletoProvider: "demo",
+    cardProvider,
+  },
+  DE: {
+    availableMethods: ["bank_transfer", ...UNIVERSAL_METHODS],
+    pixProvider: "demo",
+    boletoProvider: "demo",
+    cardProvider,
+  },
+  FR: {
+    availableMethods: ["bank_transfer", ...UNIVERSAL_METHODS],
+    pixProvider: "demo",
+    boletoProvider: "demo",
+    cardProvider,
+  },
+  ES: {
+    availableMethods: ["bank_transfer", ...UNIVERSAL_METHODS],
+    pixProvider: "demo",
+    boletoProvider: "demo",
+    cardProvider,
+  },
+  PT: {
+    availableMethods: ["bank_transfer", ...UNIVERSAL_METHODS],
+    pixProvider: "demo",
+    boletoProvider: "demo",
+    cardProvider,
+  },
+  AE: {
+    availableMethods: ["bank_transfer", "wire_transfer", ...UNIVERSAL_METHODS],
+    pixProvider: "demo",
+    boletoProvider: "demo",
+    cardProvider,
+  },
+  SA: {
+    availableMethods: ["bank_transfer", "wire_transfer", ...UNIVERSAL_METHODS],
+    pixProvider: "demo",
+    boletoProvider: "demo",
+    cardProvider,
+  },
+  MX: {
+    availableMethods: ["bank_transfer", ...UNIVERSAL_METHODS],
+    pixProvider: "demo",
+    boletoProvider: "demo",
+    cardProvider,
+  },
+  AR: {
+    availableMethods: ["bank_transfer", ...UNIVERSAL_METHODS],
+    pixProvider: "demo",
+    boletoProvider: "demo",
+    cardProvider,
+  },
+  CO: {
+    availableMethods: ["bank_transfer", ...UNIVERSAL_METHODS],
+    pixProvider: "demo",
+    boletoProvider: "demo",
+    cardProvider,
   },
   DEFAULT: {
-    availableMethods: ["card"],
+    availableMethods: ["wire_transfer", ...UNIVERSAL_METHODS],
     pixProvider: "demo",
     boletoProvider: "demo",
-    cardProvider: stripeService.isConfigured() ? "stripe" : "demo",
+    cardProvider,
   },
 };
 
@@ -177,6 +247,94 @@ export async function processCardPayment(params: {
     providerReference: `card-demo-${params.externalId}`,
     status: "processing",
     clientSecret: `demo_secret_${params.externalId}`,
+  };
+}
+
+export async function processApplePayPayment(params: {
+  amount: number;
+  currency: string;
+  externalId: string;
+  description: string;
+  countryCode: string;
+}): Promise<PaymentResult> {
+  const config = getPaymentConfig(params.countryCode);
+  if (config.cardProvider === "stripe") {
+    const result = await stripeService.createPaymentIntent({
+      amount: params.amount,
+      currency: params.currency,
+      description: params.description,
+      metadata: { externalId: params.externalId, method: "apple_pay" },
+    });
+    return {
+      provider: "stripe",
+      providerReference: result.paymentIntentId,
+      status: "processing",
+      clientSecret: result.clientSecret,
+    };
+  }
+  return {
+    provider: "demo",
+    providerReference: `apple-pay-demo-${params.externalId}`,
+    status: "processing",
+    clientSecret: `demo_apple_pay_${params.externalId}`,
+  };
+}
+
+export async function processGooglePayPayment(params: {
+  amount: number;
+  currency: string;
+  externalId: string;
+  description: string;
+  countryCode: string;
+}): Promise<PaymentResult> {
+  const config = getPaymentConfig(params.countryCode);
+  if (config.cardProvider === "stripe") {
+    const result = await stripeService.createPaymentIntent({
+      amount: params.amount,
+      currency: params.currency,
+      description: params.description,
+      metadata: { externalId: params.externalId, method: "google_pay" },
+    });
+    return {
+      provider: "stripe",
+      providerReference: result.paymentIntentId,
+      status: "processing",
+      clientSecret: result.clientSecret,
+    };
+  }
+  return {
+    provider: "demo",
+    providerReference: `google-pay-demo-${params.externalId}`,
+    status: "processing",
+    clientSecret: `demo_google_pay_${params.externalId}`,
+  };
+}
+
+export async function processBankTransferPayment(params: {
+  amount: number;
+  currency: string;
+  externalId: string;
+  description: string;
+  countryCode: string;
+}): Promise<PaymentResult> {
+  return {
+    provider: "demo",
+    providerReference: `bank-transfer-demo-${params.externalId}`,
+    status: "processing",
+  };
+}
+
+export async function processWireTransferPayment(params: {
+  amount: number;
+  currency: string;
+  externalId: string;
+  description: string;
+  countryCode: string;
+}): Promise<PaymentResult> {
+  return {
+    provider: "demo",
+    providerReference: `wire-transfer-demo-${params.externalId}`,
+    status: "processing",
   };
 }
 

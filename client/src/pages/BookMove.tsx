@@ -16,10 +16,11 @@ import { DateInput } from "@/components/DateInput";
 import { MapContainer, TileLayer, Marker, Polyline } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { ArrowLeft, ArrowDown, ArrowRight, MapPin, Calendar as CalendarIcon, Package, Bike, Car, Truck, Check, Loader2, LogIn, CreditCard, QrCode, Copy, CheckCircle2, Mail, Lock, Eye, EyeOff, LayoutDashboard, CircleDot, Flag, Smartphone, Wallet, FileText, Ruler, Weight, Sparkles, Navigation, Clock, Camera, ImagePlus, X, User, AlertTriangle, Banknote } from "lucide-react";
+import { ArrowLeft, ArrowDown, ArrowRight, MapPin, Calendar as CalendarIcon, Package, Bike, Car, Truck, Check, Loader2, LogIn, CreditCard, QrCode, Copy, CheckCircle2, Mail, Lock, Eye, EyeOff, LayoutDashboard, CircleDot, Flag, Smartphone, Wallet, FileText, Ruler, Weight, Sparkles, Navigation, Clock, Camera, ImagePlus, X, User, AlertTriangle, Banknote, Building2, Globe } from "lucide-react";
+import { SiApplepay, SiGooglepay } from "react-icons/si";
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogAction, AlertDialogCancel } from "@/components/ui/alert-dialog";
 import { z } from "zod";
-import { useMutation } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { formatCurrency, getUserCurrencyCode, getUserCountryCode } from "@/lib/currency";
 import { getRegionalConfig, applyPhoneMask } from "@/lib/regional";
@@ -82,7 +83,7 @@ function createFormSchema(t: (key: any) => string) {
 
 type BookingForm = z.infer<ReturnType<typeof createFormSchema>>;
 
-type PaymentMethod = "pix" | "card" | "boleto" | "cash";
+type PaymentMethod = "pix" | "card" | "boleto" | "cash" | "apple_pay" | "google_pay" | "bank_transfer" | "wire_transfer";
 
 function parseMaxVolume(maxVolume: string | null | undefined): { l: number; w: number; h: number } | null {
   if (!maxVolume) return null;
@@ -662,7 +663,12 @@ export default function BookMove() {
             return;
           }
 
-          if (selectedPaymentMethod === "card") {
+          if (selectedPaymentMethod === "card" || selectedPaymentMethod === "apple_pay" || selectedPaymentMethod === "google_pay") {
+            setPaymentStep("processing");
+            return;
+          }
+
+          if (selectedPaymentMethod === "bank_transfer" || selectedPaymentMethod === "wire_transfer") {
             setPaymentStep("processing");
             return;
           }
@@ -837,15 +843,25 @@ export default function BookMove() {
 
   const selectedVehicle = vehicleTypes?.find(v => v.id === selectedVehicleId);
 
-  const isBrazil = countryCode === "BR";
-  const paymentMethods = [
-    ...(isBrazil ? [
-      { id: "pix" as const, label: "Pix", description: t("payment.pixDesc"), icon: QrCode, category: "brazil" as const },
-      { id: "boleto" as const, label: "Boleto", description: t("payment.boletoDesc"), icon: FileText, category: "brazil" as const },
-    ] : []),
-    { id: "card" as const, label: t("payment.creditCard"), description: t("payment.creditCardDesc"), icon: CreditCard, category: "card" as const },
-    { id: "cash" as const, label: t("payment.cash"), description: t("payment.cashDesc"), icon: Banknote, category: "other" as const },
+  const { data: availableMethodsData } = useQuery({
+    queryKey: ["/api/payment-methods", countryCode],
+    queryFn: () => fetch(`/api/payment-methods/${countryCode}`).then(r => r.json()),
+    enabled: isGuestFlow && step === GUEST_PAYMENT_STEP,
+  });
+
+  const allPaymentMethods: { id: PaymentMethod; label: string; description: string; icon: any }[] = [
+    { id: "pix", label: "Pix", description: t("payment.pixDesc"), icon: QrCode },
+    { id: "bank_transfer", label: t("payment.bankTransfer"), description: t("payment.bankTransferDesc"), icon: Building2 },
+    { id: "boleto", label: "Boleto Bancário", description: t("payment.boletoDesc"), icon: FileText },
+    { id: "wire_transfer", label: t("payment.wireTransfer"), description: t("payment.wireTransferDesc"), icon: Globe },
+    { id: "card", label: t("payment.creditCard"), description: t("payment.creditCardDesc"), icon: CreditCard },
+    { id: "apple_pay", label: "Apple Pay", description: t("payment.applePayDesc"), icon: SiApplepay },
+    { id: "google_pay", label: "Google Pay", description: t("payment.googlePayDesc"), icon: SiGooglepay },
+    { id: "cash", label: t("payment.cash"), description: t("payment.cashDesc"), icon: Banknote },
   ];
+
+  const allowedIds = availableMethodsData?.methods || ["card", "apple_pay", "google_pay"];
+  const paymentMethods = allPaymentMethods.filter(m => allowedIds.includes(m.id) || m.id === "cash");
 
   const formatCardNumber = (value: string) => {
     const nums = value.replace(/\D/g, "").slice(0, 16);
@@ -916,7 +932,7 @@ export default function BookMove() {
                               `}
                             >
                               {imgSrc ? (
-                                <img src={imgSrc} alt={tVehicleName(vt.type)} className="w-full h-32 sm:h-36 object-contain" />
+                                <img src={imgSrc} alt={tVehicleName(vt.type)} className="w-full h-32 sm:h-36 object-contain mix-blend-multiply dark:mix-blend-screen dark:invert" />
                               ) : (
                                 <Truck className={`w-10 h-10 ${isSelected ? 'text-primary' : 'text-muted-foreground'}`} />
                               )}
@@ -2179,11 +2195,37 @@ export default function BookMove() {
                               )}
                             </div>
                           </div>
-                        ) : selectedPaymentMethod === "card" ? (
+                        ) : selectedPaymentMethod === "card" || selectedPaymentMethod === "apple_pay" || selectedPaymentMethod === "google_pay" ? (
                           <div className="space-y-3">
                             <div className="flex items-center gap-2">
-                              <CreditCard className="w-5 h-5 text-primary" />
-                              <span className="font-medium text-foreground">{t("payment.cardPayment")}</span>
+                              {selectedPaymentMethod === "card" ? (
+                                <CreditCard className="w-5 h-5 text-primary" />
+                              ) : selectedPaymentMethod === "apple_pay" ? (
+                                <SiApplepay className="w-5 h-5 text-primary" />
+                              ) : (
+                                <SiGooglepay className="w-5 h-5 text-primary" />
+                              )}
+                              <span className="font-medium text-foreground">
+                                {selectedPaymentMethod === "card" ? t("payment.cardPayment") : selectedPaymentMethod === "apple_pay" ? "Apple Pay" : "Google Pay"}
+                              </span>
+                            </div>
+                            <div className="bg-muted/50 p-3 rounded-md text-center">
+                              <p className="text-sm text-muted-foreground">
+                                {t("payment.demoMode")}
+                              </p>
+                            </div>
+                          </div>
+                        ) : selectedPaymentMethod === "bank_transfer" || selectedPaymentMethod === "wire_transfer" ? (
+                          <div className="space-y-3">
+                            <div className="flex items-center gap-2">
+                              {selectedPaymentMethod === "bank_transfer" ? (
+                                <Building2 className="w-5 h-5 text-primary" />
+                              ) : (
+                                <Globe className="w-5 h-5 text-primary" />
+                              )}
+                              <span className="font-medium text-foreground">
+                                {selectedPaymentMethod === "bank_transfer" ? t("payment.bankTransfer") : t("payment.wireTransfer")}
+                              </span>
                             </div>
                             <div className="bg-muted/50 p-3 rounded-md text-center">
                               <p className="text-sm text-muted-foreground">

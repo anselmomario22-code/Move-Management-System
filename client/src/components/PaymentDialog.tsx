@@ -8,7 +8,8 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { formatCurrency } from "@/lib/currency";
 import { useTranslation } from "@/lib/i18n";
-import { CreditCard, Smartphone, Banknote, CheckCircle2, Copy, Loader2, QrCode, FileText } from "lucide-react";
+import { CreditCard, Smartphone, Banknote, CheckCircle2, Copy, Loader2, QrCode, FileText, Building2, Globe, Wallet } from "lucide-react";
+import { SiApplepay, SiGooglepay } from "react-icons/si";
 import type { MoveWithDetails } from "@shared/schema";
 
 interface PaymentDialogProps {
@@ -19,7 +20,7 @@ interface PaymentDialogProps {
   countryCode?: string;
 }
 
-type PaymentMethod = "pix" | "card" | "cash" | "boleto";
+type PaymentMethod = "pix" | "card" | "cash" | "boleto" | "apple_pay" | "google_pay" | "bank_transfer" | "wire_transfer";
 
 export function PaymentDialog({ move, open, onOpenChange, userEmail, countryCode = "BR" }: PaymentDialogProps) {
   const { toast } = useToast();
@@ -77,10 +78,7 @@ export function PaymentDialog({ move, open, onOpenChange, userEmail, countryCode
         return;
       }
 
-      if (selectedMethod === "card") {
-        setStep("processing");
-        return;
-      }
+      setStep("processing");
     },
     onError: (error: any) => {
       toast({
@@ -136,19 +134,139 @@ export function PaymentDialog({ move, open, onOpenChange, userEmail, countryCode
 
   const isAlreadyPaid = move.paymentStatus === "completed" || paymentStatus?.paymentStatus === "completed";
 
-  const isBrazil = countryCode === "BR";
-  const allowedMethods = availableMethods?.methods || (isBrazil ? ["pix", "boleto", "card"] : ["card"]);
+  const allowedMethods = availableMethods?.methods || ["card", "apple_pay", "google_pay"];
 
-  const allMethods: { id: PaymentMethod; label: string; description: string; icon: any }[] = [
+  const allMethods: { id: PaymentMethod; label: string; description: string; icon: any; iconType?: "lucide" | "si" }[] = [
     { id: "pix", label: "Pix", description: t("payment.pixDesc"), icon: QrCode },
-    { id: "boleto", label: "Boleto", description: t("payment.boletoDesc"), icon: FileText },
+    { id: "bank_transfer", label: t("payment.bankTransfer"), description: t("payment.bankTransferDesc"), icon: Building2 },
+    { id: "boleto", label: "Boleto Bancário", description: t("payment.boletoDesc"), icon: FileText },
+    { id: "wire_transfer", label: t("payment.wireTransfer"), description: t("payment.wireTransferDesc"), icon: Globe },
     { id: "card", label: t("payment.creditCard"), description: t("payment.creditCardDesc"), icon: CreditCard },
+    { id: "apple_pay", label: "Apple Pay", description: t("payment.applePayDesc"), icon: SiApplepay, iconType: "si" },
+    { id: "google_pay", label: "Google Pay", description: t("payment.googlePayDesc"), icon: SiGooglepay, iconType: "si" },
     { id: "cash", label: t("payment.cash"), description: t("payment.cashDesc"), icon: Banknote },
   ];
 
   const methods = allMethods.filter(m => allowedMethods.includes(m.id) || m.id === "cash");
 
   const isDemo = provider === "demo";
+
+  const renderProcessingStep = () => {
+    if (selectedMethod === "pix" && pixCode) {
+      return (
+        <div className="space-y-3">
+          <div className="flex items-center gap-2">
+            <QrCode className="w-5 h-5 text-primary" />
+            <span className="font-medium text-foreground">{t("payment.pixPayment")}</span>
+            {isDemo && <Badge variant="secondary">Demo</Badge>}
+          </div>
+          <div className="bg-muted/50 p-3 rounded-md">
+            <p className="text-xs text-muted-foreground mb-1">{t("payment.copyPixCode")}</p>
+            <div className="flex items-center gap-2">
+              <code className="text-xs break-all flex-1 text-foreground" data-testid="text-pix-code">
+                {pixCode.substring(0, 60)}...
+              </code>
+              <Button size="icon" variant="ghost" onClick={() => handleCopyText(pixCode, "Pix")} data-testid="button-copy-pix">
+                <Copy className="w-4 h-4" />
+              </Button>
+            </div>
+          </div>
+          {isDemo && <p className="text-xs text-muted-foreground text-center">{t("payment.demoMode")}</p>}
+        </div>
+      );
+    }
+
+    if (selectedMethod === "boleto" && boletoData) {
+      return (
+        <div className="space-y-3">
+          <div className="flex items-center gap-2">
+            <FileText className="w-5 h-5 text-primary" />
+            <span className="font-medium text-foreground">{t("payment.boletoPayment")}</span>
+            {isDemo && <Badge variant="secondary">Demo</Badge>}
+          </div>
+          <div className="bg-muted/50 p-3 rounded-md space-y-2">
+            {boletoData.dueDate && (
+              <div className="flex justify-between text-xs">
+                <span className="text-muted-foreground">{t("payment.dueDate")}:</span>
+                <span className="text-foreground font-medium">
+                  {new Date(boletoData.dueDate + 'T12:00:00').toLocaleDateString('pt-BR')}
+                </span>
+              </div>
+            )}
+            {boletoData.digitableLine && (
+              <>
+                <p className="text-xs text-muted-foreground">{t("payment.digitableLine")}:</p>
+                <div className="flex items-center gap-2">
+                  <code className="text-xs break-all flex-1 text-foreground" data-testid="text-boleto-line">
+                    {boletoData.digitableLine}
+                  </code>
+                  <Button size="icon" variant="ghost" onClick={() => handleCopyText(boletoData.digitableLine!, "Boleto")} data-testid="button-copy-boleto">
+                    <Copy className="w-4 h-4" />
+                  </Button>
+                </div>
+              </>
+            )}
+          </div>
+          {isDemo && <p className="text-xs text-muted-foreground text-center">{t("payment.demoMode")}</p>}
+        </div>
+      );
+    }
+
+    if (selectedMethod === "card" || selectedMethod === "apple_pay" || selectedMethod === "google_pay") {
+      const methodLabel = selectedMethod === "card" ? t("payment.creditCard") : selectedMethod === "apple_pay" ? "Apple Pay" : "Google Pay";
+      const MethodIcon = selectedMethod === "card" ? CreditCard : selectedMethod === "apple_pay" ? SiApplepay : SiGooglepay;
+      return (
+        <div className="space-y-3">
+          <div className="flex items-center gap-2">
+            <MethodIcon className="w-5 h-5 text-primary" />
+            <span className="font-medium text-foreground">{methodLabel}</span>
+            {isDemo && <Badge variant="secondary">Demo</Badge>}
+          </div>
+          <div className="bg-muted/50 p-3 rounded-md text-center">
+            <p className="text-sm text-muted-foreground">
+              {isDemo ? t("payment.demoMode") : t("payment.cardProcessing")}
+            </p>
+          </div>
+        </div>
+      );
+    }
+
+    if (selectedMethod === "bank_transfer") {
+      return (
+        <div className="space-y-3">
+          <div className="flex items-center gap-2">
+            <Building2 className="w-5 h-5 text-primary" />
+            <span className="font-medium text-foreground">{t("payment.bankTransfer")}</span>
+            {isDemo && <Badge variant="secondary">Demo</Badge>}
+          </div>
+          <div className="bg-muted/50 p-3 rounded-md text-center">
+            <p className="text-sm text-muted-foreground">
+              {isDemo ? t("payment.demoMode") : t("payment.bankTransferProcessing")}
+            </p>
+          </div>
+        </div>
+      );
+    }
+
+    if (selectedMethod === "wire_transfer") {
+      return (
+        <div className="space-y-3">
+          <div className="flex items-center gap-2">
+            <Globe className="w-5 h-5 text-primary" />
+            <span className="font-medium text-foreground">{t("payment.wireTransfer")}</span>
+            {isDemo && <Badge variant="secondary">Demo</Badge>}
+          </div>
+          <div className="bg-muted/50 p-3 rounded-md text-center">
+            <p className="text-sm text-muted-foreground">
+              {isDemo ? t("payment.demoMode") : t("payment.wireTransferProcessing")}
+            </p>
+          </div>
+        </div>
+      );
+    }
+
+    return null;
+  };
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>
@@ -181,7 +299,7 @@ export function PaymentDialog({ move, open, onOpenChange, userEmail, countryCode
                 {t("payment.paymentConfirmed")}
               </p>
               <Badge variant="secondary" data-testid="badge-payment-method">
-                {move.paymentMethod ? move.paymentMethod.toUpperCase() : t("payment.paid")}
+                {move.paymentMethod ? move.paymentMethod.toUpperCase().replace("_", " ") : t("payment.paid")}
               </Badge>
             </div>
           ) : step === "select" ? (
@@ -236,90 +354,7 @@ export function PaymentDialog({ move, open, onOpenChange, userEmail, countryCode
             </>
           ) : step === "processing" ? (
             <div className="space-y-4">
-              {selectedMethod === "pix" && pixCode ? (
-                <div className="space-y-3">
-                  <div className="flex items-center gap-2">
-                    <QrCode className="w-5 h-5 text-primary" />
-                    <span className="font-medium text-foreground">{t("payment.pixPayment")}</span>
-                    {isDemo && <Badge variant="secondary">Demo</Badge>}
-                  </div>
-                  <div className="bg-muted/50 p-3 rounded-md">
-                    <p className="text-xs text-muted-foreground mb-1">{t("payment.copyPixCode")}</p>
-                    <div className="flex items-center gap-2">
-                      <code className="text-xs break-all flex-1 text-foreground" data-testid="text-pix-code">
-                        {pixCode.substring(0, 60)}...
-                      </code>
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        onClick={() => handleCopyText(pixCode, "Pix")}
-                        data-testid="button-copy-pix"
-                      >
-                        <Copy className="w-4 h-4" />
-                      </Button>
-                    </div>
-                  </div>
-                  {isDemo && (
-                    <p className="text-xs text-muted-foreground text-center">
-                      {t("payment.demoMode")}
-                    </p>
-                  )}
-                </div>
-              ) : selectedMethod === "boleto" && boletoData ? (
-                <div className="space-y-3">
-                  <div className="flex items-center gap-2">
-                    <FileText className="w-5 h-5 text-primary" />
-                    <span className="font-medium text-foreground">{t("payment.boletoPayment")}</span>
-                    {isDemo && <Badge variant="secondary">Demo</Badge>}
-                  </div>
-                  <div className="bg-muted/50 p-3 rounded-md space-y-2">
-                    {boletoData.dueDate && (
-                      <div className="flex justify-between text-xs">
-                        <span className="text-muted-foreground">{t("payment.dueDate")}:</span>
-                        <span className="text-foreground font-medium">
-                          {new Date(boletoData.dueDate + 'T12:00:00').toLocaleDateString('pt-BR')}
-                        </span>
-                      </div>
-                    )}
-                    {boletoData.digitableLine && (
-                      <>
-                        <p className="text-xs text-muted-foreground">{t("payment.digitableLine")}:</p>
-                        <div className="flex items-center gap-2">
-                          <code className="text-xs break-all flex-1 text-foreground" data-testid="text-boleto-line">
-                            {boletoData.digitableLine}
-                          </code>
-                          <Button
-                            size="icon"
-                            variant="ghost"
-                            onClick={() => handleCopyText(boletoData.digitableLine!, "Boleto")}
-                            data-testid="button-copy-boleto"
-                          >
-                            <Copy className="w-4 h-4" />
-                          </Button>
-                        </div>
-                      </>
-                    )}
-                  </div>
-                  {isDemo && (
-                    <p className="text-xs text-muted-foreground text-center">
-                      {t("payment.demoMode")}
-                    </p>
-                  )}
-                </div>
-              ) : selectedMethod === "card" ? (
-                <div className="space-y-3">
-                  <div className="flex items-center gap-2">
-                    <CreditCard className="w-5 h-5 text-primary" />
-                    <span className="font-medium text-foreground">{t("payment.cardPayment")}</span>
-                    {isDemo && <Badge variant="secondary">Demo</Badge>}
-                  </div>
-                  <div className="bg-muted/50 p-3 rounded-md text-center">
-                    <p className="text-sm text-muted-foreground">
-                      {isDemo ? t("payment.demoMode") : t("payment.cardProcessing")}
-                    </p>
-                  </div>
-                </div>
-              ) : null}
+              {renderProcessingStep()}
 
               <Button
                 className="w-full font-semibold"
@@ -344,7 +379,7 @@ export function PaymentDialog({ move, open, onOpenChange, userEmail, countryCode
                 {t("payment.success")}
               </p>
               <p className="text-sm text-muted-foreground text-center">
-                {t("payment.amountConfirmed", { amount: formatCurrency(move.price) })}
+                {t("payment.amountConfirmed")}
               </p>
               <Button variant="outline" onClick={handleClose} data-testid="button-close-payment">
                 {t("common.close")}

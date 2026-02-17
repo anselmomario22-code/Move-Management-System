@@ -74,7 +74,7 @@ Dual-provider payment system with country-based routing:
 - **Banco Inter (077)**: PIX and Boleto for Brazil (requires OAuth 2.0 with mTLS certificates via `BANCO_INTER_CLIENT_ID`, `BANCO_INTER_CLIENT_SECRET`, `BANCO_INTER_CERT_PATH`, `BANCO_INTER_KEY_PATH`). Supports sandbox mode via `BANCO_INTER_SANDBOX=true`.
 - **Stripe**: Credit card processing for international payments (requires `STRIPE_SECRET_KEY`, `VITE_STRIPE_PUBLISHABLE_KEY`, `STRIPE_WEBHOOK_SECRET`).
 - **Demo Mode**: Falls back to simulated payments when provider credentials are not configured.
-- Payment methods: PIX, Boleto (Brazil only), Credit Card, Cash. Country detection determines available methods.
+- Payment methods by country: Brazil (PIX, Bank Transfer, Boleto), US (Wire Transfer), Middle East (Bank Transfer, Wire Transfer). All countries have Credit Card, Apple Pay, Google Pay, and Cash. Country detection via user's connection location determines available methods.
 - Services: `server/services/bancointer.ts`, `server/services/stripe.ts`, `server/services/payment.ts` (orchestrator).
 - Webhooks: POST `/api/webhooks/banco-inter`, POST `/api/webhooks/stripe` for real-time payment confirmations.
 - API: GET `/api/payment-methods/:countryCode` returns available methods and Stripe publishable key.
