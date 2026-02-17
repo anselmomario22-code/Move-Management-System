@@ -1644,9 +1644,8 @@ export async function registerRoutes(
   });
 
   // Authenticated Payment - Create payment for logged-in users
-  app.post("/api/moves/:id/pay", async (req: any, res) => {
+  app.post("/api/moves/:id/pay", isAuthenticated, async (req: any, res) => {
     try {
-      if (!req.user) return res.status(401).json({ message: t("auth.unauthorized", req) });
 
       const moveId = parseInt(req.params.id);
       const { method, countryCode } = z.object({
@@ -1813,9 +1812,8 @@ export async function registerRoutes(
   });
 
   // Authenticated Payment Confirm
-  app.post("/api/payments/:id/confirm", async (req: any, res) => {
+  app.post("/api/payments/:id/confirm", isAuthenticated, async (req: any, res) => {
     try {
-      if (!req.user) return res.status(401).json({ message: t("auth.unauthorized", req) });
 
       const paymentId = parseInt(req.params.id);
       const [payment] = await db.select().from(paymentsTable).where(eq(paymentsTable.id, paymentId));
