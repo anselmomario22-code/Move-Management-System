@@ -18,6 +18,7 @@ import cors from "cors";
 import jwt from "jsonwebtoken";
 import { sendVerificationEmail, sendWelcomeEmail, sendQuoteRequestEmail, sendPasswordResetEmail, getEmailLanguage } from "./email";
 import { t } from "./i18n";
+import * as paymentService from "./services/payment";
 
 const JWT_SECRET = process.env.SESSION_SECRET || 'maav-driver-app-secret';
 
@@ -1629,13 +1630,29 @@ export async function registerRoutes(
     }
   });
 
+  // Get available payment methods based on country
+  app.get("/api/payment-methods/:countryCode", async (req: any, res) => {
+    try {
+      const { countryCode } = req.params;
+      const methods = paymentService.getAvailableMethodsForCountry(countryCode.toUpperCase());
+      const stripeKey = paymentService.getStripePublishableKey();
+      res.json({ methods, stripePublishableKey: stripeKey });
+    } catch (err) {
+      console.error("Get payment methods error:", err);
+      res.status(500).json({ message: "Failed to get payment methods" });
+    }
+  });
+
   // Guest Payment - Create payment without auth (verified via customer email)
   app.post("/api/moves/:id/guest-pay", async (req: any, res) => {
     try {
       const moveId = parseInt(req.params.id);
-      const { method, email } = z.object({
-        method: z.enum(["pix", "card", "cash", "boleto", "apple_pay", "google_pay", "paypal"]),
+      const { method, email, payerCpf, payerName, countryCode } = z.object({
+        method: z.enum(["pix", "card", "cash", "boleto"]),
         email: z.string().email(),
+        payerCpf: z.string().optional(),
+        payerName: z.string().optional(),
+        countryCode: z.string().default("BR"),
       }).parse(req.body);
 
       const move = await storage.getMove(moveId);
@@ -1660,38 +1677,81 @@ export async function registerRoutes(
         await storage.updatePayment(pendingPayment.id, { status: 'failed' });
       }
 
-      const payment = await storage.createPayment({
-        moveId,
-        provider: method === 'cash' ? 'manual' : 'demo',
-        status: method === 'cash' ? 'completed' : 'processing',
-        method,
-        amount: move.price,
-        currency: move.currency || 'BRL',
-        metadata: { demo: true, guestEmail: email } as Record<string, any>,
-      });
+      const externalId = `MV${moveId}-${Date.now()}`;
+      const currency = move.currency || 'BRL';
+      const description = `MAAV - Pedido ${move.orderNumber || moveId}`;
 
       if (method === 'cash') {
-        await storage.updateMove(moveId, { paymentStatus: 'completed', paymentMethod: method });
+        const result = await paymentService.processCashPayment({ externalId });
+        const payment = await storage.createPayment({
+          moveId, provider: result.provider, status: 'completed', method: 'cash',
+          amount: move.price, currency,
+          metadata: { guestEmail: email } as Record<string, any>,
+        });
+        await storage.updateMove(moveId, { paymentStatus: 'completed', paymentMethod: 'cash' });
         return res.json({ payment });
       }
 
       if (method === 'pix') {
-        const pixCode = `00020126580014BR.GOV.BCB.PIX0136demo-${payment.id}-${Date.now()}520400005303986540${(move.price / 100).toFixed(2)}5802BR6009SAO PAULO`;
-        await storage.updatePayment(payment.id, {
-          providerReference: `pix-demo-${payment.id}`,
-          metadata: { ...payment.metadata, pixCode } as any
+        const result = await paymentService.processPixPayment({
+          amount: move.price, currency, externalId, description,
+          payerName: payerName || customerUser.firstName || undefined,
+          payerCpf, countryCode,
         });
-        return res.json({ payment, pixCode });
+        const payment = await storage.createPayment({
+          moveId, provider: result.provider, providerReference: result.providerReference,
+          status: 'processing', method: 'pix', amount: move.price, currency,
+          metadata: { guestEmail: email, pixCode: result.pixCode, qrCodeBase64: result.qrCodeBase64 } as Record<string, any>,
+        });
+        return res.json({ payment, pixCode: result.pixCode, qrCodeBase64: result.qrCodeBase64, provider: result.provider });
+      }
+
+      if (method === 'boleto') {
+        const dueDate = new Date();
+        dueDate.setDate(dueDate.getDate() + 3);
+        const dueDateStr = dueDate.toISOString().split('T')[0];
+
+        const result = await paymentService.processBoletoPayment({
+          amount: move.price, currency, externalId, description,
+          dueDate: dueDateStr,
+          payerName: payerName || customerUser.firstName || "Cliente",
+          payerCpf: payerCpf || "",
+          countryCode,
+        });
+        const payment = await storage.createPayment({
+          moveId, provider: result.provider, providerReference: result.providerReference,
+          status: 'processing', method: 'boleto', amount: move.price, currency,
+          metadata: {
+            guestEmail: email, boletoBarcode: result.boletoBarcode,
+            boletoDigitableLine: result.boletoDigitableLine,
+            boletoPdfRef: result.boletoPdfRef, dueDate: dueDateStr,
+          } as Record<string, any>,
+        });
+        return res.json({
+          payment, boletoBarcode: result.boletoBarcode,
+          boletoDigitableLine: result.boletoDigitableLine,
+          boletoPdfRef: result.boletoPdfRef, dueDate: dueDateStr,
+          provider: result.provider,
+        });
       }
 
       if (method === 'card') {
-        await storage.updatePayment(payment.id, {
-          providerReference: `card-demo-${payment.id}`,
+        const result = await paymentService.processCardPayment({
+          amount: move.price, currency, externalId, description, countryCode,
         });
-        return res.json({ payment, clientSecret: `demo_secret_${payment.id}` });
+        const payment = await storage.createPayment({
+          moveId, provider: result.provider, providerReference: result.providerReference,
+          status: 'processing', method: 'card', amount: move.price, currency,
+          metadata: { guestEmail: email } as Record<string, any>,
+        });
+        return res.json({
+          payment, clientSecret: result.clientSecret,
+          stripePublishableKey: paymentService.getStripePublishableKey(),
+          provider: result.provider,
+        });
       }
 
-      res.json({ payment });
+      res.status(400).json({ message: "Invalid payment method" });
     } catch (err: any) {
       if (err instanceof z.ZodError) {
         return res.status(400).json({ message: err.errors[0].message });
@@ -1725,6 +1785,15 @@ export async function registerRoutes(
       if (payment.status === 'completed') return res.status(400).json({ message: t("payment.alreadyConfirmed", req) });
       if (payment.status !== 'processing') return res.status(400).json({ message: t("payment.cannotConfirm", req) });
 
+      if (payment.provider !== 'demo') {
+        const statusCheck = await paymentService.checkPaymentStatus(
+          payment.provider as any, payment.providerReference || "", payment.method || ""
+        );
+        if (!statusCheck.paid) {
+          return res.status(400).json({ message: t("payment.notYetPaid", req) });
+        }
+      }
+
       const updated = await storage.updatePayment(paymentId, { status: 'completed' });
       await storage.updateMove(payment.moveId, {
         paymentStatus: 'completed',
@@ -1735,6 +1804,71 @@ export async function registerRoutes(
     } catch (err) {
       console.error("Guest payment confirmation error:", err);
       res.status(500).json({ message: t("payment.confirmFailed", req) });
+    }
+  });
+
+  // Webhook - Banco Inter payment notifications
+  app.post("/api/webhooks/banco-inter", async (req: any, res) => {
+    try {
+      if (process.env.BANCO_INTER_WEBHOOK_SECRET) {
+        const providedSecret = req.headers["x-webhook-secret"] || req.query.secret;
+        if (providedSecret !== process.env.BANCO_INTER_WEBHOOK_SECRET) {
+          console.warn("Banco Inter webhook: invalid secret");
+          return res.status(401).json({ message: "Unauthorized" });
+        }
+      }
+
+      const { tipo, cobranca } = req.body;
+      if (!cobranca?.nossoNumero) {
+        return res.status(200).json({ received: true });
+      }
+
+      const reference = cobranca.nossoNumero;
+      const [payment] = await db.select().from(paymentsTable).where(eq(paymentsTable.providerReference, reference));
+      if (!payment) return res.status(200).json({ received: true });
+
+      if (tipo === "PAGAMENTO" || cobranca.situacao === "RECEBIDO" || cobranca.situacao === "PAGO") {
+        await storage.updatePayment(payment.id, { status: 'completed' });
+        await storage.updateMove(payment.moveId, {
+          paymentStatus: 'completed',
+          paymentMethod: payment.method,
+        });
+      }
+
+      res.status(200).json({ received: true });
+    } catch (err) {
+      console.error("Banco Inter webhook error:", err);
+      res.status(200).json({ received: true });
+    }
+  });
+
+  // Webhook - Stripe payment notifications
+  app.post("/api/webhooks/stripe", express.default.raw({ type: "application/json" }), async (req: any, res) => {
+    try {
+      const sig = req.headers["stripe-signature"];
+      if (!sig || !process.env.STRIPE_WEBHOOK_SECRET) {
+        return res.status(400).json({ message: "Missing signature" });
+      }
+
+      const { stripeService: stripeSvc } = await import("./services/stripe");
+      const event = stripeSvc.constructWebhookEvent(req.body, sig);
+
+      if (event.type === "payment_intent.succeeded") {
+        const paymentIntent = event.data.object as any;
+        const [payment] = await db.select().from(paymentsTable).where(eq(paymentsTable.providerReference, paymentIntent.id));
+        if (payment) {
+          await storage.updatePayment(payment.id, { status: 'completed' });
+          await storage.updateMove(payment.moveId, {
+            paymentStatus: 'completed',
+            paymentMethod: payment.method,
+          });
+        }
+      }
+
+      res.status(200).json({ received: true });
+    } catch (err: any) {
+      console.error("Stripe webhook error:", err);
+      res.status(400).json({ message: err.message });
     }
   });
 

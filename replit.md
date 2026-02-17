@@ -69,6 +69,16 @@ Users can hold customer, driver, and admin roles simultaneously under a single e
 ### Admin System
 Features include a bootstrap process for the first admin, `AdminGuard` for frontend route protection, `isAdmin` middleware for backend endpoint security, and audit logging for all admin actions. The admin dashboard provides KPIs and management interfaces for shipments, drivers, pricing, and countries.
 
+### Payment Processing
+Dual-provider payment system with country-based routing:
+- **Banco Inter (077)**: PIX and Boleto for Brazil (requires OAuth 2.0 with mTLS certificates via `BANCO_INTER_CLIENT_ID`, `BANCO_INTER_CLIENT_SECRET`, `BANCO_INTER_CERT_PATH`, `BANCO_INTER_KEY_PATH`). Supports sandbox mode via `BANCO_INTER_SANDBOX=true`.
+- **Stripe**: Credit card processing for international payments (requires `STRIPE_SECRET_KEY`, `VITE_STRIPE_PUBLISHABLE_KEY`, `STRIPE_WEBHOOK_SECRET`).
+- **Demo Mode**: Falls back to simulated payments when provider credentials are not configured.
+- Payment methods: PIX, Boleto (Brazil only), Credit Card, Cash. Country detection determines available methods.
+- Services: `server/services/bancointer.ts`, `server/services/stripe.ts`, `server/services/payment.ts` (orchestrator).
+- Webhooks: POST `/api/webhooks/banco-inter`, POST `/api/webhooks/stripe` for real-time payment confirmations.
+- API: GET `/api/payment-methods/:countryCode` returns available methods and Stripe publishable key.
+
 ### Currency Detection
 IP-based currency detection via an external service, with fallbacks to timezone and browser language, and client-side caching.
 

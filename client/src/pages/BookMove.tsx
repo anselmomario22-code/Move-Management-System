@@ -16,7 +16,7 @@ import { DateInput } from "@/components/DateInput";
 import { MapContainer, TileLayer, Marker, Polyline } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
-import { ArrowLeft, ArrowDown, ArrowRight, MapPin, Calendar as CalendarIcon, Package, Bike, Car, Truck, Check, Loader2, LogIn, CreditCard, QrCode, Copy, CheckCircle2, Mail, Lock, Eye, EyeOff, LayoutDashboard, CircleDot, Flag, Smartphone, Wallet, FileText, Ruler, Weight, Sparkles, Navigation, Clock, Camera, ImagePlus, X, User, AlertTriangle } from "lucide-react";
+import { ArrowLeft, ArrowDown, ArrowRight, MapPin, Calendar as CalendarIcon, Package, Bike, Car, Truck, Check, Loader2, LogIn, CreditCard, QrCode, Copy, CheckCircle2, Mail, Lock, Eye, EyeOff, LayoutDashboard, CircleDot, Flag, Smartphone, Wallet, FileText, Ruler, Weight, Sparkles, Navigation, Clock, Camera, ImagePlus, X, User, AlertTriangle, Banknote } from "lucide-react";
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogAction, AlertDialogCancel } from "@/components/ui/alert-dialog";
 import { z } from "zod";
 import { useMutation } from "@tanstack/react-query";
@@ -82,7 +82,7 @@ function createFormSchema(t: (key: any) => string) {
 
 type BookingForm = z.infer<ReturnType<typeof createFormSchema>>;
 
-type PaymentMethod = "pix" | "card" | "boleto" | "apple_pay" | "google_pay" | "paypal";
+type PaymentMethod = "pix" | "card" | "boleto" | "cash";
 
 function parseMaxVolume(maxVolume: string | null | undefined): { l: number; w: number; h: number } | null {
   if (!maxVolume) return null;
@@ -232,6 +232,7 @@ export default function BookMove() {
 
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<PaymentMethod | null>(null);
   const [pixCode, setPixCode] = useState<string | null>(null);
+  const [boletoData, setBoletoData] = useState<{ barcode?: string; digitableLine?: string; dueDate?: string } | null>(null);
   const [paymentId, setPaymentId] = useState<number | null>(null);
   const [paymentStep, setPaymentStep] = useState<"select" | "processing" | "success">("select");
   const [cardNumber, setCardNumber] = useState("");
@@ -386,7 +387,7 @@ export default function BookMove() {
 
   const guestPayMutation = useMutation({
     mutationFn: async ({ moveId, method, email }: { moveId: number; method: PaymentMethod; email: string }) => {
-      const res = await apiRequest("POST", `/api/moves/${moveId}/guest-pay`, { method, email });
+      const res = await apiRequest("POST", `/api/moves/${moveId}/guest-pay`, { method, email, countryCode });
       return res.json();
     },
   });
@@ -639,15 +640,29 @@ export default function BookMove() {
         onSuccess: (data) => {
           setPaymentId(data.payment.id);
 
+          if (selectedPaymentMethod === "cash") {
+            setPaymentStep("success");
+            toast({ title: t("toast.paymentRegistered"), description: t("toast.cashPaymentSuccess") });
+            return;
+          }
+
           if (selectedPaymentMethod === "pix" && data.pixCode) {
             setPixCode(data.pixCode);
             setPaymentStep("processing");
             return;
           }
 
-          if (selectedPaymentMethod === "card" || selectedPaymentMethod === "boleto" || 
-              selectedPaymentMethod === "apple_pay" || selectedPaymentMethod === "google_pay" || 
-              selectedPaymentMethod === "paypal") {
+          if (selectedPaymentMethod === "boleto") {
+            setBoletoData({
+              barcode: data.boletoBarcode,
+              digitableLine: data.boletoDigitableLine,
+              dueDate: data.dueDate,
+            });
+            setPaymentStep("processing");
+            return;
+          }
+
+          if (selectedPaymentMethod === "card") {
             setPaymentStep("processing");
             return;
           }
@@ -824,14 +839,12 @@ export default function BookMove() {
 
   const isBrazil = countryCode === "BR";
   const paymentMethods = [
-    { id: "card" as const, label: t("payment.creditCard"), description: t("payment.creditCardDesc"), icon: CreditCard, category: "card" as const },
     ...(isBrazil ? [
-      { id: "pix" as const, label: t("payment.pix"), description: t("payment.pixDesc"), icon: QrCode, category: "brazil" as const },
-      { id: "boleto" as const, label: t("payment.boleto"), description: t("payment.boletoDesc"), icon: FileText, category: "brazil" as const },
+      { id: "pix" as const, label: "Pix", description: t("payment.pixDesc"), icon: QrCode, category: "brazil" as const },
+      { id: "boleto" as const, label: "Boleto", description: t("payment.boletoDesc"), icon: FileText, category: "brazil" as const },
     ] : []),
-    { id: "apple_pay" as const, label: "Apple Pay", description: t("payment.digitalWalletDesc"), icon: Smartphone, category: "wallet" as const },
-    { id: "google_pay" as const, label: "Google Pay", description: t("payment.digitalWalletDesc"), icon: Wallet, category: "wallet" as const },
-    { id: "paypal" as const, label: "PayPal", description: t("payment.paypalDesc"), icon: Wallet, category: "wallet" as const },
+    { id: "card" as const, label: t("payment.creditCard"), description: t("payment.creditCardDesc"), icon: CreditCard, category: "card" as const },
+    { id: "cash" as const, label: t("payment.cash"), description: t("payment.cashDesc"), icon: Banknote, category: "other" as const },
   ];
 
   const formatCardNumber = (value: string) => {
@@ -2082,17 +2095,6 @@ export default function BookMove() {
                           </div>
                         )}
 
-                        {(selectedPaymentMethod === "apple_pay" || selectedPaymentMethod === "google_pay" || selectedPaymentMethod === "paypal") && (
-                          <div className="p-4 bg-muted/30 rounded-md border border-border text-center space-y-2">
-                            <p className="text-sm text-muted-foreground">
-                              {t("payment.walletRedirectDesc")}
-                            </p>
-                            <p className="text-xs text-muted-foreground/70">
-                              {t("payment.walletSecureNote")}
-                            </p>
-                          </div>
-                        )}
-
                         {selectedPaymentMethod === "boleto" && (
                           <div className="p-4 bg-muted/30 rounded-md border border-border text-center space-y-2">
                             <FileText className="w-8 h-8 text-primary mx-auto" />
@@ -2144,6 +2146,39 @@ export default function BookMove() {
                               {t("payment.demoPixConfirm")}
                             </p>
                           </div>
+                        ) : selectedPaymentMethod === "boleto" && boletoData ? (
+                          <div className="space-y-3">
+                            <div className="flex items-center gap-2">
+                              <FileText className="w-5 h-5 text-primary" />
+                              <span className="font-medium text-foreground">{t("payment.boletoPayment")}</span>
+                            </div>
+                            <div className="bg-muted/50 p-3 rounded-md space-y-2">
+                              {boletoData.dueDate && (
+                                <div className="flex justify-between text-xs">
+                                  <span className="text-muted-foreground">{t("payment.dueDate")}:</span>
+                                  <span className="text-foreground font-medium">
+                                    {new Date(boletoData.dueDate + 'T12:00:00').toLocaleDateString('pt-BR')}
+                                  </span>
+                                </div>
+                              )}
+                              {boletoData.digitableLine && (
+                                <>
+                                  <p className="text-xs text-muted-foreground">{t("payment.digitableLine")}:</p>
+                                  <div className="flex items-center gap-2">
+                                    <code className="text-xs break-all flex-1 text-foreground" data-testid="text-boleto-line">
+                                      {boletoData.digitableLine}
+                                    </code>
+                                    <Button size="icon" variant="ghost" onClick={() => {
+                                      navigator.clipboard.writeText(boletoData.digitableLine!);
+                                      toast({ title: t("common.copied") });
+                                    }} data-testid="button-copy-boleto">
+                                      <Copy className="w-4 h-4" />
+                                    </Button>
+                                  </div>
+                                </>
+                              )}
+                            </div>
+                          </div>
                         ) : selectedPaymentMethod === "card" ? (
                           <div className="space-y-3">
                             <div className="flex items-center gap-2">
@@ -2152,7 +2187,7 @@ export default function BookMove() {
                             </div>
                             <div className="bg-muted/50 p-3 rounded-md text-center">
                               <p className="text-sm text-muted-foreground">
-                                {t("payment.demoCardConfirm")}
+                                {t("payment.demoMode")}
                               </p>
                             </div>
                           </div>

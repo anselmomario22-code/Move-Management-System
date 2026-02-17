@@ -421,6 +421,12 @@ const translations: Record<string, Record<Lang, string>> = {
     ar: "فشل في تأكيد الدفع",
     es: "Error al confirmar el pago",
   },
+  "payment.notYetPaid": {
+    en: "Payment has not been confirmed by the provider yet",
+    pt: "O pagamento ainda não foi confirmado pelo provedor",
+    ar: "لم يتم تأكيد الدفع من المزود بعد",
+    es: "El pago aún no ha sido confirmado por el proveedor",
+  },
   "booking.onlyCustomers": {
     en: "Only customers can book moves. Switch to customer mode first.",
     pt: "Apenas clientes podem agendar serviços. Mude para o modo cliente primeiro.",
