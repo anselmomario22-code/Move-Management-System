@@ -1643,6 +1643,208 @@ export async function registerRoutes(
     }
   });
 
+  // Authenticated Payment - Create payment for logged-in users
+  app.post("/api/moves/:id/pay", async (req: any, res) => {
+    try {
+      if (!req.user) return res.status(401).json({ message: t("auth.unauthorized", req) });
+
+      const moveId = parseInt(req.params.id);
+      const { method, countryCode } = z.object({
+        method: z.enum(["pix", "card", "boleto", "apple_pay", "google_pay", "bank_transfer", "wire_transfer", "demo"]),
+        countryCode: z.string().default("BR"),
+      }).parse(req.body);
+
+      const move = await storage.getMove(moveId);
+      if (!move) return res.status(404).json({ message: t("move.notFound", req) });
+
+      const profile = await storage.getProfileByRole(req.user.id, "customer");
+      if (!profile || profile.id !== move.customerId) {
+        return res.status(403).json({ message: t("move.unauthorized", req) });
+      }
+
+      if (move.paymentStatus === 'completed') {
+        return res.status(400).json({ message: t("payment.alreadyPaid", req) });
+      }
+
+      const existingPayments = await storage.getPaymentsByMove(moveId);
+      const pendingPayment = existingPayments.find(p => p.status === 'pending' || p.status === 'processing');
+      if (pendingPayment) {
+        await storage.updatePayment(pendingPayment.id, { status: 'failed' });
+      }
+
+      const externalId = `MV${moveId}-${Date.now()}`;
+      const currency = move.currency || 'BRL';
+      const description = `MAAV - Pedido ${move.orderNumber || moveId}`;
+
+      if (method === 'demo') {
+        const payment = await storage.createPayment({
+          moveId, provider: 'demo' as any, providerReference: `demo-${externalId}`,
+          status: 'completed', method: 'demo' as any,
+          amount: move.price, currency,
+          metadata: { demoPayment: true } as Record<string, any>,
+        });
+        await storage.updateMove(moveId, { paymentStatus: 'completed', paymentMethod: 'demo' });
+        return res.json({ payment, demoConfirmed: true });
+      }
+
+      if (method === 'pix') {
+        const result = await paymentService.processPixPayment({
+          amount: move.price, currency, externalId, description,
+          payerName: req.user.firstName || undefined,
+          countryCode,
+        });
+        const payment = await storage.createPayment({
+          moveId, provider: result.provider, providerReference: result.providerReference,
+          status: 'processing', method: 'pix', amount: move.price, currency,
+          metadata: { pixCode: result.pixCode, qrCodeBase64: result.qrCodeBase64 } as Record<string, any>,
+        });
+        return res.json({ payment, pixCode: result.pixCode, qrCodeBase64: result.qrCodeBase64, provider: result.provider });
+      }
+
+      if (method === 'boleto') {
+        const dueDate = new Date();
+        dueDate.setDate(dueDate.getDate() + 3);
+        const dueDateStr = dueDate.toISOString().split('T')[0];
+        const result = await paymentService.processBoletoPayment({
+          amount: move.price, currency, externalId, description,
+          dueDate: dueDateStr,
+          payerName: req.user.firstName || "Cliente",
+          payerCpf: "",
+          countryCode,
+        });
+        const payment = await storage.createPayment({
+          moveId, provider: result.provider, providerReference: result.providerReference,
+          status: 'processing', method: 'boleto', amount: move.price, currency,
+          metadata: {
+            boletoBarcode: result.boletoBarcode,
+            boletoDigitableLine: result.boletoDigitableLine,
+            boletoPdfRef: result.boletoPdfRef, dueDate: dueDateStr,
+          } as Record<string, any>,
+        });
+        return res.json({
+          payment, boletoBarcode: result.boletoBarcode,
+          boletoDigitableLine: result.boletoDigitableLine,
+          boletoPdfRef: result.boletoPdfRef, dueDate: dueDateStr,
+          provider: result.provider,
+        });
+      }
+
+      if (method === 'card') {
+        const result = await paymentService.processCardPayment({
+          amount: move.price, currency, externalId, description, countryCode,
+        });
+        const payment = await storage.createPayment({
+          moveId, provider: result.provider, providerReference: result.providerReference,
+          status: 'processing', method: 'card', amount: move.price, currency,
+          metadata: {} as Record<string, any>,
+        });
+        return res.json({
+          payment, clientSecret: result.clientSecret,
+          stripePublishableKey: paymentService.getStripePublishableKey(),
+          provider: result.provider,
+        });
+      }
+
+      if (method === 'apple_pay') {
+        const result = await paymentService.processApplePayPayment({
+          amount: move.price, currency, externalId, description, countryCode,
+        });
+        const payment = await storage.createPayment({
+          moveId, provider: result.provider, providerReference: result.providerReference,
+          status: 'processing', method: 'apple_pay', amount: move.price, currency,
+          metadata: {} as Record<string, any>,
+        });
+        return res.json({
+          payment, clientSecret: result.clientSecret,
+          stripePublishableKey: paymentService.getStripePublishableKey(),
+          provider: result.provider,
+        });
+      }
+
+      if (method === 'google_pay') {
+        const result = await paymentService.processGooglePayPayment({
+          amount: move.price, currency, externalId, description, countryCode,
+        });
+        const payment = await storage.createPayment({
+          moveId, provider: result.provider, providerReference: result.providerReference,
+          status: 'processing', method: 'google_pay', amount: move.price, currency,
+          metadata: {} as Record<string, any>,
+        });
+        return res.json({
+          payment, clientSecret: result.clientSecret,
+          stripePublishableKey: paymentService.getStripePublishableKey(),
+          provider: result.provider,
+        });
+      }
+
+      if (method === 'bank_transfer') {
+        const result = await paymentService.processBankTransferPayment({
+          amount: move.price, currency, externalId, description, countryCode,
+        });
+        const payment = await storage.createPayment({
+          moveId, provider: result.provider, providerReference: result.providerReference,
+          status: 'processing', method: 'bank_transfer', amount: move.price, currency,
+          metadata: {} as Record<string, any>,
+        });
+        return res.json({ payment, provider: result.provider });
+      }
+
+      if (method === 'wire_transfer') {
+        const result = await paymentService.processWireTransferPayment({
+          amount: move.price, currency, externalId, description, countryCode,
+        });
+        const payment = await storage.createPayment({
+          moveId, provider: result.provider, providerReference: result.providerReference,
+          status: 'processing', method: 'wire_transfer', amount: move.price, currency,
+          metadata: {} as Record<string, any>,
+        });
+        return res.json({ payment, provider: result.provider });
+      }
+
+      res.status(400).json({ message: "Invalid payment method" });
+    } catch (err: any) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      console.error("Payment error:", err);
+      res.status(500).json({ message: t("payment.processingFailed", req) });
+    }
+  });
+
+  // Authenticated Payment Confirm
+  app.post("/api/payments/:id/confirm", async (req: any, res) => {
+    try {
+      if (!req.user) return res.status(401).json({ message: t("auth.unauthorized", req) });
+
+      const paymentId = parseInt(req.params.id);
+      const [payment] = await db.select().from(paymentsTable).where(eq(paymentsTable.id, paymentId));
+      if (!payment) return res.status(404).json({ message: t("payment.notFound", req) });
+
+      const move = await storage.getMove(payment.moveId);
+      if (!move) return res.status(404).json({ message: t("move.notFound", req) });
+
+      const profile = await storage.getProfileByRole(req.user.id, "customer");
+      if (!profile || profile.id !== move.customerId) {
+        return res.status(403).json({ message: t("move.unauthorized", req) });
+      }
+
+      if (payment.status === 'completed') {
+        return res.json({ payment, alreadyCompleted: true });
+      }
+
+      const updatedPayment = await storage.updatePayment(paymentId, { status: 'completed' });
+      await storage.updateMove(payment.moveId, {
+        paymentStatus: 'completed',
+        paymentMethod: payment.method,
+      });
+
+      return res.json({ payment: updatedPayment, confirmed: true });
+    } catch (err: any) {
+      console.error("Payment confirm error:", err);
+      res.status(500).json({ message: t("payment.processingFailed", req) });
+    }
+  });
+
   // Guest Payment - Create payment without auth (verified via customer email)
   app.post("/api/moves/:id/guest-pay", async (req: any, res) => {
     try {

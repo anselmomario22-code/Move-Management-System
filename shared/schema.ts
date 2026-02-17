@@ -18,7 +18,7 @@ export const shipmentStatusEnum = pgEnum("shipment_status", [
 ]);
 
 export const paymentStatusEnum = pgEnum("payment_status", ["pending", "processing", "completed", "failed", "refunded"]);
-export const paymentMethodEnum = pgEnum("payment_method", ["pix", "card", "cash", "boleto", "apple_pay", "google_pay", "bank_transfer", "wire_transfer"]);
+export const paymentMethodEnum = pgEnum("payment_method", ["pix", "card", "cash", "boleto", "apple_pay", "google_pay", "bank_transfer", "wire_transfer", "demo"]);
 export const invitationStatusEnum = pgEnum("invitation_status", ["pending", "accepted", "revoked"]);
 
 export const countries = pgTable("countries", {

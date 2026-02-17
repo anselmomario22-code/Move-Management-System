@@ -167,13 +167,15 @@ export default function BookMove() {
   const isGuestFlow = startedAsGuest;
 
   const GUEST_STEPS = [t("booking.stepVehicle"), t("booking.stepLocations"), t("booking.stepDetails"), t("booking.stepYourData"), t("booking.stepVerification"), t("payment.reviewAndPay")];
-  const LOGGED_STEPS = [t("booking.stepVehicle"), t("booking.stepLocations"), t("booking.stepDetails"), t("booking.stepReview")];
+  const LOGGED_STEPS = [t("booking.stepVehicle"), t("booking.stepLocations"), t("booking.stepDetails"), t("booking.stepReview"), t("payment.reviewAndPay")];
   const STEPS = isGuestFlow ? GUEST_STEPS : LOGGED_STEPS;
   const lastStep = STEPS.length - 1;
 
   const GUEST_DATA_STEP = 3;
   const GUEST_VERIFY_STEP = 4;
   const GUEST_REVIEW_STEP = 5;
+  const LOGGED_REVIEW_STEP = 3;
+  const LOGGED_PAYMENT_STEP = 4;
 
   const form = useForm<BookingForm>({
     resolver: zodResolver(createFormSchema(t)),
@@ -712,8 +714,90 @@ export default function BookMove() {
     }
   };
 
+  const [loggedMoveId, setLoggedMoveId] = useState<number | null>(null);
+  const [loggedOrderNumber, setLoggedOrderNumber] = useState<string>("");
+
+  const loggedPayMutation = useMutation({
+    mutationFn: async ({ moveId, method }: { moveId: number; method: string }) => {
+      const res = await apiRequest("POST", `/api/moves/${moveId}/pay`, { method, countryCode });
+      return res.json();
+    },
+  });
+
+  const loggedConfirmMutation = useMutation({
+    mutationFn: async ({ paymentId }: { paymentId: number }) => {
+      const res = await apiRequest("POST", `/api/payments/${paymentId}/confirm`, {});
+      return res.json();
+    },
+  });
+
+  const handleLoggedPay = async () => {
+    if (!selectedPaymentMethod || !loggedMoveId) return;
+
+    loggedPayMutation.mutate(
+      { moveId: loggedMoveId, method: selectedPaymentMethod },
+      {
+        onSuccess: (data) => {
+          setPaymentId(data.payment.id);
+
+          if (data.demoConfirmed) {
+            setPaymentStep("success");
+            return;
+          }
+
+          if (selectedPaymentMethod === "pix" && data.pixCode) {
+            setPixCode(data.pixCode);
+            setPaymentStep("processing");
+            return;
+          }
+
+          if (selectedPaymentMethod === "boleto") {
+            setBoletoData({
+              barcode: data.boletoBarcode,
+              digitableLine: data.boletoDigitableLine,
+              dueDate: data.dueDate,
+            });
+            setPaymentStep("processing");
+            return;
+          }
+
+          setPaymentStep("processing");
+        },
+        onError: (error: any) => {
+          toast({
+            title: t("toast.paymentError"),
+            description: error.message || t("toast.paymentErrorDesc"),
+            variant: "destructive",
+          });
+        },
+      }
+    );
+  };
+
+  const handleLoggedConfirmPayment = async () => {
+    if (!paymentId) return;
+
+    loggedConfirmMutation.mutate(
+      { paymentId },
+      {
+        onSuccess: () => {
+          setPaymentStep("success");
+        },
+        onError: (error: any) => {
+          toast({
+            title: t("toast.paymentError"),
+            description: error.message || t("toast.paymentErrorDesc"),
+            variant: "destructive",
+          });
+        },
+      }
+    );
+  };
+
   const onSubmit = async (data: BookingForm) => {
     if (isGuestFlow) return;
+
+    if (step === LOGGED_PAYMENT_STEP) return;
 
     const finalIsImmediate = !data.scheduledDate || data.scheduledDate === "";
 
@@ -754,8 +838,10 @@ export default function BookMove() {
       price: estimatedPrice,
       customerId: 0,
     }, {
-      onSuccess: () => {
-        setLocation("/dashboard");
+      onSuccess: (result: any) => {
+        setLoggedMoveId(result.id);
+        setLoggedOrderNumber(result.orderNumber || "");
+        setStep(LOGGED_PAYMENT_STEP);
       },
       onError: (error: any) => {
         toast({ title: t("common.error"), description: error?.message || t("toast.tryAgain"), variant: "destructive" });
@@ -842,13 +928,15 @@ export default function BookMove() {
 
   const selectedVehicle = vehicleTypes?.find(v => v.id === selectedVehicleId);
 
+  const needsPaymentMethods = (isGuestFlow && step === GUEST_REVIEW_STEP) || (!isGuestFlow && (step === LOGGED_REVIEW_STEP || step === LOGGED_PAYMENT_STEP));
   const { data: availableMethodsData } = useQuery({
     queryKey: ["/api/payment-methods", countryCode],
     queryFn: () => fetch(`/api/payment-methods/${countryCode}`).then(r => r.json()),
-    enabled: isGuestFlow && step === GUEST_REVIEW_STEP,
+    enabled: needsPaymentMethods && !!countryCode,
   });
 
-  const allPaymentMethods: { id: PaymentMethod; label: string; description: string; icon: any }[] = [
+  const allPaymentMethods: { id: string; label: string; description: string; icon: any }[] = [
+    { id: "demo", label: t("payment.demoPayment"), description: t("payment.demoPaymentDesc"), icon: Sparkles },
     { id: "pix", label: "Pix", description: t("payment.pixDesc"), icon: QrCode },
     { id: "bank_transfer", label: t("payment.bankTransfer"), description: t("payment.bankTransferDesc"), icon: Building2 },
     { id: "boleto", label: "Boleto Bancário", description: t("payment.boletoDesc"), icon: FileText },
@@ -858,7 +946,7 @@ export default function BookMove() {
     { id: "google_pay", label: "Google Pay", description: t("payment.googlePayDesc"), icon: SiGooglepay },
   ];
 
-  const allowedIds = availableMethodsData?.methods || ["card", "apple_pay", "google_pay"];
+  const allowedIds = availableMethodsData?.methods ? [...availableMethodsData.methods, "demo"] : ["demo", "card", "apple_pay", "google_pay"];
   const paymentMethods = allPaymentMethods.filter(m => allowedIds.includes(m.id));
 
   const formatCardNumber = (value: string) => {
@@ -1953,6 +2041,184 @@ export default function BookMove() {
                   </div>
                 )}
 
+                {/* Logged user Step 4: Payment */}
+                {step === LOGGED_PAYMENT_STEP && !isGuestFlow && (
+                  <div className="space-y-6 animate-in fade-in duration-300">
+                    {paymentStep !== "success" && (
+                      <>
+                        <div className="bg-green-50 dark:bg-green-900/20 p-4 rounded-xl border border-green-200 dark:border-green-800 flex items-center gap-3">
+                          <CheckCircle2 className="w-6 h-6 text-green-600 dark:text-green-400 flex-shrink-0" />
+                          <div>
+                            <p className="font-semibold text-green-800 dark:text-green-200" data-testid="text-logged-booking-created">{t("guest.bookingCreated")}</p>
+                            <p className="text-sm text-green-700 dark:text-green-300">{t("booking.orderNumber")}: {loggedOrderNumber}</p>
+                          </div>
+                        </div>
+
+                        <div className="bg-primary/10 p-6 rounded-2xl border border-primary/20">
+                          <div className="flex items-center gap-3 text-3xl font-bold text-primary mb-1">
+                            {formatCurrency(estimatedPrice, priceCurrency)}
+                          </div>
+                          <p className="text-muted-foreground">{t("booking.estimatedTotal")}</p>
+                        </div>
+
+                        <div className="border-t pt-6">
+                          <div className="flex items-center gap-2 text-lg font-semibold mb-4">
+                            <CreditCard className="w-5 h-5 text-primary" />
+                            {t("payment.chooseMethod")}
+                          </div>
+
+                          {paymentStep === "select" && (
+                            <>
+                              <div className="grid gap-2">
+                                {paymentMethods.map((method) => (
+                                  <Card
+                                    key={method.id}
+                                    className={`cursor-pointer transition-all ${
+                                      selectedPaymentMethod === method.id
+                                        ? "ring-2 ring-primary"
+                                        : "hover-elevate"
+                                    }`}
+                                    onClick={() => setSelectedPaymentMethod(method.id as any)}
+                                    data-testid={`button-payment-method-${method.id}`}
+                                  >
+                                    <CardContent className="flex items-center gap-3 p-3">
+                                      <div className={`w-10 h-10 rounded-md flex items-center justify-center ${
+                                        selectedPaymentMethod === method.id
+                                          ? "bg-primary text-primary-foreground"
+                                          : "bg-muted text-muted-foreground"
+                                      }`}>
+                                        <method.icon className="w-5 h-5" />
+                                      </div>
+                                      <div className="flex-1">
+                                        <p className="font-medium text-foreground">{method.label}</p>
+                                        <p className="text-xs text-muted-foreground">{method.description}</p>
+                                      </div>
+                                      {selectedPaymentMethod === method.id && (
+                                        <CheckCircle2 className="w-5 h-5 text-primary" />
+                                      )}
+                                    </CardContent>
+                                  </Card>
+                                ))}
+                              </div>
+
+                              <Button
+                                type="button"
+                                size="lg"
+                                className="w-full mt-4 font-semibold"
+                                disabled={!selectedPaymentMethod || loggedPayMutation.isPending}
+                                onClick={handleLoggedPay}
+                                data-testid="button-pay-now"
+                              >
+                                {loggedPayMutation.isPending ? (
+                                  <>
+                                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                                    {t("payment.processing")}
+                                  </>
+                                ) : (
+                                  <>
+                                    <CreditCard className="w-4 h-4 mr-2" />
+                                    {t("guest.payNow")} - {formatCurrency(estimatedPrice, priceCurrency)}
+                                  </>
+                                )}
+                              </Button>
+                            </>
+                          )}
+
+                          {paymentStep === "processing" && (
+                            <div className="space-y-4">
+                              {selectedPaymentMethod === "pix" && pixCode ? (
+                                <div className="space-y-3">
+                                  <div className="flex items-center gap-2">
+                                    <QrCode className="w-5 h-5 text-primary" />
+                                    <span className="font-medium text-foreground">Pix</span>
+                                  </div>
+                                  <div className="bg-muted/50 p-4 rounded-md">
+                                    <p className="text-xs text-muted-foreground mb-2">{t("payment.pixCopyPaste")}</p>
+                                    <div className="flex items-center gap-2">
+                                      <code className="flex-1 text-xs break-all bg-background p-2 rounded border text-foreground">{pixCode}</code>
+                                      <Button size="icon" variant="ghost" onClick={handleCopyPixCode} data-testid="button-copy-pix">
+                                        <Copy className="w-4 h-4" />
+                                      </Button>
+                                    </div>
+                                  </div>
+                                </div>
+                              ) : selectedPaymentMethod === "boleto" && boletoData ? (
+                                <div className="space-y-3">
+                                  <div className="flex items-center gap-2">
+                                    <FileText className="w-5 h-5 text-primary" />
+                                    <span className="font-medium text-foreground">Boleto</span>
+                                  </div>
+                                  {boletoData.dueDate && (
+                                    <p className="text-sm text-muted-foreground">{t("payment.boletoDueDate")}: {boletoData.dueDate}</p>
+                                  )}
+                                  {boletoData.digitableLine && (
+                                    <div className="flex items-center gap-2">
+                                      <code className="flex-1 text-xs break-all bg-background p-2 rounded border text-foreground">{boletoData.digitableLine}</code>
+                                      <Button size="icon" variant="ghost" onClick={() => {
+                                        navigator.clipboard.writeText(boletoData.digitableLine!);
+                                        toast({ title: t("common.copied") });
+                                      }} data-testid="button-copy-boleto-logged">
+                                        <Copy className="w-4 h-4" />
+                                      </Button>
+                                    </div>
+                                  )}
+                                </div>
+                              ) : (
+                                <div className="bg-muted/50 p-3 rounded-md text-center">
+                                  <p className="text-sm text-muted-foreground">{t("payment.demoMode")}</p>
+                                </div>
+                              )}
+
+                              <Button
+                                type="button"
+                                size="lg"
+                                className="w-full font-semibold"
+                                disabled={!paymentId || loggedConfirmMutation.isPending}
+                                onClick={handleLoggedConfirmPayment}
+                                data-testid="button-confirm-payment-logged"
+                              >
+                                {loggedConfirmMutation.isPending ? (
+                                  <>
+                                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                                    {t("payment.confirming")}
+                                  </>
+                                ) : (
+                                  <>
+                                    <Check className="w-4 h-4 mr-2" />
+                                    {t("payment.confirmPayment")}
+                                  </>
+                                )}
+                              </Button>
+                            </div>
+                          )}
+                        </div>
+                      </>
+                    )}
+
+                    {paymentStep === "success" && (
+                      <div className="text-center space-y-4 py-4">
+                        <div className="mx-auto w-16 h-16 rounded-full bg-green-100 dark:bg-green-900/40 flex items-center justify-center">
+                          <CheckCircle2 className="w-10 h-10 text-green-600 dark:text-green-400" />
+                        </div>
+                        <h3 className="text-xl font-bold text-foreground" data-testid="text-payment-success">{t("payment.paymentConfirmed")}</h3>
+                        <p className="text-muted-foreground">{t("payment.paymentConfirmedDesc")}</p>
+                        {loggedOrderNumber && (
+                          <p className="text-sm text-muted-foreground">{t("booking.orderNumber")}: <span className="font-mono font-bold">{loggedOrderNumber}</span></p>
+                        )}
+                        <Button
+                          type="button"
+                          size="lg"
+                          onClick={() => setLocation("/dashboard")}
+                          data-testid="button-go-to-shipments"
+                        >
+                          <LayoutDashboard className="w-4 h-4 mr-2" />
+                          {t("nav.dashboard")}
+                        </Button>
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 {/* Guest Step 5: Review (after verification and booking created) */}
                 {step === GUEST_REVIEW_STEP && isGuestFlow && (
                   <div className="space-y-6 animate-in fade-in duration-300">
@@ -2284,7 +2550,7 @@ export default function BookMove() {
                 {/* Navigation buttons */}
                 <div className="flex justify-between pt-4 border-t gap-4">
                   {/* Hide back button on payment success or verification/review/payment steps for guests */}
-                  {!(step === GUEST_REVIEW_STEP && isGuestFlow && paymentStep === "success") && (
+                  {!(isGuestFlow && step === GUEST_REVIEW_STEP && paymentStep === "success") && !(!isGuestFlow && step === LOGGED_PAYMENT_STEP) && (
                     <Button
                       type="button"
                       variant="outline"
@@ -2299,14 +2565,13 @@ export default function BookMove() {
                           setLocation("/");
                         }
                       }}
-                      disabled={isGuestFlow && step >= GUEST_VERIFY_STEP}
+                      disabled={(isGuestFlow && step >= GUEST_VERIFY_STEP)}
                       data-testid="button-step-back"
                     >
                       {t("common.back")}
                     </Button>
                   )}
 
-                  {/* For guest: show Next on steps 0-2 and data step; verification has its own button; review has pay button */}
                   {isGuestFlow ? (
                     <>
                       {step < GUEST_DATA_STEP && (
@@ -2331,15 +2596,15 @@ export default function BookMove() {
                           )}
                         </Button>
                       )}
-                      
                     </>
                   ) : (
                     <>
-                      {step < lastStep ? (
+                      {step < LOGGED_REVIEW_STEP && (
                         <Button type="button" onClick={nextStep} data-testid="button-next">
                           {t("common.next")}
                         </Button>
-                      ) : (
+                      )}
+                      {step === LOGGED_REVIEW_STEP && (
                         <Button
                           type="submit"
                           size="lg"
