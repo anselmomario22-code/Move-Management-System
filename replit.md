@@ -102,8 +102,8 @@ IP-based currency detection via an external service, with fallbacks to timezone 
 - **Tailwind CSS**: Utility-first CSS framework.
 
 ### Maps & Geocoding
-- **Leaflet + react-leaflet**: Interactive map components.
-- **Nominatim/OpenStreetMap**: Geocoding services for addresses.
+- **Google Maps API**: All map functionality (Maps JavaScript API, Places API, Geocoding API, Directions API) via `@react-google-maps/api`.
+- **API Key**: Served from server endpoint `GET /api/config/google-maps`, loaded via `useGoogleMaps` hook.
 
 ### Form Handling & Validation
 - **react-hook-form**: Form state management.

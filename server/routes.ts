@@ -220,6 +220,14 @@ export async function registerRoutes(
   await seedVehicleTypes();
   await seedCountriesAndPricing();
 
+  app.get('/api/config/google-maps', (req, res) => {
+    const apiKey = process.env.GOOGLE_MAPS_API_KEY;
+    if (!apiKey) {
+      return res.status(500).json({ message: 'Google Maps API key not configured' });
+    }
+    res.json({ apiKey });
+  });
+
   app.post('/api/upload', isAuthenticated, upload.single('file'), (req: any, res) => {
     if (!req.file) {
       return res.status(400).json({ message: t("upload.noFile", req) });

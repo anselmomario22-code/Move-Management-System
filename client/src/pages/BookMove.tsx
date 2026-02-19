@@ -13,9 +13,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { LocationInput } from "@/components/LocationInput";
 import { DateInput } from "@/components/DateInput";
-import { MapContainer, TileLayer, Marker, Polyline } from "react-leaflet";
-import L from "leaflet";
-import "leaflet/dist/leaflet.css";
+import { GoogleMap, DirectionsRenderer } from "@react-google-maps/api";
+import { useGoogleMaps } from "@/hooks/use-google-maps";
 import { ArrowLeft, ArrowDown, ArrowRight, MapPin, Calendar as CalendarIcon, Package, Bike, Car, Truck, Check, Loader2, LogIn, CreditCard, QrCode, Copy, CheckCircle2, Mail, Lock, Eye, EyeOff, LayoutDashboard, CircleDot, Flag, Smartphone, Wallet, FileText, Ruler, Weight, Sparkles, Navigation, Clock, Camera, ImagePlus, X, User, AlertTriangle, Banknote, Building2, Globe } from "lucide-react";
 import { SiApplepay, SiGooglepay } from "react-icons/si";
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogAction, AlertDialogCancel } from "@/components/ui/alert-dialog";
@@ -142,6 +141,7 @@ export default function BookMove() {
   const { data: profile } = useProfile();
   const { toast } = useToast();
   const [countryCode, setCountryCode] = useState(getUserCountryCode());
+  const { isLoaded: googleMapsLoaded } = useGoogleMaps();
 
   useEffect(() => {
     getResolvedCountryCode().then(code => {
@@ -253,7 +253,7 @@ export default function BookMove() {
   const [showHelperWarning, setShowHelperWarning] = useState(false);
   const [cargoWarningDetails, setCargoWarningDetails] = useState<string[]>([]);
   const [pendingNextStep, setPendingNextStep] = useState(false);
-  const [routeGeometry, setRouteGeometry] = useState<[number, number][] | null>(null);
+  const [directionsResult, setDirectionsResult] = useState<google.maps.DirectionsResult | null>(null);
   const [routeDistance, setRouteDistance] = useState<number | null>(null);
   const [routeDuration, setRouteDuration] = useState<number | null>(null);
   const [isLoadingRoute, setIsLoadingRoute] = useState(false);
@@ -363,28 +363,38 @@ export default function BookMove() {
 
   useEffect(() => {
     if (!pickupLat || !pickupLng || !dropoffLat || !dropoffLng) {
-      setRouteGeometry(null);
+      setDirectionsResult(null);
       setRouteDistance(null);
       setRouteDuration(null);
       return;
     }
+    if (!googleMapsLoaded) return;
     setIsLoadingRoute(true);
-    const url = `https://router.project-osrm.org/route/v1/driving/${pickupLng},${pickupLat};${dropoffLng},${dropoffLat}?overview=full&geometries=geojson`;
-    fetch(url)
-      .then(res => res.json())
-      .then(data => {
-        if (data.routes && data.routes.length > 0) {
-          const route = data.routes[0];
-          const coords = route.geometry.coordinates.map((c: [number, number]) => [c[1], c[0]] as [number, number]);
-          setRouteGeometry(coords);
-          setRouteDistance(Math.round((route.distance / 1000) * 10) / 10);
-          setRouteDuration(Math.round(route.duration / 60));
-          form.setValue("distanceKm", Math.round((route.distance / 1000) * 10) / 10);
+    const directionsService = new google.maps.DirectionsService();
+    directionsService.route(
+      {
+        origin: { lat: pickupLat, lng: pickupLng },
+        destination: { lat: dropoffLat, lng: dropoffLng },
+        travelMode: google.maps.TravelMode.DRIVING,
+      },
+      (result, status) => {
+        if (status === google.maps.DirectionsStatus.OK && result) {
+          setDirectionsResult(result);
+          const leg = result.routes[0]?.legs[0];
+          if (leg) {
+            const distKm = Math.round(((leg.distance?.value || 0) / 1000) * 10) / 10;
+            const durMin = Math.round((leg.duration?.value || 0) / 60);
+            setRouteDistance(distKm);
+            setRouteDuration(durMin);
+            form.setValue("distanceKm", distKm);
+          }
+        } else {
+          setDirectionsResult(null);
         }
-      })
-      .catch(() => {})
-      .finally(() => setIsLoadingRoute(false));
-  }, [pickupLat, pickupLng, dropoffLat, dropoffLng]);
+        setIsLoadingRoute(false);
+      }
+    );
+  }, [pickupLat, pickupLng, dropoffLat, dropoffLng, googleMapsLoaded]);
 
   const guestBookingMutation = useMutation({
     mutationFn: async (bookingData: any) => {
@@ -1200,26 +1210,37 @@ export default function BookMove() {
                       />
                     </div>
 
-                    {routeGeometry && routeGeometry.length > 0 && (
+                    {directionsResult && googleMapsLoaded && (
                       <div className="space-y-3">
                         <div className="flex items-center gap-2 text-sm font-semibold">
                           <Navigation className="w-4 h-4 text-primary" />
                           {t("booking.estimatedRoute")}
                         </div>
                         <div className="rounded-xl overflow-hidden border border-border" style={{ height: 220 }}>
-                          <MapContainer
-                            center={routeGeometry[Math.floor(routeGeometry.length / 2)]}
+                          <GoogleMap
+                            mapContainerStyle={{ height: "100%", width: "100%" }}
+                            center={pickupLat && pickupLng ? { lat: pickupLat, lng: pickupLng } : { lat: -23.55, lng: -46.63 }}
                             zoom={12}
-                            style={{ height: "100%", width: "100%" }}
-                            scrollWheelZoom={false}
-                            key={`${pickupLat}-${pickupLng}-${dropoffLat}-${dropoffLng}`}
-                            bounds={L.latLngBounds(routeGeometry)}
+                            options={{
+                              streetViewControl: false,
+                              mapTypeControl: false,
+                              fullscreenControl: false,
+                              zoomControl: false,
+                              scrollwheel: false,
+                            }}
                           >
-                            <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" />
-                            <Polyline positions={routeGeometry} pathOptions={{ color: "hsl(174, 55%, 45%)", weight: 4, opacity: 0.8 }} />
-                            {pickupLat && pickupLng && <Marker position={[pickupLat, pickupLng]} />}
-                            {dropoffLat && dropoffLng && <Marker position={[dropoffLat, dropoffLng]} />}
-                          </MapContainer>
+                            <DirectionsRenderer
+                              directions={directionsResult}
+                              options={{
+                                polylineOptions: {
+                                  strokeColor: "hsl(174, 55%, 45%)",
+                                  strokeWeight: 4,
+                                  strokeOpacity: 0.8,
+                                },
+                                suppressMarkers: false,
+                              }}
+                            />
+                          </GoogleMap>
                         </div>
                         <div className="flex gap-4 flex-wrap">
                           <div className="flex items-center gap-1.5 text-sm text-muted-foreground">

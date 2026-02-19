@@ -4,18 +4,10 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { MapPin, Locate, Loader2, Map, CheckCircle, Search } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { MapContainer, TileLayer, Marker, useMapEvents, useMap } from "react-leaflet";
-import L from "leaflet";
-import "leaflet/dist/leaflet.css";
+import { GoogleMap, Marker } from "@react-google-maps/api";
+import { useGoogleMaps } from "@/hooks/use-google-maps";
 import { getUserCountryCode } from "@/lib/currency";
 import { useTranslation } from "@/lib/i18n";
-
-delete (L.Icon.Default.prototype as any)._getIconUrl;
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon-2x.png",
-  iconUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-icon.png",
-  shadowUrl: "https://unpkg.com/leaflet@1.9.4/dist/images/marker-shadow.png",
-});
 
 interface LocationInputProps {
   value: string;
@@ -27,27 +19,8 @@ interface LocationInputProps {
 }
 
 interface Suggestion {
-  display_name: string;
-  lat: string;
-  lon: string;
-  place_id: number;
-}
-
-function MapClickHandler({ onLocationSelect }: { onLocationSelect: (lat: number, lng: number) => void }) {
-  useMapEvents({
-    click: (e) => {
-      onLocationSelect(e.latlng.lat, e.latlng.lng);
-    },
-  });
-  return null;
-}
-
-function MapRecenter({ lat, lng }: { lat: number; lng: number }) {
-  const map = useMap();
-  useEffect(() => {
-    map.setView([lat, lng], 15);
-  }, [lat, lng, map]);
-  return null;
+  description: string;
+  place_id: string;
 }
 
 function getPostalCodeLabel(country: string): string {
@@ -69,6 +42,8 @@ function getPostalCodePlaceholder(country: string): string {
   return placeholders[country] || "00000";
 }
 
+const mapContainerStyle = { height: "100%", width: "100%" };
+
 export function LocationInput({ 
   value, 
   onChange, 
@@ -78,6 +53,7 @@ export function LocationInput({
   "data-testid": testId
 }: LocationInputProps) {
   const { t } = useTranslation();
+  const { isLoaded } = useGoogleMaps();
   const detectedCountry = getUserCountryCode();
   const [isLocating, setIsLocating] = useState(false);
   const [coords, setCoords] = useState<{ lat: number; lng: number } | null>(null);
@@ -95,65 +71,57 @@ export function LocationInput({
   const inputRef = useRef<HTMLInputElement>(null);
   const autoDetectedRef = useRef(false);
   const onChangeRef = useRef(onChange);
+  const autocompleteServiceRef = useRef<google.maps.places.AutocompleteService | null>(null);
+  const placesServiceRef = useRef<google.maps.places.PlacesService | null>(null);
+  const geocoderRef = useRef<google.maps.Geocoder | null>(null);
   onChangeRef.current = onChange;
 
+  useEffect(() => {
+    if (!isLoaded) return;
+    autocompleteServiceRef.current = new google.maps.places.AutocompleteService();
+    geocoderRef.current = new google.maps.Geocoder();
+    const dummyDiv = document.createElement("div");
+    placesServiceRef.current = new google.maps.places.PlacesService(dummyDiv);
+  }, [isLoaded]);
+
+  const reverseGeocode = useCallback(async (lat: number, lng: number): Promise<string> => {
+    if (!geocoderRef.current) return `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+    try {
+      const result = await geocoderRef.current.geocode({ location: { lat, lng } });
+      if (result.results && result.results.length > 0) {
+        const addr = result.results[0];
+        const countryComponent = addr.address_components?.find(c => c.types.includes("country"));
+        if (countryComponent) {
+          setUserCountry(countryComponent.short_name.toUpperCase());
+        }
+        return addr.formatted_address || `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+      }
+    } catch {}
+    return `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
+  }, []);
+
   const searchByPostalCode = useCallback(async () => {
-    if (!postalCode.trim()) return;
+    if (!postalCode.trim() || !geocoderRef.current) return;
     setIsSearchingPostal(true);
     setPostalError("");
-    const cleanCode = postalCode.replace(/\D/g, "");
     const country = userCountry || detectedCountry || "BR";
 
     try {
-      const isBrazilianCep = cleanCode.length === 8 && /^\d{8}$/.test(cleanCode);
-      if (isBrazilianCep) {
-        const res = await fetch(`https://viacep.com.br/ws/${cleanCode}/json/`);
-        if (res.ok) {
-          const data = await res.json();
-          if (!data.erro) {
-            const address = `${data.logradouro || ""}, ${data.bairro || ""}, ${data.localidade} - ${data.uf}, ${data.cep}`.replace(/^,\s*/, "").replace(/,\s*,/g, ",");
-            const geoRes = await fetch(
-              `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(address)}&format=json&limit=1&countrycodes=br`,
-              { headers: { "User-Agent": "MAAV-MovingApp/1.0" } }
-            );
-            if (geoRes.ok) {
-              const geoData = await geoRes.json();
-              if (geoData.length > 0) {
-                const lat = parseFloat(geoData[0].lat);
-                const lng = parseFloat(geoData[0].lon);
-                setCoords({ lat, lng });
-                setMapPosition({ lat, lng });
-                onChange(address, lat, lng);
-                setLocationConfirmed(true);
-                setIsSearchingPostal(false);
-                return;
-              }
-            }
-            setCoords(null);
-            onChange(address);
-            setLocationConfirmed(false);
-            setIsSearchingPostal(false);
-            return;
-          }
-        }
-      }
-
-      const geoRes = await fetch(
-        `https://nominatim.openstreetmap.org/search?postalcode=${encodeURIComponent(postalCode.trim())}&format=json&limit=1${country ? `&countrycodes=${country.toLowerCase()}` : ""}`,
-        { headers: { "User-Agent": "MAAV-MovingApp/1.0" } }
-      );
-      if (geoRes.ok) {
-        const geoData = await geoRes.json();
-        if (geoData.length > 0) {
-          const lat = parseFloat(geoData[0].lat);
-          const lng = parseFloat(geoData[0].lon);
-          setCoords({ lat, lng });
-          setMapPosition({ lat, lng });
-          onChange(geoData[0].display_name, lat, lng);
-          setLocationConfirmed(true);
-          setIsSearchingPostal(false);
-          return;
-        }
+      const result = await geocoderRef.current.geocode({
+        address: postalCode.trim(),
+        componentRestrictions: { country: country.toLowerCase() },
+      });
+      if (result.results && result.results.length > 0) {
+        const location = result.results[0].geometry.location;
+        const lat = location.lat();
+        const lng = location.lng();
+        const address = result.results[0].formatted_address;
+        setCoords({ lat, lng });
+        setMapPosition({ lat, lng });
+        onChange(address, lat, lng);
+        setLocationConfirmed(true);
+        setIsSearchingPostal(false);
+        return;
       }
       setCoords(null);
       setLocationConfirmed(false);
@@ -166,23 +134,6 @@ export function LocationInput({
       setIsSearchingPostal(false);
     }
   }, [postalCode, userCountry, detectedCountry, onChange, t]);
-
-  const reverseGeocode = useCallback(async (lat: number, lng: number): Promise<string> => {
-    try {
-      const response = await fetch(
-        `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json&addressdetails=1`,
-        { headers: { "Accept-Language": "en", "User-Agent": "MAAV-MovingApp/1.0" } }
-      );
-      if (response.ok) {
-        const data = await response.json();
-        if (data.address?.country_code) {
-          setUserCountry(data.address.country_code.toUpperCase());
-        }
-        return data.display_name || `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
-      }
-    } catch {}
-    return `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
-  }, []);
 
   useEffect(() => {
     if (autoDetectedRef.current) return;
@@ -205,16 +156,8 @@ export function LocationInput({
           setLocationConfirmed(false);
           setIsLocating(false);
         } else {
-          try {
-            const response = await fetch(
-              `https://nominatim.openstreetmap.org/reverse?lat=${latitude}&lon=${longitude}&format=json`,
-              { headers: { "Accept-Language": "en", "User-Agent": "MAAV-MovingApp/1.0" } }
-            );
-            if (response.ok) {
-              const data = await response.json();
-              setUserCountry(data.address?.country_code?.toUpperCase() || "");
-            }
-          } catch {}
+          const displayName = await reverseGeocode(latitude, longitude);
+          void displayName;
         }
       },
       () => {},
@@ -223,30 +166,28 @@ export function LocationInput({
   }, [autoDetect, value, reverseGeocode]);
 
   const searchAddresses = useCallback(async (query: string) => {
-    if (query.length < 3) {
+    if (query.length < 3 || !autocompleteServiceRef.current) {
       setSuggestions([]);
       return;
     }
 
     setIsSearching(true);
     try {
-      let url = `https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(query)}&format=json&limit=5&addressdetails=1`;
-      if (userCountry) {
-        url += `&countrycodes=${userCountry.toLowerCase()}`;
-      }
-
-      const response = await fetch(url, {
-        headers: { "Accept-Language": "en", "User-Agent": "MAAV-MovingApp/1.0" }
+      const request: google.maps.places.AutocompletionRequest = {
+        input: query,
+        ...(userCountry ? { componentRestrictions: { country: userCountry.toLowerCase() } } : {}),
+      };
+      autocompleteServiceRef.current.getPlacePredictions(request, (predictions, status) => {
+        if (status === google.maps.places.PlacesServiceStatus.OK && predictions) {
+          setSuggestions(predictions.map(p => ({ description: p.description, place_id: p.place_id })));
+          setShowSuggestions(predictions.length > 0);
+        } else {
+          setSuggestions([]);
+        }
+        setIsSearching(false);
       });
-
-      if (response.ok) {
-        const data: Suggestion[] = await response.json();
-        setSuggestions(data);
-        setShowSuggestions(data.length > 0);
-      }
     } catch {
       setSuggestions([]);
-    } finally {
       setIsSearching(false);
     }
   }, [userCountry]);
@@ -267,13 +208,26 @@ export function LocationInput({
   };
 
   const selectSuggestion = (suggestion: Suggestion) => {
-    const lat = parseFloat(suggestion.lat);
-    const lng = parseFloat(suggestion.lon);
-    setCoords({ lat, lng });
-    setLocationConfirmed(true);
-    onChange(suggestion.display_name, lat, lng);
-    setShowSuggestions(false);
-    setSuggestions([]);
+    if (!placesServiceRef.current) return;
+
+    placesServiceRef.current.getDetails(
+      { placeId: suggestion.place_id, fields: ["geometry", "formatted_address"] },
+      (place, status) => {
+        if (status === google.maps.places.PlacesServiceStatus.OK && place?.geometry?.location) {
+          const lat = place.geometry.location.lat();
+          const lng = place.geometry.location.lng();
+          const address = place.formatted_address || suggestion.description;
+          setCoords({ lat, lng });
+          setMapPosition({ lat, lng });
+          setLocationConfirmed(true);
+          onChange(address, lat, lng);
+        } else {
+          onChange(suggestion.description);
+        }
+        setShowSuggestions(false);
+        setSuggestions([]);
+      }
+    );
   };
 
   const detectLocation = useCallback(async () => {
@@ -299,7 +253,10 @@ export function LocationInput({
     );
   }, [onChange, reverseGeocode]);
 
-  const handleMapClick = async (lat: number, lng: number) => {
+  const handleMapClick = async (e: google.maps.MapMouseEvent) => {
+    if (!e.latLng) return;
+    const lat = e.latLng.lat();
+    const lng = e.latLng.lng();
     setMapPosition({ lat, lng });
     const displayName = await reverseGeocode(lat, lng);
     setCoords({ lat, lng });
@@ -384,7 +341,7 @@ export function LocationInput({
                   >
                     <MapPin className="w-4 h-4 text-primary mt-0.5 shrink-0" />
                     <span className="text-sm text-foreground whitespace-normal break-words">
-                      {suggestion.display_name}
+                      {suggestion.description}
                     </span>
                   </div>
                 ))}
@@ -420,7 +377,7 @@ export function LocationInput({
                 <Map className="w-4 h-4" />
               </Button>
             </DialogTrigger>
-            <DialogContent className="sm:max-w-[600px] p-0 overflow-hidden">
+            <DialogContent className="sm:max-w-[600px] p-0 overflow-visible">
               <DialogHeader className="p-4 pb-2">
                 <DialogTitle className="flex items-center gap-2">
                   <MapPin className="w-5 h-5 text-primary" />
@@ -431,22 +388,27 @@ export function LocationInput({
                 </p>
               </DialogHeader>
               <div className="h-[400px] w-full">
-                <MapContainer
-                  center={[mapPosition.lat, mapPosition.lng]}
-                  zoom={13}
-                  style={{ height: "100%", width: "100%" }}
-                  className="z-0"
-                >
-                  <TileLayer
-                    attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-                    url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                  />
-                  <MapClickHandler onLocationSelect={handleMapClick} />
-                  <MapRecenter lat={mapPosition.lat} lng={mapPosition.lng} />
-                  {coords && (
-                    <Marker position={[coords.lat, coords.lng]} />
-                  )}
-                </MapContainer>
+                {isLoaded ? (
+                  <GoogleMap
+                    mapContainerStyle={mapContainerStyle}
+                    center={mapPosition}
+                    zoom={13}
+                    onClick={handleMapClick}
+                    options={{
+                      streetViewControl: false,
+                      mapTypeControl: false,
+                      fullscreenControl: false,
+                    }}
+                  >
+                    {coords && (
+                      <Marker position={{ lat: coords.lat, lng: coords.lng }} />
+                    )}
+                  </GoogleMap>
+                ) : (
+                  <div className="flex items-center justify-center h-full">
+                    <Loader2 className="w-6 h-6 animate-spin text-muted-foreground" />
+                  </div>
+                )}
               </div>
               <div className="p-4 pt-2 border-t bg-muted/20">
                 {coords ? (
