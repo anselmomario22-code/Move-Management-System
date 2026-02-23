@@ -112,6 +112,7 @@ export default function AdminDrivers() {
 
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<string>("all");
+  const [sourceFilter, setSourceFilter] = useState<string>("all");
   const [viewDriver, setViewDriver] = useState<ProfileWithUser | null>(null);
   const [editDriverOpen, setEditDriverOpen] = useState(false);
   const [editingDriver, setEditingDriver] = useState<ProfileWithUser | null>(null);
@@ -177,8 +178,13 @@ export default function AdminDrivers() {
       phone.includes(search.toLowerCase());
     const matchesStatus =
       statusFilter === "all" || (d.verificationStatus || "pending") === statusFilter;
-    return matchesSearch && matchesStatus;
+    const matchesSource =
+      sourceFilter === "all" || ((d as any).registeredFrom || "web_app") === sourceFilter;
+    return matchesSearch && matchesStatus && matchesSource;
   }) || [];
+
+  const fromWebApp = drivers?.filter(d => ((d as any).registeredFrom || "web_app") === "web_app").length || 0;
+  const fromDriverApp = drivers?.filter(d => (d as any).registeredFrom === "driver_app").length || 0;
 
   const totalCount = drivers?.length || 0;
   const pendingCount = drivers?.filter((d) => (d.verificationStatus || "pending") === "pending").length || 0;
@@ -324,6 +330,17 @@ export default function AdminDrivers() {
             <SelectItem value="rejected">{t("admin.rejected")}</SelectItem>
           </SelectContent>
         </Select>
+        <Select value={sourceFilter} onValueChange={setSourceFilter}>
+          <SelectTrigger className="w-[180px]" data-testid="select-source-filter">
+            <SelectValue placeholder={t("admin.filterBySource")} />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">{t("admin.allSources")}</SelectItem>
+            <SelectItem value="web_app">{t("admin.sourceWebApp")}</SelectItem>
+            <SelectItem value="driver_app">{t("admin.sourceDriverApp")}</SelectItem>
+            <SelectItem value="customer_app">{t("admin.sourceCustomerApp")}</SelectItem>
+          </SelectContent>
+        </Select>
       </div>
 
       {isLoading ? (
@@ -354,6 +371,7 @@ export default function AdminDrivers() {
                   <TableHead>{t("admin.phone")}</TableHead>
                   <TableHead>{t("admin.vehicleType")}</TableHead>
                   <TableHead>{t("adminDrivers.licensePlate")}</TableHead>
+                  <TableHead>{t("admin.registeredFrom")}</TableHead>
                   <TableHead>{t("admin.verificationStatus")}</TableHead>
                   <TableHead>{t("common.actions")}</TableHead>
                 </TableRow>
@@ -393,6 +411,25 @@ export default function AdminDrivers() {
                       <span className="text-sm font-mono" data-testid={`text-driver-plate-${driver.id}`}>
                         {driver.licensePlate || "—"}
                       </span>
+                    </TableCell>
+                    <TableCell>
+                      <Badge
+                        variant="outline"
+                        className={
+                          (driver as any).registeredFrom === "driver_app"
+                            ? "text-orange-600 border-orange-300 dark:text-orange-400 dark:border-orange-700"
+                            : (driver as any).registeredFrom === "customer_app"
+                            ? "text-teal-600 border-teal-300 dark:text-teal-400 dark:border-teal-700"
+                            : "text-blue-600 border-blue-300 dark:text-blue-400 dark:border-blue-700"
+                        }
+                        data-testid={`badge-source-${driver.id}`}
+                      >
+                        {(driver as any).registeredFrom === "driver_app"
+                          ? t("admin.sourceDriverApp")
+                          : (driver as any).registeredFrom === "customer_app"
+                          ? t("admin.sourceCustomerApp")
+                          : t("admin.sourceWebApp")}
+                      </Badge>
                     </TableCell>
                     <TableCell data-testid={`badge-driver-status-${driver.id}`}>
                       {getVerificationBadge(driver.verificationStatus)}

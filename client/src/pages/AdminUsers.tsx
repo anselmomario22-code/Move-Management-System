@@ -75,6 +75,7 @@ export default function AdminUsers() {
 
   const [search, setSearch] = useState("");
   const [roleFilter, setRoleFilter] = useState<string>("all");
+  const [sourceFilter, setSourceFilter] = useState<string>("all");
   const [createAdminOpen, setCreateAdminOpen] = useState(false);
   const [viewProfile, setViewProfile] = useState<ProfileWithUser | null>(null);
 
@@ -166,8 +167,16 @@ export default function AdminUsers() {
     const email = (p.user?.email || "").toLowerCase();
     const matchesSearch = search === "" || fullName.includes(search.toLowerCase()) || email.includes(search.toLowerCase());
     const matchesRole = roleFilter === "all" || p.role === roleFilter;
-    return matchesSearch && matchesRole;
+    const matchesSource = sourceFilter === "all" || (p.registeredFrom || "web_app") === sourceFilter;
+    return matchesSearch && matchesRole && matchesSource;
   }) || [];
+
+  const totalCustomers = profiles?.filter(p => p.role === "customer").length || 0;
+  const totalDrivers = profiles?.filter(p => p.role === "driver").length || 0;
+  const totalAdmins = profiles?.filter(p => p.role === "admin").length || 0;
+  const fromWebApp = profiles?.filter(p => (p.registeredFrom || "web_app") === "web_app").length || 0;
+  const fromCustomerApp = profiles?.filter(p => p.registeredFrom === "customer_app").length || 0;
+  const fromDriverApp = profiles?.filter(p => p.registeredFrom === "driver_app").length || 0;
 
   const togglePermission = (perm: string) => {
     setNewAdmin(prev => ({
@@ -222,6 +231,25 @@ export default function AdminUsers() {
     });
   }
 
+  const getSourceBadge = (profile: ProfileWithUser) => {
+    const source = (profile as any).registeredFrom || "web_app";
+    const colors: Record<string, string> = {
+      web_app: "text-blue-600 border-blue-300 dark:text-blue-400 dark:border-blue-700",
+      customer_app: "text-teal-600 border-teal-300 dark:text-teal-400 dark:border-teal-700",
+      driver_app: "text-orange-600 border-orange-300 dark:text-orange-400 dark:border-orange-700",
+    };
+    const labels: Record<string, string> = {
+      web_app: t("admin.sourceWebApp"),
+      customer_app: t("admin.sourceCustomerApp"),
+      driver_app: t("admin.sourceDriverApp"),
+    };
+    return (
+      <Badge variant="outline" className={colors[source] || ""} data-testid={`badge-source-${profile.id}`}>
+        {labels[source] || source}
+      </Badge>
+    );
+  };
+
   const getRoleBadge = (profile: ProfileWithUser) => {
     if (profile.role === 'admin') {
       if (profile.adminLevel === 'master') {
@@ -259,6 +287,61 @@ export default function AdminUsers() {
         )}
       </div>
 
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+        <Card data-testid="stat-total-profiles">
+          <CardContent className="p-3">
+            <div className="flex items-center gap-2">
+              <Users className="h-4 w-4 text-muted-foreground" />
+              <span className="text-xs text-muted-foreground">{t("admin.totalUsers").replace("{count}", "")}</span>
+            </div>
+            <p className="text-xl font-bold mt-1">{profiles?.length || 0}</p>
+          </CardContent>
+        </Card>
+        <Card data-testid="stat-customers">
+          <CardContent className="p-3">
+            <div className="flex items-center gap-2">
+              <Users className="h-4 w-4 text-blue-500" />
+              <span className="text-xs text-muted-foreground">{t("admin.totalCustomers")}</span>
+            </div>
+            <p className="text-xl font-bold mt-1">{totalCustomers}</p>
+          </CardContent>
+        </Card>
+        <Card data-testid="stat-drivers">
+          <CardContent className="p-3">
+            <div className="flex items-center gap-2">
+              <Users className="h-4 w-4 text-green-500" />
+              <span className="text-xs text-muted-foreground">{t("admin.driversRole")}</span>
+            </div>
+            <p className="text-xl font-bold mt-1">{totalDrivers}</p>
+          </CardContent>
+        </Card>
+        <Card data-testid="stat-admins">
+          <CardContent className="p-3">
+            <div className="flex items-center gap-2">
+              <Shield className="h-4 w-4 text-purple-500" />
+              <span className="text-xs text-muted-foreground">{t("admin.totalAdmins")}</span>
+            </div>
+            <p className="text-xl font-bold mt-1">{totalAdmins}</p>
+          </CardContent>
+        </Card>
+        <Card data-testid="stat-from-customer-app">
+          <CardContent className="p-3">
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-muted-foreground">{t("admin.sourceCustomerApp")}</span>
+            </div>
+            <p className="text-xl font-bold mt-1">{fromCustomerApp}</p>
+          </CardContent>
+        </Card>
+        <Card data-testid="stat-from-driver-app">
+          <CardContent className="p-3">
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-muted-foreground">{t("admin.sourceDriverApp")}</span>
+            </div>
+            <p className="text-xl font-bold mt-1">{fromDriverApp}</p>
+          </CardContent>
+        </Card>
+      </div>
+
       <div className="flex flex-row flex-wrap items-center gap-3">
         <div className="relative flex-1 min-w-[200px]">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -279,6 +362,17 @@ export default function AdminUsers() {
             <SelectItem value="customer">{t("admin.customersRole")}</SelectItem>
             <SelectItem value="driver">{t("admin.driversRole")}</SelectItem>
             <SelectItem value="admin">{t("admin.administratorsRole")}</SelectItem>
+          </SelectContent>
+        </Select>
+        <Select value={sourceFilter} onValueChange={setSourceFilter}>
+          <SelectTrigger className="w-[180px]" data-testid="select-source-filter">
+            <SelectValue placeholder={t("admin.filterBySource")} />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">{t("admin.allSources")}</SelectItem>
+            <SelectItem value="web_app">{t("admin.sourceWebApp")}</SelectItem>
+            <SelectItem value="customer_app">{t("admin.sourceCustomerApp")}</SelectItem>
+            <SelectItem value="driver_app">{t("admin.sourceDriverApp")}</SelectItem>
           </SelectContent>
         </Select>
       </div>
@@ -311,6 +405,7 @@ export default function AdminUsers() {
                   </div>
                   <div className="flex items-center gap-2 flex-wrap">
                     {getRoleBadge(profile)}
+                    {getSourceBadge(profile)}
                     {getUserOtherRoles(profile).map(otherProfile => (
                       <Badge key={otherProfile.id} variant="outline" className="text-muted-foreground" data-testid={`badge-other-role-${otherProfile.id}`}>
                         {otherProfile.role === 'admin' ? t("role.admin") : otherProfile.role === 'driver' ? t("role.driver") : t("role.customer")}
@@ -421,6 +516,10 @@ export default function AdminUsers() {
                 <div className="flex items-center gap-2">
                   <Calendar className="h-4 w-4 text-muted-foreground" />
                   <span>{t("admin.shipmentsCount")}: {viewProfile.totalMoves || 0}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className="text-muted-foreground">{t("admin.registeredFrom")}:</span>
+                  {getSourceBadge(viewProfile)}
                 </div>
               </div>
 

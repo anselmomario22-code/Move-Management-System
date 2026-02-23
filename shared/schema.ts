@@ -9,6 +9,7 @@ import { users } from "./models/auth";
 export const roleEnum = pgEnum("role", ["customer", "driver", "admin"]);
 export const accountTypeEnum = pgEnum("account_type", ["person", "company"]);
 export const adminLevelEnum = pgEnum("admin_level", ["ultra", "master", "restricted"]);
+export const registeredFromEnum = pgEnum("registered_from", ["web_app", "customer_app", "driver_app"]);
 export const moveStatusEnum = pgEnum("move_status", ["pending", "accepted", "in_progress", "completed", "cancelled"]);
 export const vehicleTypeEnum = pgEnum("vehicle_type", ["motorcycle", "sedan", "minivan", "panelvan", "light_truck", "medium_truck", "heavy_truck", "refrigerated_van", "freezer"]);
 export const verificationStatusEnum = pgEnum("verification_status", ["pending", "approved", "rejected"]);
@@ -157,6 +158,8 @@ export const profiles = pgTable("profiles", {
   dateOfBirth: text("date_of_birth"),
   adminLevel: adminLevelEnum("admin_level"),
   adminPermissions: jsonb("admin_permissions").$type<string[]>().default([]),
+  registeredFrom: registeredFromEnum("registered_from").default("web_app"),
+  createdAt: timestamp("created_at").defaultNow(),
 });
 
 export const moves = pgTable("moves", {

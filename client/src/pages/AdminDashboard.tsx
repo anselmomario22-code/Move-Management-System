@@ -179,6 +179,7 @@ export default function AdminDashboard() {
     { title: t("admin.manageShipments"), href: "/admin/shipments", icon: Package, description: t("admin.manageShipmentsDesc") },
     { title: t("admin.pricingRules"), href: "/admin/pricing", icon: DollarSign, description: t("admin.pricingSimulator") },
     { title: t("admin.countriesAndCities"), href: "/admin/countries", icon: Users, description: t("admin.countriesAndCitiesDesc") },
+    { title: t("admin.settingsTitle"), href: "/admin/settings", icon: Settings, description: t("admin.settingsDescription") },
   ];
 
   return (
