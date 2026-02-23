@@ -347,7 +347,7 @@ export async function registerRoutes(
         }
       }
 
-      const profileInput = { ...input, preferredLanguage: getRequestLanguage(req) || undefined };
+      const profileInput = { ...input, preferredLanguage: getRequestLanguage(req) || undefined, registeredFrom: 'web_app' as const };
       const profile = await storage.createProfile(userId, profileInput);
       res.status(201).json(profile);
     } catch (err) {
@@ -904,6 +904,7 @@ export async function registerRoutes(
               activeRole: 'customer',
               cpf: input.cpf || undefined,
               preferredLanguage: getRequestLanguage(req) || undefined,
+              registeredFrom: 'customer_app',
             });
             return res.status(201).json({
               success: true,
@@ -937,12 +938,14 @@ export async function registerRoutes(
             activeRole: 'customer',
             cpf: input.cpf || undefined,
             preferredLanguage: getRequestLanguage(req) || undefined,
+            registeredFrom: 'customer_app',
           });
         } else {
           await db.update(profiles).set({
             phone: input.phone,
             ...(input.cpf ? { cpf: input.cpf } : {}),
             preferredLanguage: getRequestLanguage(req) || undefined,
+            registeredFrom: 'customer_app',
           }).where(eq(profiles.userId, existingByEmail.id));
         }
 
@@ -977,6 +980,7 @@ export async function registerRoutes(
         activeRole: 'customer',
         cpf: input.cpf || undefined,
         preferredLanguage: getRequestLanguage(req) || undefined,
+        registeredFrom: 'customer_app',
       });
 
       sendVerificationEmail(input.email, input.firstName, verificationCode, getRequestLanguage(req), input.countryCode).catch(() => {});
@@ -1179,6 +1183,7 @@ export async function registerRoutes(
               verificationStatus: 'pending',
               driverApplicationDate: new Date(),
               preferredLanguage: getRequestLanguage(req) || undefined,
+              registeredFrom: 'driver_app',
             });
             return res.status(201).json({
               success: true,
@@ -1218,6 +1223,7 @@ export async function registerRoutes(
             verificationStatus: 'pending',
             driverApplicationDate: new Date(),
             preferredLanguage: getRequestLanguage(req) || undefined,
+            registeredFrom: 'driver_app',
           });
         } else {
           await db.update(profiles).set({
@@ -1228,6 +1234,7 @@ export async function registerRoutes(
             vehicleRegistrationUrl: input.vehicleRegistrationUrl || null,
             profilePhotoUrl: input.profilePhotoUrl || null,
             preferredLanguage: getRequestLanguage(req) || undefined,
+            registeredFrom: 'driver_app',
           }).where(eq(profiles.userId, existingByEmail.id));
         }
 
@@ -1268,6 +1275,7 @@ export async function registerRoutes(
         verificationStatus: 'pending',
         driverApplicationDate: new Date(),
         preferredLanguage: getRequestLanguage(req) || undefined,
+        registeredFrom: 'driver_app',
       });
 
       sendVerificationEmail(input.email, input.firstName, verificationCode, getRequestLanguage(req), input.countryCode).catch(() => {});
@@ -1603,6 +1611,7 @@ export async function registerRoutes(
             phone: input.phone,
             activeRole: 'customer',
             preferredLanguage: getRequestLanguage(req) || undefined,
+            registeredFrom: 'web_app',
           });
           profileId = newProfile.id;
         }
@@ -1621,6 +1630,7 @@ export async function registerRoutes(
           phone: input.phone,
           activeRole: 'customer',
           preferredLanguage: getRequestLanguage(req) || undefined,
+          registeredFrom: 'web_app',
         });
         profileId = newProfile.id;
       }
@@ -2512,7 +2522,7 @@ export async function registerRoutes(
 
     if (!profile) {
       // Create admin profile directly (bypasses invitation requirement)
-      await storage.createProfile(userId, { role: 'admin', activeRole: 'admin' as any });
+      await storage.createProfile(userId, { role: 'admin', activeRole: 'admin' as any, registeredFrom: 'web_app' });
     } else {
       // Upgrade existing customer/driver to admin, keep canBeDriver status
       await storage.updateProfile(userId, { role: 'admin', activeRole: 'admin' as any });
@@ -2751,6 +2761,7 @@ export async function registerRoutes(
           activeRole: 'admin' as any,
           adminLevel: adminLevel as any,
           adminPermissions: adminPermissions,
+          registeredFrom: 'web_app',
         });
         
         if (!existingUser.emailVerified) {
@@ -2782,6 +2793,7 @@ export async function registerRoutes(
         activeRole: 'admin' as any,
         adminLevel: adminLevel as any,
         adminPermissions: adminPermissions,
+        registeredFrom: 'web_app',
       });
 
       await storage.createAuditLog({
@@ -4164,6 +4176,17 @@ export async function registerRoutes(
       res.status(500).json({ message: "Internal server error" });
     }
   });
+
+  // One-time data migration: set registeredFrom for existing profiles that still have the default
+  (async () => {
+    try {
+      await db.update(profiles).set({ registeredFrom: 'driver_app' }).where(and(eq(profiles.role, 'driver'), eq(profiles.registeredFrom, 'web_app')));
+      await db.update(profiles).set({ registeredFrom: 'customer_app' }).where(and(eq(profiles.role, 'customer'), eq(profiles.registeredFrom, 'web_app')));
+      console.log('[migration] registeredFrom field updated for existing profiles');
+    } catch (err) {
+      console.error('[migration] registeredFrom update failed:', err);
+    }
+  })();
 
   return httpServer;
 }
