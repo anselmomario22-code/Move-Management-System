@@ -40,6 +40,13 @@ export const api = {
         200: z.any(),
       },
     },
+    deleteAccount: {
+      method: 'DELETE' as const,
+      path: '/api/users/me',
+      responses: {
+        200: z.object({ message: z.string() }),
+      },
+    },
   },
 
   vehicleTypes: {

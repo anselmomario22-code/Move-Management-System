@@ -372,6 +372,22 @@ export async function registerRoutes(
     }
   });
 
+  app.delete(api.users.deleteAccount.path, isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      await storage.deleteUser(userId);
+      req.session.destroy((err: any) => {
+        if (err) {
+          console.error("Error destroying session after account deletion:", err);
+        }
+      });
+      res.json({ message: "Account deleted successfully" });
+    } catch (err: any) {
+      console.error("Error deleting account:", err);
+      res.status(500).json({ message: "Failed to delete account" });
+    }
+  });
+
   app.patch(api.profiles.update.path, isAuthenticated, async (req: any, res) => {
     const userId = req.user.claims.sub;
     const input = api.profiles.update.input.parse(req.body);

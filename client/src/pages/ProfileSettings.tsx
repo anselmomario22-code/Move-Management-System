@@ -23,7 +23,7 @@ import { api } from "@shared/routes";
 import {
   Loader2, User, Building2, Camera, Save, ArrowLeft, ImageIcon, Lock, Eye, EyeOff, Check, X,
   Truck, FileText, Upload, CheckCircle, Clock, XCircle, Shield, Car, Pencil, Sparkles,
-  MapPin, Calendar, Star, Package, Mail, Globe, Info,
+  MapPin, Calendar, Star, Package, Mail, Globe, Info, Trash2, AlertTriangle,
 } from "lucide-react";
 import { Link, useLocation } from "wouter";
 import { useTranslation, tVehicleName, tVehicleDesc, localeNames } from "@/lib/i18n";
@@ -288,6 +288,8 @@ export default function ProfileSettings() {
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [deleteConfirmText, setDeleteConfirmText] = useState("");
   const [showCurrentPassword, setShowCurrentPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
@@ -582,6 +584,29 @@ export default function ProfileSettings() {
       });
     },
   });
+
+  const deleteAccountMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest("DELETE", "/api/users/me");
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.clear();
+      window.location.href = "/";
+    },
+    onError: (error: Error) => {
+      toast({
+        title: t("profile.saveError"),
+        description: error.message,
+        variant: "destructive",
+      });
+    },
+  });
+
+  const handleDeleteAccount = () => {
+    if (deleteConfirmText.toUpperCase() !== "DELETE") return;
+    deleteAccountMutation.mutate();
+  };
 
   const handleChangePassword = () => {
     if (!allPasswordChecksMet) return;
@@ -1531,6 +1556,78 @@ export default function ProfileSettings() {
               </>
             )}
           </Button>
+        </div>
+
+        <div className="mt-8 pt-6 border-t border-destructive/20">
+          <div className="flex items-center gap-2 mb-2">
+            <AlertTriangle className="w-5 h-5 text-destructive" />
+            <h3 className="text-lg font-semibold text-destructive" data-testid="text-delete-account-title">{t("profile.deleteAccount")}</h3>
+          </div>
+          <p className="text-sm text-muted-foreground mb-4" data-testid="text-delete-account-desc">
+            {t("profile.deleteAccountDesc")}
+          </p>
+
+          {!showDeleteConfirm ? (
+            <Button
+              variant="destructive"
+              onClick={() => setShowDeleteConfirm(true)}
+              className="w-full sm:w-auto"
+              data-testid="button-delete-account-start"
+            >
+              <Trash2 className="w-4 h-4 mr-2" />
+              {t("profile.deleteAccount")}
+            </Button>
+          ) : (
+            <div className="space-y-4 p-4 rounded-lg border border-destructive/30 bg-destructive/5">
+              <div className="flex items-start gap-3">
+                <AlertTriangle className="w-5 h-5 text-destructive mt-0.5 shrink-0" />
+                <p className="text-sm text-destructive font-medium" data-testid="text-delete-warning">
+                  {t("profile.deleteAccountWarning")}
+                </p>
+              </div>
+              <div className="space-y-2">
+                <Label className="text-sm">
+                  {t("profile.deleteAccountConfirmLabel")}
+                </Label>
+                <Input
+                  value={deleteConfirmText}
+                  onChange={(e) => setDeleteConfirmText(e.target.value)}
+                  placeholder="DELETE"
+                  className="font-mono border-destructive/40 focus:border-destructive"
+                  data-testid="input-delete-confirm"
+                />
+              </div>
+              <div className="flex gap-3">
+                <Button
+                  variant="outline"
+                  onClick={() => { setShowDeleteConfirm(false); setDeleteConfirmText(""); }}
+                  className="flex-1"
+                  data-testid="button-delete-cancel"
+                >
+                  {t("common.cancel")}
+                </Button>
+                <Button
+                  variant="destructive"
+                  onClick={handleDeleteAccount}
+                  disabled={deleteConfirmText.toUpperCase() !== "DELETE" || deleteAccountMutation.isPending}
+                  className="flex-1"
+                  data-testid="button-delete-account-confirm"
+                >
+                  {deleteAccountMutation.isPending ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      {t("profile.deleting")}
+                    </>
+                  ) : (
+                    <>
+                      <Trash2 className="w-4 h-4 mr-2" />
+                      {t("profile.deleteAccountPermanently")}
+                    </>
+                  )}
+                </Button>
+              </div>
+            </div>
+          )}
         </div>
       </Card>
     );
