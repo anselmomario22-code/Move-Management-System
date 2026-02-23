@@ -10,6 +10,7 @@ import { useTranslation } from "@/lib/i18n";
 
 interface RoleSwitchBannerProps {
   currentRole: "customer" | "driver" | "admin";
+  stayOnPage?: boolean;
 }
 
 const roleConfig = {
@@ -33,7 +34,7 @@ const roleConfig = {
   },
 };
 
-export function RoleSwitchBanner({ currentRole }: RoleSwitchBannerProps) {
+export function RoleSwitchBanner({ currentRole, stayOnPage }: RoleSwitchBannerProps) {
   const { data: profile } = useProfile();
   const queryClient = useQueryClient();
   const [, setLocation] = useLocation();
@@ -59,7 +60,9 @@ export function RoleSwitchBanner({ currentRole }: RoleSwitchBannerProps) {
         title: `${t("nav.switchTo")} ${t(config.labelKey)}`,
         description: t(config.switchedKey),
       });
-      setLocation(config.path);
+      if (!stayOnPage) {
+        setLocation(config.path);
+      }
     },
     onError: (error: Error) => {
       toast({
