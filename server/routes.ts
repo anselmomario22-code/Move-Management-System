@@ -2814,6 +2814,63 @@ export async function registerRoutes(
     }
   });
 
+  app.get('/api/admin/profiles', isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const allProfiles = await storage.getAllProfiles();
+      res.json(allProfiles);
+    } catch (err) {
+      console.error("Get all profiles error:", err);
+      res.status(500).json({ message: "Error fetching profiles" });
+    }
+  });
+
+  app.patch('/api/admin/profiles/:userId', isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const targetUserId = req.params.userId;
+      const adminUserId = req.user.claims.sub;
+      const updateData = req.body;
+
+      const profile = await storage.getProfile(targetUserId);
+      if (!profile) {
+        return res.status(404).json({ message: "User not found" });
+      }
+
+      const profileFields: Record<string, any> = {};
+      if (updateData.phone !== undefined) profileFields.phone = updateData.phone;
+      if (updateData.cpf !== undefined) profileFields.cpf = updateData.cpf;
+      if (updateData.preferredLanguage !== undefined) profileFields.preferredLanguage = updateData.preferredLanguage;
+      if (updateData.isApproved !== undefined) profileFields.isApproved = updateData.isApproved;
+      if (updateData.canBeDriver !== undefined) profileFields.canBeDriver = updateData.canBeDriver;
+
+      if (Object.keys(profileFields).length > 0) {
+        await db.update(profiles).set(profileFields).where(eq(profiles.userId, targetUserId));
+      }
+
+      const userFields: Record<string, any> = {};
+      if (updateData.firstName !== undefined) userFields.firstName = updateData.firstName;
+      if (updateData.lastName !== undefined) userFields.lastName = updateData.lastName;
+
+      if (Object.keys(userFields).length > 0) {
+        userFields.updatedAt = new Date();
+        await db.update(users).set(userFields).where(eq(users.id, targetUserId));
+      }
+
+      await storage.createAuditLog({
+        userId: adminUserId,
+        action: 'user_updated',
+        entityType: 'user',
+        entityId: targetUserId,
+        details: { changes: { ...profileFields, ...userFields } } as any,
+      });
+
+      const updatedProfile = await storage.getProfile(targetUserId);
+      res.json(updatedProfile);
+    } catch (err) {
+      console.error("Update profile error:", err);
+      res.status(500).json({ message: "Error updating profile" });
+    }
+  });
+
   app.delete('/api/admin/profiles/:userId', isAuthenticated, isAdmin, isAdminMaster, async (req: any, res) => {
     try {
       const targetUserId = req.params.userId;
