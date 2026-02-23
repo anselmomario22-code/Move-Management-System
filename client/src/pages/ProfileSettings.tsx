@@ -23,9 +23,10 @@ import { api } from "@shared/routes";
 import {
   Loader2, User, Building2, Camera, Save, ArrowLeft, ImageIcon, Lock, Eye, EyeOff, Check, X,
   Truck, FileText, Upload, CheckCircle, Clock, XCircle, Shield, Car, Pencil, Sparkles,
+  MapPin, Calendar, Star, Package, Mail, Globe, Info,
 } from "lucide-react";
 import { Link, useLocation } from "wouter";
-import { useTranslation, tVehicleName } from "@/lib/i18n";
+import { useTranslation, tVehicleName, localeNames } from "@/lib/i18n";
 import { useUpload } from "@/hooks/use-upload";
 import { getRegionalConfig, applyPhoneMask } from "@/lib/regional";
 import { PhoneCountrySelector, getFullPhoneNumber, parsePhoneNumber } from "@/components/PhoneCountrySelector";
@@ -178,7 +179,7 @@ export default function ProfileSettings() {
   const { data: vehicleTypesList } = useVehicleTypes();
   const queryClient = useQueryClient();
   const { toast } = useToast();
-  const { t } = useTranslation();
+  const { t, locale } = useTranslation();
   const [, setLocation] = useLocation();
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
@@ -231,6 +232,11 @@ export default function ProfileSettings() {
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [bio, setBio] = useState("");
+  const [customerCpf, setCustomerCpf] = useState("");
+  const [customerDob, setCustomerDob] = useState("");
+  const [customerAddress, setCustomerAddress] = useState("");
+  const [customerCity, setCustomerCity] = useState("");
+  const [customerState, setCustomerState] = useState("");
 
   const [accountType, setAccountType] = useState<"person" | "company">("person");
   const [companyName, setCompanyName] = useState("");
@@ -301,6 +307,13 @@ export default function ProfileSettings() {
         setPhone("");
       }
       setBio(profile.bio || "");
+      if (!isDriverMode) {
+        setCustomerCpf(profile.cpf || "");
+        setCustomerDob(profile.dateOfBirth || "");
+        setCustomerAddress(profile.address || "");
+        setCustomerCity(profile.city || "");
+        setCustomerState(profile.state || "");
+      }
       setAccountType((profile as any).accountType || "person");
       setCompanyName((profile as any).companyName || "");
       setCnpj((profile as any).cnpj || "");
@@ -375,6 +388,12 @@ export default function ProfileSettings() {
         profileData.address = driverAddress;
         profileData.city = driverCity;
         profileData.state = driverState;
+      } else {
+        profileData.cpf = customerCpf;
+        profileData.dateOfBirth = customerDob;
+        profileData.address = customerAddress;
+        profileData.city = customerCity;
+        profileData.state = customerState;
       }
       await updateProfileMutation.mutateAsync(profileData);
       toast({
@@ -563,6 +582,21 @@ export default function ProfileSettings() {
       data.currentPassword = currentPassword;
     }
     changePasswordMutation.mutate(data);
+  };
+
+  const formatCustomerCpf = (value: string) => {
+    const digits = value.replace(/\D/g, "").slice(0, 11);
+    if (digits.length <= 3) return digits;
+    if (digits.length <= 6) return `${digits.slice(0, 3)}.${digits.slice(3)}`;
+    if (digits.length <= 9) return `${digits.slice(0, 3)}.${digits.slice(3, 6)}.${digits.slice(6)}`;
+    return `${digits.slice(0, 3)}.${digits.slice(3, 6)}.${digits.slice(6, 9)}-${digits.slice(9)}`;
+  };
+
+  const formatDateInput = (value: string) => {
+    const digits = value.replace(/\D/g, "").slice(0, 8);
+    if (digits.length <= 2) return digits;
+    if (digits.length <= 4) return `${digits.slice(0, 2)}/${digits.slice(2)}`;
+    return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
   };
 
   const formatCnpj = (value: string) => {
@@ -815,7 +849,7 @@ export default function ProfileSettings() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label>{t("booking.city") || "City"}</Label>
+                    <Label>{t("profile.city")}</Label>
                     <Input
                       value={driverCity}
                       onChange={(e) => setDriverCity(e.target.value)}
@@ -823,7 +857,7 @@ export default function ProfileSettings() {
                     />
                   </div>
                   <div className="space-y-2">
-                    <Label>{t("booking.state") || "State"}</Label>
+                    <Label>{t("profile.state")}</Label>
                     <Input
                       value={driverState}
                       onChange={(e) => setDriverState(e.target.value)}
@@ -1052,86 +1086,215 @@ export default function ProfileSettings() {
           </TabsList>
 
           <TabsContent value="personal">
-            <Card className="p-6">
-              <h3 className="text-lg font-semibold mb-4">{t("profile.personalInfo")}</h3>
-              <div className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="space-y-6">
+              <Card className="p-6">
+                <div className="flex items-center gap-2 mb-4">
+                  <Info className="w-5 h-5 text-primary" />
+                  <h3 className="text-lg font-semibold">{t("profile.accountOverview")}</h3>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+                  <div className="text-center p-3 rounded-lg bg-muted/50" data-testid="stat-member-since">
+                    <Calendar className="w-5 h-5 mx-auto mb-1 text-primary" />
+                    <p className="text-xs text-muted-foreground">{t("profile.memberSince")}</p>
+                    <p className="text-sm font-semibold">
+                      {user.createdAt ? new Date(user.createdAt).toLocaleDateString(undefined, { month: 'short', year: 'numeric' }) : "—"}
+                    </p>
+                  </div>
+                  <div className="text-center p-3 rounded-lg bg-muted/50" data-testid="stat-total-shipments">
+                    <Package className="w-5 h-5 mx-auto mb-1 text-primary" />
+                    <p className="text-xs text-muted-foreground">{t("profile.totalShipments")}</p>
+                    <p className="text-sm font-semibold">{profile?.totalMoves || 0}</p>
+                  </div>
+                  <div className="text-center p-3 rounded-lg bg-muted/50" data-testid="stat-rating">
+                    <Star className="w-5 h-5 mx-auto mb-1 text-amber-500" />
+                    <p className="text-xs text-muted-foreground">{t("profile.customerRating")}</p>
+                    <p className="text-sm font-semibold">{profile?.rating ? Number(profile.rating).toFixed(1) : "5.0"}</p>
+                  </div>
+                  <div className="text-center p-3 rounded-lg bg-muted/50" data-testid="stat-email-status">
+                    <Mail className="w-5 h-5 mx-auto mb-1 text-primary" />
+                    <p className="text-xs text-muted-foreground">{t("profile.emailStatus")}</p>
+                    <p className="text-sm font-semibold">
+                      {(user as any).emailVerified ? (
+                        <span className="text-green-600 dark:text-green-400 flex items-center justify-center gap-1">
+                          <CheckCircle className="w-3.5 h-3.5" />
+                          {t("profile.emailVerified")}
+                        </span>
+                      ) : (
+                        <span className="text-amber-600 dark:text-amber-400 flex items-center justify-center gap-1">
+                          <Clock className="w-3.5 h-3.5" />
+                          {t("profile.emailNotVerified")}
+                        </span>
+                      )}
+                    </p>
+                  </div>
+                </div>
+              </Card>
+
+              <Card className="p-6">
+                <h3 className="text-lg font-semibold mb-4">{t("profile.personalInfo")}</h3>
+                <div className="space-y-4">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="firstName">{t("profile.firstName")}</Label>
+                      <Input
+                        id="firstName"
+                        value={firstName}
+                        onChange={(e) => setFirstName(e.target.value)}
+                        placeholder={t("profile.firstNamePlaceholder")}
+                        data-testid="input-profile-firstname"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="lastName">{t("profile.lastName")}</Label>
+                      <Input
+                        id="lastName"
+                        value={lastName}
+                        onChange={(e) => setLastName(e.target.value)}
+                        placeholder={t("profile.lastNamePlaceholder")}
+                        data-testid="input-profile-lastname"
+                      />
+                    </div>
+                  </div>
+
                   <div className="space-y-2">
-                    <Label htmlFor="firstName">{t("profile.firstName")}</Label>
+                    <Label htmlFor="email">{t("profile.email")}</Label>
                     <Input
-                      id="firstName"
-                      value={firstName}
-                      onChange={(e) => setFirstName(e.target.value)}
-                      placeholder={t("profile.firstNamePlaceholder")}
-                      data-testid="input-profile-firstname"
+                      id="email"
+                      type="email"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="seu@email.com"
+                      data-testid="input-profile-email"
                     />
                   </div>
+
                   <div className="space-y-2">
-                    <Label htmlFor="lastName">{t("profile.lastName")}</Label>
+                    <Label htmlFor="phone">{t("profile.phone")}</Label>
+                    <PhoneCountrySelector
+                      selectedCountry={phoneCountry}
+                      onCountryChange={setPhoneCountry}
+                      phone={phone}
+                      onPhoneChange={setPhone}
+                      data-testid="input-profile-phone"
+                    />
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="customerCpf">{t("profile.cpf")}</Label>
+                      <Input
+                        id="customerCpf"
+                        value={customerCpf}
+                        onChange={(e) => setCustomerCpf(formatCustomerCpf(e.target.value))}
+                        placeholder={t("profile.cpfPlaceholder")}
+                        data-testid="input-profile-cpf"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="customerDob">{t("profile.dateOfBirth")}</Label>
+                      <Input
+                        id="customerDob"
+                        value={customerDob}
+                        onChange={(e) => setCustomerDob(formatDateInput(e.target.value))}
+                        placeholder={t("profile.dateOfBirthPlaceholder")}
+                        data-testid="input-profile-dob"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="space-y-2">
+                    <Label htmlFor="bio">{t("profile.aboutYou")}</Label>
                     <Input
-                      id="lastName"
-                      value={lastName}
-                      onChange={(e) => setLastName(e.target.value)}
-                      placeholder={t("profile.lastNamePlaceholder")}
-                      data-testid="input-profile-lastname"
+                      id="bio"
+                      value={bio}
+                      onChange={(e) => setBio(e.target.value)}
+                      placeholder={t("profile.aboutPlaceholder")}
+                      data-testid="input-profile-bio"
                     />
                   </div>
                 </div>
+              </Card>
 
-                <div className="space-y-2">
-                  <Label htmlFor="email">{t("profile.email")}</Label>
-                  <Input
-                    id="email"
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="seu@email.com"
-                    data-testid="input-profile-email"
-                  />
+              <Card className="p-6">
+                <div className="flex items-center gap-2 mb-2">
+                  <MapPin className="w-5 h-5 text-primary" />
+                  <h3 className="text-lg font-semibold">{t("profile.addressInfo")}</h3>
                 </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="phone">{t("profile.phone")}</Label>
-                  <PhoneCountrySelector
-                    selectedCountry={phoneCountry}
-                    onCountryChange={setPhoneCountry}
-                    phone={phone}
-                    onPhoneChange={setPhone}
-                    data-testid="input-profile-phone"
-                  />
+                <p className="text-sm text-muted-foreground mb-4">{t("profile.addressInfoDesc")}</p>
+                <div className="space-y-4">
+                  <div className="space-y-2">
+                    <Label htmlFor="customerAddress">{t("profile.address")}</Label>
+                    <Input
+                      id="customerAddress"
+                      value={customerAddress}
+                      onChange={(e) => setCustomerAddress(e.target.value)}
+                      placeholder={t("profile.addressPlaceholder")}
+                      data-testid="input-profile-address"
+                    />
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="customerCity">{t("profile.city")}</Label>
+                      <Input
+                        id="customerCity"
+                        value={customerCity}
+                        onChange={(e) => setCustomerCity(e.target.value)}
+                        placeholder={t("profile.cityPlaceholder")}
+                        data-testid="input-profile-city"
+                      />
+                    </div>
+                    <div className="space-y-2">
+                      <Label htmlFor="customerState">{t("profile.state")}</Label>
+                      <Input
+                        id="customerState"
+                        value={customerState}
+                        onChange={(e) => setCustomerState(e.target.value)}
+                        placeholder={t("profile.statePlaceholder")}
+                        data-testid="input-profile-state"
+                      />
+                    </div>
+                  </div>
                 </div>
+              </Card>
 
-                <div className="space-y-2">
-                  <Label htmlFor="bio">{t("profile.aboutYou")}</Label>
-                  <Input
-                    id="bio"
-                    value={bio}
-                    onChange={(e) => setBio(e.target.value)}
-                    placeholder={t("profile.aboutPlaceholder")}
-                    data-testid="input-profile-bio"
-                  />
+              <Card className="p-6">
+                <div className="flex items-center gap-2 mb-4">
+                  <Globe className="w-5 h-5 text-primary" />
+                  <h3 className="text-lg font-semibold">{t("profile.preferredLanguage")}</h3>
                 </div>
+                <div className="flex items-center justify-between p-3 rounded-lg border" data-testid="display-preferred-language">
+                  <div className="flex items-center gap-3">
+                    <Globe className="w-4 h-4 text-muted-foreground" />
+                    <div>
+                      <p className="text-sm font-medium">{t("profile.preferredLanguage")}</p>
+                      <p className="text-xs text-muted-foreground">{t("profile.preferredLanguageDesc")}</p>
+                    </div>
+                  </div>
+                  <Badge variant="outline" className="text-xs">
+                    {localeNames[profile?.preferredLanguage as keyof typeof localeNames] || localeNames[locale] || "English"}
+                  </Badge>
+                </div>
+              </Card>
 
-                <Button
-                  onClick={handleSavePersonal}
-                  disabled={isSavingPersonal}
-                  className="w-full sm:w-auto"
-                  data-testid="button-save-personal"
-                >
-                  {isSavingPersonal ? (
-                    <>
-                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                      {t("profile.saving")}
-                    </>
-                  ) : (
-                    <>
-                      <Save className="w-4 h-4 mr-2" />
-                      {t("profile.savePersonal")}
-                    </>
-                  )}
-                </Button>
-              </div>
-            </Card>
+              <Button
+                onClick={handleSavePersonal}
+                disabled={isSavingPersonal}
+                className="w-full sm:w-auto"
+                data-testid="button-save-personal"
+              >
+                {isSavingPersonal ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    {t("profile.saving")}
+                  </>
+                ) : (
+                  <>
+                    <Save className="w-4 h-4 mr-2" />
+                    {t("profile.savePersonal")}
+                  </>
+                )}
+              </Button>
+            </div>
           </TabsContent>
 
           <TabsContent value="company">
