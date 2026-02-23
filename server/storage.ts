@@ -25,6 +25,7 @@ export interface IStorage {
   updateProfile(userId: string, updates: Partial<InsertProfile>): Promise<Profile>;
   updateProfileById(profileId: number, updates: Partial<InsertProfile>): Promise<Profile>;
   updateProfileByRole(userId: string, role: string, updates: Partial<InsertProfile>): Promise<Profile>;
+  syncProfilePhoto(userId: string, photoUrl: string): Promise<void>;
   toggleAvailability(userId: string): Promise<Profile>;
   adminExists(): Promise<boolean>;
   getAllProfiles(): Promise<ProfileWithUser[]>;
@@ -164,13 +165,25 @@ export class DatabaseStorage implements IStorage {
     return updated;
   }
 
+  async syncProfilePhoto(userId: string, photoUrl: string): Promise<void> {
+    await db.update(profiles)
+      .set({ profilePhotoUrl: photoUrl })
+      .where(eq(profiles.userId, userId));
+    await db.update(users)
+      .set({ profileImageUrl: photoUrl, updatedAt: new Date() })
+      .where(eq(users.id, userId));
+  }
+
   async toggleAvailability(userId: string): Promise<Profile> {
     const profile = await this.getProfile(userId);
     if (!profile) throw new Error("Profile not found");
     
+    const driverProfile = await this.getProfileByRole(userId, 'driver');
+    if (!driverProfile) throw new Error("Driver profile not found");
+
     const [updated] = await db.update(profiles)
-      .set({ isAvailable: !profile.isAvailable })
-      .where(eq(profiles.userId, userId))
+      .set({ isAvailable: !driverProfile.isAvailable })
+      .where(and(eq(profiles.userId, userId), eq(profiles.role, 'driver')))
       .returning();
     return updated;
   }

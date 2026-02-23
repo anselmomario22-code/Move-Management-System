@@ -378,6 +378,9 @@ export async function registerRoutes(
     if (!updated) {
       updated = await storage.updateProfile(userId, input);
     }
+    if (input.profilePhotoUrl) {
+      await storage.syncProfilePhoto(userId, input.profilePhotoUrl);
+    }
     res.json(updated);
   });
 
@@ -410,7 +413,17 @@ export async function registerRoutes(
     
     try {
       const input = api.profiles.uploadDocuments.input.parse(req.body);
-      const updated = await storage.updateProfile(userId, input);
+      const activeRole = req.session?.activeRole;
+      let updated;
+      if (activeRole) {
+        updated = await storage.updateProfileByRole(userId, activeRole, input);
+      }
+      if (!updated) {
+        updated = await storage.updateProfile(userId, input);
+      }
+      if (input.profilePhotoUrl) {
+        await storage.syncProfilePhoto(userId, input.profilePhotoUrl);
+      }
       res.json(updated);
     } catch (err) {
       if (err instanceof z.ZodError) {
@@ -567,6 +580,10 @@ export async function registerRoutes(
     if (bio) updateData.bio = bio;
 
     const updated = await storage.updateProfile(userId, updateData);
+
+    if (profilePhotoUrl) {
+      await storage.syncProfilePhoto(userId, profilePhotoUrl);
+    }
 
     res.json(updated);
   });
@@ -2889,6 +2906,10 @@ export async function registerRoutes(
     }
 
     const updated = await storage.updateProfileById(profileId, updates);
+
+    if (updates.profilePhotoUrl && driver.userId) {
+      await storage.syncProfilePhoto(driver.userId, updates.profilePhotoUrl);
+    }
 
     await storage.createAuditLog({
       userId: adminUserId,
