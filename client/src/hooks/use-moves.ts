@@ -16,6 +16,8 @@ export function useMoves(filters?: MovesFilter) {
       if (!res.ok) throw new Error("Failed to fetch moves");
       return api.moves.list.responses[200].parse(await res.json());
     },
+    refetchInterval: 15000,
+    staleTime: 5000,
   });
 }
 
@@ -65,6 +67,8 @@ export function useAvailableJobs(driverLocation: { lat: number; lng: number } | 
       if (!res.ok) throw new Error("Failed to fetch available jobs");
       return res.json();
     },
+    refetchInterval: 15000,
+    staleTime: 5000,
   });
 }
 

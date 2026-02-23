@@ -103,6 +103,8 @@ export default function AdminUsers() {
 
   const { data: profiles, isLoading } = useQuery<ProfileWithUser[]>({
     queryKey: ["/api/admin/profiles"],
+    refetchInterval: 10000,
+    staleTime: 5000,
   });
 
   const createAdminMutation = useMutation({

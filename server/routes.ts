@@ -2888,7 +2888,7 @@ export async function registerRoutes(
       updates.canBeDriver = false;
     }
 
-    const updated = await storage.updateProfile(driver.userId, updates);
+    const updated = await storage.updateProfileById(profileId, updates);
 
     await storage.createAuditLog({
       userId: adminUserId,

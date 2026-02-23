@@ -128,6 +128,8 @@ export default function AdminDrivers() {
 
   const { data: drivers, isLoading } = useQuery<ProfileWithUser[]>({
     queryKey: ["/api/admin/drivers"],
+    refetchInterval: 10000,
+    staleTime: 5000,
   });
 
   const updateDriverMutation = useMutation({

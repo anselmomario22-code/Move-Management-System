@@ -180,14 +180,20 @@ export default function AdminPricing() {
 
   const { data: rules, isLoading: rulesLoading } = useQuery<PricingRule[]>({
     queryKey: ["/api/admin/pricing-rules"],
+    refetchInterval: 15000,
+    staleTime: 5000,
   });
 
   const { data: countries } = useQuery<Country[]>({
     queryKey: ["/api/admin/countries"],
+    refetchInterval: 30000,
+    staleTime: 10000,
   });
 
   const { data: cities } = useQuery<City[]>({
     queryKey: ["/api/admin/cities"],
+    refetchInterval: 30000,
+    staleTime: 10000,
   });
 
   const form = useForm<PricingFormValues>({
@@ -282,6 +288,8 @@ export default function AdminPricing() {
 
   const { data: vehicleTypes, isLoading: vehicleTypesLoading } = useQuery<any[]>({
     queryKey: ["/api/admin/vehicle-types"],
+    refetchInterval: 15000,
+    staleTime: 5000,
   });
 
   const { data: helperFeeSetting } = useQuery<{ value: string }>({

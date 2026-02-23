@@ -26,6 +26,8 @@ export default function DriverEarnings() {
   const { data: earnings, isLoading: earningsLoading } = useQuery<EarningsData>({
     queryKey: ['/api/profiles/earnings'],
     enabled: !!profile,
+    refetchInterval: 15000,
+    staleTime: 5000,
   });
 
   if (profileLoading || earningsLoading) {

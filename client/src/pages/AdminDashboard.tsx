@@ -53,11 +53,15 @@ export default function AdminDashboard() {
   const { data: stats, isLoading: statsLoading } = useQuery<DashboardStats>({
     queryKey: ["/api/stats/dashboard"],
     enabled: isAdmin,
+    refetchInterval: 10000,
+    staleTime: 5000,
   });
 
   const { data: shipments, isLoading: shipmentsLoading } = useQuery<any[]>({
     queryKey: ["/api/admin/shipments"],
     enabled: isAdmin,
+    refetchInterval: 10000,
+    staleTime: 5000,
   });
 
   const { data: maxDistanceSetting } = useQuery<{ key: string; value: string | null }>({

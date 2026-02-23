@@ -23,6 +23,7 @@ export interface IStorage {
   getProfileById(id: number): Promise<Profile | undefined>;
   createProfile(userId: string, profile: Partial<InsertProfile>): Promise<Profile>;
   updateProfile(userId: string, updates: Partial<InsertProfile>): Promise<Profile>;
+  updateProfileById(profileId: number, updates: Partial<InsertProfile>): Promise<Profile>;
   updateProfileByRole(userId: string, role: string, updates: Partial<InsertProfile>): Promise<Profile>;
   toggleAvailability(userId: string): Promise<Profile>;
   adminExists(): Promise<boolean>;
@@ -143,6 +144,14 @@ export class DatabaseStorage implements IStorage {
     const [updated] = await db.update(profiles)
       .set(updates)
       .where(eq(profiles.userId, userId))
+      .returning();
+    return updated;
+  }
+
+  async updateProfileById(profileId: number, updates: Partial<InsertProfile>): Promise<Profile> {
+    const [updated] = await db.update(profiles)
+      .set(updates)
+      .where(eq(profiles.id, profileId))
       .returning();
     return updated;
   }
