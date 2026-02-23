@@ -26,7 +26,28 @@ import {
   MapPin, Calendar, Star, Package, Mail, Globe, Info,
 } from "lucide-react";
 import { Link, useLocation } from "wouter";
-import { useTranslation, tVehicleName, localeNames } from "@/lib/i18n";
+import { useTranslation, tVehicleName, tVehicleDesc, localeNames } from "@/lib/i18n";
+import vehicleMotorcycleImg from "@assets/images/vehicle-motorcycle.png";
+import vehicleSedanImg from "@assets/images/vehicle-sedan.png";
+import vehicleMinivanImg from "@assets/images/vehicle-minivan.png";
+import vehiclePanelvanImg from "@assets/images/vehicle-panelvan.png";
+import vehicleRefrigeratedImg from "@assets/images/vehicle-refrigerated.png";
+import vehicleLightTruckImg from "@assets/images/vehicle-light-truck.png";
+import vehicleMediumTruckImg from "@assets/images/vehicle-medium-truck.png";
+import vehicleHeavyTruckImg from "@assets/images/vehicle-heavy-truck.png";
+import vehicleFreezerImg from "@assets/images/vehicle-freezer.png";
+
+const vehicleImages: Record<string, string> = {
+  motorcycle: vehicleMotorcycleImg,
+  sedan: vehicleSedanImg,
+  minivan: vehicleMinivanImg,
+  panelvan: vehiclePanelvanImg,
+  refrigerated_van: vehicleRefrigeratedImg,
+  freezer: vehicleFreezerImg,
+  light_truck: vehicleLightTruckImg,
+  medium_truck: vehicleMediumTruckImg,
+  heavy_truck: vehicleHeavyTruckImg,
+};
 import { useUpload } from "@/hooks/use-upload";
 import { getRegionalConfig, applyPhoneMask } from "@/lib/regional";
 import { PhoneCountrySelector, getFullPhoneNumber, parsePhoneNumber } from "@/components/PhoneCountrySelector";
@@ -261,6 +282,8 @@ export default function ProfileSettings() {
   const [driverAddress, setDriverAddress] = useState("");
   const [driverCpf, setDriverCpf] = useState("");
   const [driverDob, setDriverDob] = useState("");
+  const [driverLicenseNumber, setDriverLicenseNumber] = useState("");
+  const [driverLicenseExpiry, setDriverLicenseExpiry] = useState("");
 
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -342,6 +365,8 @@ export default function ProfileSettings() {
       setDriverAddress(profile.address || "");
       setDriverCpf(profile.cpf || "");
       setDriverDob(profile.dateOfBirth || "");
+      setDriverLicenseNumber(profile.driverLicenseNumber || "");
+      setDriverLicenseExpiry(profile.driverLicenseExpiry || "");
     }
   }, [profile]);
 
@@ -388,6 +413,15 @@ export default function ProfileSettings() {
         profileData.address = driverAddress;
         profileData.city = driverCity;
         profileData.state = driverState;
+        profileData.driverLicenseNumber = driverLicenseNumber;
+        profileData.driverLicenseExpiry = driverLicenseExpiry;
+        if (vehicleTypeId) {
+          profileData.vehicleTypeId = Number(vehicleTypeId);
+        }
+        profileData.licensePlate = licensePlate;
+        profileData.vehicleModel = vehicleModel;
+        profileData.vehicleYear = vehicleYear;
+        profileData.vehicleColor = vehicleColor;
       } else {
         profileData.cpf = customerCpf;
         profileData.dateOfBirth = customerDob;
@@ -429,31 +463,6 @@ export default function ProfileSettings() {
       toast({
         title: t("profile.saveError"),
         description: err.message || t("profile.couldNotUpdateCompany"),
-        variant: "destructive",
-      });
-    }
-  };
-
-  const handleSaveVehicle = async () => {
-    try {
-      const updates: Record<string, any> = {
-        licensePlate,
-        vehicleModel,
-        vehicleYear,
-        vehicleColor,
-      };
-      if (vehicleTypeId) {
-        updates.vehicleTypeId = Number(vehicleTypeId);
-      }
-      await updateProfileMutation.mutateAsync(updates);
-      toast({
-        title: t("profile.dataUpdated"),
-        description: t("profile.personalSaved"),
-      });
-    } catch (err: any) {
-      toast({
-        title: t("profile.saveError"),
-        description: err.message || t("profile.couldNotUpdate"),
         variant: "destructive",
       });
     }
@@ -716,358 +725,307 @@ export default function ProfileSettings() {
       </div>
 
       {isDriverMode ? (
-        <Tabs defaultValue="personal" className="space-y-6">
-          <TabsList className="grid w-full grid-cols-4">
-            <TabsTrigger value="personal" className="gap-1.5" data-testid="tab-personal">
-              <User className="w-4 h-4" />
-              <span className="hidden sm:inline">{t("profile.personalData")}</span>
-            </TabsTrigger>
-            <TabsTrigger value="vehicle" className="gap-1.5" data-testid="tab-vehicle">
-              <Truck className="w-4 h-4" />
-              <span className="hidden sm:inline">{t("adminDrivers.vehicle") || "Vehicle"}</span>
-            </TabsTrigger>
-            <TabsTrigger value="documents" className="gap-1.5" data-testid="tab-documents">
-              <FileText className="w-4 h-4" />
-              <span className="hidden sm:inline">{t("adminDrivers.documents") || "Docs"}</span>
-            </TabsTrigger>
-            <TabsTrigger value="security" className="gap-1.5" data-testid="tab-security">
-              <Lock className="w-4 h-4" />
-              <span className="hidden sm:inline">{t("profile.security")}</span>
-            </TabsTrigger>
-          </TabsList>
-
-          <TabsContent value="personal">
-            <Card className="p-6">
-              <h3 className="text-lg font-semibold mb-4">{t("profile.personalInfo")}</h3>
-              <div className="space-y-4">
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="firstName">{t("profile.firstName")}</Label>
-                    <Input
-                      id="firstName"
-                      value={firstName}
-                      onChange={(e) => setFirstName(e.target.value)}
-                      placeholder={t("profile.firstNamePlaceholder")}
-                      data-testid="input-profile-firstname"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="lastName">{t("profile.lastName")}</Label>
-                    <Input
-                      id="lastName"
-                      value={lastName}
-                      onChange={(e) => setLastName(e.target.value)}
-                      placeholder={t("profile.lastNamePlaceholder")}
-                      data-testid="input-profile-lastname"
-                    />
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="email">{t("profile.email")}</Label>
-                  <Input
-                    id="email"
-                    type="email"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="seu@email.com"
-                    data-testid="input-profile-email"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="phone">{t("profile.phone")}</Label>
-                  <PhoneCountrySelector
-                    selectedCountry={phoneCountry}
-                    onCountryChange={setPhoneCountry}
-                    phone={phone}
-                    onPhoneChange={setPhone}
-                    data-testid="input-profile-phone"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="bio">{t("profile.aboutYou")}</Label>
-                  <Input
-                    id="bio"
-                    value={bio}
-                    onChange={(e) => setBio(e.target.value)}
-                    placeholder={t("profile.aboutPlaceholder")}
-                    data-testid="input-profile-bio"
-                  />
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label>{t("adminDrivers.emergencyContact") || "Emergency Contact"}</Label>
-                    <Input
-                      value={emergencyContactName}
-                      onChange={(e) => setEmergencyContactName(e.target.value)}
-                      placeholder={t("adminDrivers.name") || "Name"}
-                      data-testid="input-emergency-name"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>{t("admin.phone") || "Phone"}</Label>
-                    <Input
-                      value={emergencyContactPhone}
-                      onChange={(e) => setEmergencyContactPhone(e.target.value)}
-                      placeholder={t("admin.phone") || "Phone"}
-                      data-testid="input-emergency-phone"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label>CPF</Label>
-                    <Input
-                      value={driverCpf}
-                      onChange={(e) => setDriverCpf(e.target.value)}
-                      placeholder="000.000.000-00"
-                      data-testid="input-driver-cpf"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>{t("adminDrivers.dateOfBirth") || "Date of Birth"}</Label>
-                    <Input
-                      value={driverDob}
-                      onChange={(e) => setDriverDob(e.target.value)}
-                      placeholder="DD/MM/YYYY"
-                      data-testid="input-driver-dob"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <div className="space-y-2">
-                    <Label>{t("adminDrivers.address") || "Address"}</Label>
-                    <Input
-                      value={driverAddress}
-                      onChange={(e) => setDriverAddress(e.target.value)}
-                      data-testid="input-driver-address"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>{t("profile.city")}</Label>
-                    <Input
-                      value={driverCity}
-                      onChange={(e) => setDriverCity(e.target.value)}
-                      data-testid="input-driver-city"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>{t("profile.state")}</Label>
-                    <Input
-                      value={driverState}
-                      onChange={(e) => setDriverState(e.target.value)}
-                      data-testid="input-driver-state"
-                    />
-                  </div>
-                </div>
-
-                <Button
-                  onClick={handleSavePersonal}
-                  disabled={isSavingPersonal}
-                  className="w-full sm:w-auto"
-                  data-testid="button-save-personal"
-                >
-                  {isSavingPersonal ? (
-                    <>
-                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                      {t("profile.saving")}
-                    </>
-                  ) : (
-                    <>
-                      <Save className="w-4 h-4 mr-2" />
-                      {t("profile.savePersonal")}
-                    </>
-                  )}
-                </Button>
-              </div>
-            </Card>
-          </TabsContent>
-
-          <TabsContent value="vehicle">
-            <Card className="p-6">
-              <h3 className="text-lg font-semibold mb-2">{t("adminDrivers.vehicle") || "Vehicle Information"}</h3>
-              <p className="text-sm text-muted-foreground mb-4">
-                {t("adminDrivers.driverDetailsDesc") || "Manage your vehicle details"}
-              </p>
-
-              <div className="mb-4">
-                <div className="flex items-center gap-2">
-                  <span className="text-sm text-muted-foreground">{t("driverDocs.verificationStatus") || "Verification"}:</span>
-                  <Badge className={statusConfig.color}>
-                    <StatusIcon className="w-3 h-3 mr-1" />
-                    {driverStatus === "pending" ? t("driverDocs.pendingReview") : driverStatus === "approved" ? t("driverDocs.verified") : t("driverDocs.rejected")}
-                  </Badge>
-                </div>
-              </div>
-
-              <div className="space-y-4">
-                <div className="space-y-2">
-                  <Label>{t("admin.vehicleType") || "Vehicle Type"}</Label>
-                  <Select
-                    value={vehicleTypeId}
-                    onValueChange={setVehicleTypeId}
-                  >
-                    <SelectTrigger data-testid="select-vehicle-type">
-                      <SelectValue placeholder={t("admin.selectVehicle") || "Select vehicle"} />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {vehicleTypesList?.map((vt) => (
-                        <SelectItem key={vt.id} value={String(vt.id)}>
-                          {tVehicleName(vt.type)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label>{t("adminDrivers.licensePlate") || "License Plate"}</Label>
-                    <Input
-                      value={licensePlate}
-                      onChange={(e) => setLicensePlate(e.target.value.toUpperCase())}
-                      placeholder="ABC-1234"
-                      className="font-mono"
-                      data-testid="input-license-plate"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>{t("adminDrivers.vehicleModel") || "Model"}</Label>
-                    <Input
-                      value={vehicleModel}
-                      onChange={(e) => setVehicleModel(e.target.value)}
-                      data-testid="input-vehicle-model"
-                    />
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label>{t("adminDrivers.vehicleYear") || "Year"}</Label>
-                    <Input
-                      value={vehicleYear}
-                      onChange={(e) => setVehicleYear(e.target.value)}
-                      placeholder="2024"
-                      data-testid="input-vehicle-year"
-                    />
-                  </div>
-                  <div className="space-y-2">
-                    <Label>{t("adminDrivers.vehicleColor") || "Color"}</Label>
-                    <Input
-                      value={vehicleColor}
-                      onChange={(e) => setVehicleColor(e.target.value)}
-                      data-testid="input-vehicle-color"
-                    />
-                  </div>
-                </div>
-
-                <Button
-                  onClick={handleSaveVehicle}
-                  disabled={isSavingVehicle}
-                  className="w-full sm:w-auto"
-                  data-testid="button-save-vehicle"
-                >
-                  {isSavingVehicle ? (
-                    <>
-                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                      {t("profile.saving")}
-                    </>
-                  ) : (
-                    <>
-                      <Save className="w-4 h-4 mr-2" />
-                      {t("common.save") || "Save"}
-                    </>
-                  )}
-                </Button>
-              </div>
-            </Card>
-          </TabsContent>
-
-          <TabsContent value="documents">
-            <div className="space-y-6">
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-lg">{t("driverDocs.uploadDocuments") || "Documents"}</CardTitle>
-                  <CardDescription>
-                    {t("driverDocs.uploadDesc") || "Upload your documents for verification"}
-                  </CardDescription>
-                </CardHeader>
-                <CardContent className="space-y-4">
-                  <DocumentUploadCard
-                    label={t("driverDocs.driverLicense") || "Driver License"}
-                    description={t("driverDocs.driverLicenseDesc") || "Upload your driver license"}
-                    icon={FileText}
-                    currentUrl={profile?.driverLicenseUrl}
-                    state={docStates.driverLicense}
-                    onFileSelect={(f) => handleDocFileSelect("driverLicense", f)}
-                    onRemove={() => handleDocRemove("driverLicense")}
-                    onValidationError={handleDocValidationError}
-                    testIdPrefix="driver-license"
-                  />
-
-                  <DocumentUploadCard
-                    label={t("driverDocs.vehicleRegistration") || "Vehicle Registration"}
-                    description={t("driverDocs.vehicleRegistrationDesc") || "Upload vehicle registration"}
-                    icon={Car}
-                    currentUrl={profile?.vehicleRegistrationUrl}
-                    state={docStates.vehicleRegistration}
-                    onFileSelect={(f) => handleDocFileSelect("vehicleRegistration", f)}
-                    onRemove={() => handleDocRemove("vehicleRegistration")}
-                    onValidationError={handleDocValidationError}
-                    testIdPrefix="vehicle-registration"
-                  />
-
-                  <DocumentUploadCard
-                    label={t("driverDocs.insurance") || "Insurance"}
-                    description={t("driverDocs.insuranceDesc") || "Upload insurance document"}
-                    icon={Shield}
-                    currentUrl={profile?.insuranceUrl}
-                    state={docStates.insurance}
-                    onFileSelect={(f) => handleDocFileSelect("insurance", f)}
-                    onRemove={() => handleDocRemove("insurance")}
-                    onValidationError={handleDocValidationError}
-                    testIdPrefix="insurance"
-                  />
-
-                  <DocumentUploadCard
-                    label={t("driverDocs.profilePhoto") || "Profile Photo"}
-                    description={t("driverDocs.profilePhotoDesc") || "Upload profile photo"}
-                    icon={Camera}
-                    currentUrl={profile?.profilePhotoUrl}
-                    state={docStates.profilePhoto}
-                    onFileSelect={(f) => handleDocFileSelect("profilePhoto", f)}
-                    onRemove={() => handleDocRemove("profilePhoto")}
-                    onValidationError={handleDocValidationError}
-                    testIdPrefix="profile-photo"
-                  />
-                </CardContent>
-              </Card>
-
-              <Button
-                onClick={handleSaveDocuments}
-                disabled={updateDocsMutation.isPending || anyDocUploading || !hasAnyDocFile}
-                className="w-full"
-                data-testid="button-save-documents"
-              >
-                {(updateDocsMutation.isPending || anyDocUploading) ? (
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                ) : (
-                  <Upload className="w-4 h-4 mr-2" />
-                )}
-                {anyDocUploading ? t("driverDocs.uploading") : updateDocsMutation.isPending ? t("driverDocs.savingDocuments") : t("driverDocs.saveSubmit") || "Save Documents"}
-              </Button>
+        <div className="space-y-6">
+          {profile?.verificationStatus !== undefined && (
+            <div className={`flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl ${
+              profile.verificationStatus === "approved"
+                ? "bg-primary/10 text-primary"
+                : "bg-amber-500/10 text-amber-600 dark:text-amber-400"
+            }`} data-testid="badge-verification-status">
+              <Shield className="w-4.5 h-4.5" />
+              <span className="text-sm font-semibold">
+                {profile.verificationStatus === "approved" ? t("profile.driverVerified") : t("profile.driverNotVerified")}
+              </span>
             </div>
-          </TabsContent>
+          )}
 
-          <TabsContent value="security">
-            {renderSecurityTab()}
-          </TabsContent>
-        </Tabs>
+          <Card className="p-6">
+            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-4">{t("profile.personalData")}</p>
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>{t("profile.firstName")}</Label>
+                  <Input value={firstName} onChange={(e) => setFirstName(e.target.value)} placeholder={t("profile.firstNamePlaceholder")} data-testid="input-profile-firstname" />
+                </div>
+                <div className="space-y-2">
+                  <Label>{t("profile.lastName")}</Label>
+                  <Input value={lastName} onChange={(e) => setLastName(e.target.value)} placeholder={t("profile.lastNamePlaceholder")} data-testid="input-profile-lastname" />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label>{t("profile.email")}</Label>
+                <Input type="email" value={email} disabled className="text-muted-foreground" data-testid="input-profile-email" />
+              </div>
+              <div className="space-y-2">
+                <Label>{t("profile.phone")}</Label>
+                <PhoneCountrySelector selectedCountry={phoneCountry} onCountryChange={setPhoneCountry} phone={phone} onPhoneChange={setPhone} data-testid="input-profile-phone" />
+              </div>
+              <div className="space-y-2">
+                <Label>{t("profile.documentNumber")}</Label>
+                <Input value={driverCpf} onChange={(e) => setDriverCpf(formatCustomerCpf(e.target.value))} placeholder="000.000.000-00" data-testid="input-driver-cpf" />
+              </div>
+            </div>
+          </Card>
+
+          <Card className="p-6">
+            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-4">{t("profile.vehicleSection")}</p>
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>{t("profile.vehicleModel")}</Label>
+                  <Input value={vehicleModel} onChange={(e) => setVehicleModel(e.target.value)} data-testid="input-vehicle-model" />
+                </div>
+                <div className="space-y-2">
+                  <Label>{t("profile.vehicleColor")}</Label>
+                  <Input value={vehicleColor} onChange={(e) => setVehicleColor(e.target.value)} data-testid="input-vehicle-color" />
+                </div>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>{t("profile.vehiclePlate")}</Label>
+                  <Input value={licensePlate} onChange={(e) => setLicensePlate(e.target.value.toUpperCase())} placeholder="ABC-1234" className="font-mono" data-testid="input-license-plate" />
+                </div>
+                <div className="space-y-2">
+                  <Label>{t("profile.vehicleYear")}</Label>
+                  <Input value={vehicleYear} onChange={(e) => setVehicleYear(e.target.value)} placeholder="2024" data-testid="input-vehicle-year" />
+                </div>
+              </div>
+              <div className="space-y-2">
+                <Label>{t("profile.vehicleTypeLabel")}</Label>
+                {vehicleTypesList && vehicleTypesList.length > 0 && (
+                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-3" data-testid="vehicle-type-grid">
+                    {vehicleTypesList.map((vt) => {
+                      const isSelected = vehicleTypeId === String(vt.id);
+                      const imgSrc = vehicleImages[vt.type];
+                      return (
+                        <div
+                          key={vt.id}
+                          data-testid={`vehicle-type-${vt.type}`}
+                          onClick={() => setVehicleTypeId(isSelected ? "" : String(vt.id))}
+                          className={`relative cursor-pointer rounded-xl border-2 p-4 flex flex-col items-center gap-2 transition-all hover:shadow-md ${
+                            isSelected
+                              ? "border-primary bg-primary/5 shadow-sm"
+                              : "border-border bg-background hover:border-primary/40"
+                          }`}
+                        >
+                          {isSelected && (
+                            <div className="absolute top-2 right-2">
+                              <CheckCircle className="w-4.5 h-4.5 text-primary" />
+                            </div>
+                          )}
+                          {imgSrc ? (
+                            <img src={imgSrc} alt={tVehicleName(vt.type)} className="w-[70px] h-[52px] object-contain" />
+                          ) : (
+                            <Package className={`w-6 h-6 ${isSelected ? "text-primary" : "text-muted-foreground"}`} />
+                          )}
+                          <span className={`text-xs font-semibold text-center ${isSelected ? "text-primary" : "text-foreground"}`}>
+                            {tVehicleName(vt.type)}
+                          </span>
+                          {tVehicleDesc(vt.type) && (
+                            <span className="text-[10px] text-muted-foreground text-center line-clamp-2 leading-tight">
+                              {tVehicleDesc(vt.type)}
+                            </span>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            </div>
+          </Card>
+
+          <Card className="p-6">
+            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-4">{t("profile.licenseAndDob")}</p>
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label>{t("profile.dateOfBirth")}</Label>
+                <Input value={driverDob} onChange={(e) => setDriverDob(formatDateInput(e.target.value))} placeholder="DD/MM/YYYY" data-testid="input-driver-dob" />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>{t("profile.driverLicenseNumber")}</Label>
+                  <Input value={driverLicenseNumber} onChange={(e) => setDriverLicenseNumber(e.target.value)} placeholder={t("profile.driverLicenseNumberPlaceholder")} data-testid="input-driver-license-number" />
+                </div>
+                <div className="space-y-2">
+                  <Label>{t("profile.driverLicenseExpiry")}</Label>
+                  <Input value={driverLicenseExpiry} onChange={(e) => setDriverLicenseExpiry(e.target.value)} placeholder={t("profile.driverLicenseExpiryPlaceholder")} data-testid="input-driver-license-expiry" />
+                </div>
+              </div>
+            </div>
+          </Card>
+
+          <Card className="p-6">
+            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-4">{t("profile.locationSection")}</p>
+            <div className="space-y-4">
+              <div className="space-y-2">
+                <Label>{t("profile.address")}</Label>
+                <Input value={driverAddress} onChange={(e) => setDriverAddress(e.target.value)} placeholder={t("profile.addressPlaceholder")} data-testid="input-driver-address" />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>{t("profile.city")}</Label>
+                  <Input value={driverCity} onChange={(e) => setDriverCity(e.target.value)} placeholder={t("profile.cityPlaceholder")} data-testid="input-driver-city" />
+                </div>
+                <div className="space-y-2">
+                  <Label>{t("profile.state")}</Label>
+                  <Input value={driverState} onChange={(e) => setDriverState(e.target.value)} placeholder={t("profile.statePlaceholder")} data-testid="input-driver-state" />
+                </div>
+              </div>
+            </div>
+          </Card>
+
+          <Card className="p-6">
+            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-4">{t("profile.emergencySection")}</p>
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>{t("profile.emergencyName")}</Label>
+                  <Input value={emergencyContactName} onChange={(e) => setEmergencyContactName(e.target.value)} placeholder={t("profile.emergencyNamePlaceholder")} data-testid="input-emergency-name" />
+                </div>
+                <div className="space-y-2">
+                  <Label>{t("profile.emergencyPhone")}</Label>
+                  <Input value={emergencyContactPhone} onChange={(e) => setEmergencyContactPhone(e.target.value)} placeholder={t("profile.emergencyPhonePlaceholder")} data-testid="input-emergency-phone" />
+                </div>
+              </div>
+            </div>
+          </Card>
+
+          {(profile?.driverLicenseUrl || profile?.vehicleRegistrationUrl || profile?.insuranceUrl) && (
+            <Card className="p-6">
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground mb-4">{t("profile.documentsSection")}</p>
+              <div className="space-y-3">
+                {profile.driverLicenseUrl && (
+                  <div className="flex items-center gap-3 py-3 border-b border-border/50" data-testid="doc-driver-license">
+                    <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                      <FileText className="w-5 h-5 text-primary" />
+                    </div>
+                    <div className="flex-1">
+                      <p className="text-sm font-medium">{t("profile.driverLicense")}</p>
+                      <p className="text-xs text-primary">{t("profile.viewDocument")}</p>
+                    </div>
+                    <CheckCircle className="w-5 h-5 text-primary" />
+                  </div>
+                )}
+                {profile.vehicleRegistrationUrl && (
+                  <div className="flex items-center gap-3 py-3 border-b border-border/50" data-testid="doc-vehicle-registration">
+                    <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                      <Car className="w-5 h-5 text-primary" />
+                    </div>
+                    <div className="flex-1">
+                      <p className="text-sm font-medium">{t("profile.vehicleRegistration")}</p>
+                      <p className="text-xs text-primary">{t("profile.viewDocument")}</p>
+                    </div>
+                    <CheckCircle className="w-5 h-5 text-primary" />
+                  </div>
+                )}
+                {profile.insuranceUrl && (
+                  <div className="flex items-center gap-3 py-3" data-testid="doc-insurance">
+                    <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                      <Shield className="w-5 h-5 text-primary" />
+                    </div>
+                    <div className="flex-1">
+                      <p className="text-sm font-medium">{t("profile.insurance")}</p>
+                      <p className="text-xs text-primary">{t("profile.viewDocument")}</p>
+                    </div>
+                    <CheckCircle className="w-5 h-5 text-primary" />
+                  </div>
+                )}
+              </div>
+            </Card>
+          )}
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg">{t("driverDocs.uploadDocuments")}</CardTitle>
+              <CardDescription>{t("driverDocs.uploadDesc")}</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <DocumentUploadCard
+                label={t("driverDocs.driverLicense")}
+                description={t("driverDocs.driverLicenseDesc")}
+                icon={FileText}
+                currentUrl={profile?.driverLicenseUrl}
+                state={docStates.driverLicense}
+                onFileSelect={(f) => handleDocFileSelect("driverLicense", f)}
+                onRemove={() => handleDocRemove("driverLicense")}
+                onValidationError={handleDocValidationError}
+                testIdPrefix="driver-license"
+              />
+              <DocumentUploadCard
+                label={t("driverDocs.vehicleRegistration")}
+                description={t("driverDocs.vehicleRegistrationDesc")}
+                icon={Car}
+                currentUrl={profile?.vehicleRegistrationUrl}
+                state={docStates.vehicleRegistration}
+                onFileSelect={(f) => handleDocFileSelect("vehicleRegistration", f)}
+                onRemove={() => handleDocRemove("vehicleRegistration")}
+                onValidationError={handleDocValidationError}
+                testIdPrefix="vehicle-registration"
+              />
+              <DocumentUploadCard
+                label={t("driverDocs.insurance")}
+                description={t("driverDocs.insuranceDesc")}
+                icon={Shield}
+                currentUrl={profile?.insuranceUrl}
+                state={docStates.insurance}
+                onFileSelect={(f) => handleDocFileSelect("insurance", f)}
+                onRemove={() => handleDocRemove("insurance")}
+                onValidationError={handleDocValidationError}
+                testIdPrefix="insurance"
+              />
+              <DocumentUploadCard
+                label={t("driverDocs.profilePhoto")}
+                description={t("driverDocs.profilePhotoDesc")}
+                icon={Camera}
+                currentUrl={profile?.profilePhotoUrl}
+                state={docStates.profilePhoto}
+                onFileSelect={(f) => handleDocFileSelect("profilePhoto", f)}
+                onRemove={() => handleDocRemove("profilePhoto")}
+                onValidationError={handleDocValidationError}
+                testIdPrefix="profile-photo"
+              />
+            </CardContent>
+          </Card>
+
+          {hasAnyDocFile && (
+            <Button
+              onClick={handleSaveDocuments}
+              disabled={updateDocsMutation.isPending || anyDocUploading}
+              className="w-full"
+              data-testid="button-save-documents"
+            >
+              {(updateDocsMutation.isPending || anyDocUploading) ? (
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+              ) : (
+                <Upload className="w-4 h-4 mr-2" />
+              )}
+              {anyDocUploading ? t("driverDocs.uploading") : updateDocsMutation.isPending ? t("driverDocs.savingDocuments") : t("driverDocs.saveSubmit")}
+            </Button>
+          )}
+
+          {renderSecurityTab()}
+
+          <Button
+            onClick={handleSavePersonal}
+            disabled={isSavingPersonal}
+            className="w-full"
+            size="lg"
+            data-testid="button-save-personal"
+          >
+            {isSavingPersonal ? (
+              <>
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                {t("profile.saving")}
+              </>
+            ) : (
+              <>
+                <Save className="w-4 h-4 mr-2" />
+                {t("profile.saveProfile")}
+              </>
+            )}
+          </Button>
+        </div>
       ) : (
         <Tabs defaultValue="personal" className="space-y-6">
           <TabsList className="grid w-full grid-cols-3">
