@@ -5887,6 +5887,12 @@ export function setLocale(locale: Locale) {
   localStorage.setItem(STORAGE_KEY, locale);
   applyDirection(locale);
   listeners.forEach(fn => fn());
+  fetch("/api/profiles/language", {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ preferredLanguage: locale }),
+    credentials: "include",
+  }).catch(() => {});
 }
 
 export function getLocale(): Locale {

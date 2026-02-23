@@ -15,20 +15,36 @@ const transporter = nodemailer.createTransport({
 const FROM_EMAIL = process.env.SMTP_USER || "noreply@maavlog.com.br";
 const APP_NAME = process.env.SMTP_FROM || "MAAV Logistics";
 
-type EmailLang = "pt" | "es" | "en";
+export type EmailLang = "pt" | "es" | "en" | "ar";
 
 const PORTUGUESE_COUNTRIES = ["BR", "PT", "AO", "MZ", "CV", "GW", "ST", "TL"];
 const SPANISH_COUNTRIES = ["MX", "AR", "CO", "CL", "PE", "VE", "EC", "GT", "CU", "BO", "DO", "HN", "PY", "SV", "NI", "CR", "PA", "UY", "ES"];
+const ARABIC_COUNTRIES = ["SA", "AE", "EG", "IQ", "JO", "KW", "LB", "LY", "MA", "OM", "QA", "SY", "TN", "YE", "BH", "DZ", "SD", "PS"];
 
-export function getEmailLanguage(countryCode?: string): EmailLang {
-  if (!countryCode) return "en";
-  const cc = countryCode.toUpperCase();
-  if (PORTUGUESE_COUNTRIES.includes(cc)) return "pt";
-  if (SPANISH_COUNTRIES.includes(cc)) return "es";
+export function resolveEmailLanguage(preferredLanguage?: string, countryCode?: string): EmailLang {
+  if (preferredLanguage) {
+    const lang = preferredLanguage.toLowerCase().split("-")[0];
+    if (lang === "pt") return "pt";
+    if (lang === "ar") return "ar";
+    if (lang === "es") return "es";
+    if (lang === "en") return "en";
+  }
+
+  if (countryCode) {
+    const cc = countryCode.toUpperCase();
+    if (PORTUGUESE_COUNTRIES.includes(cc)) return "pt";
+    if (ARABIC_COUNTRIES.includes(cc)) return "ar";
+    if (SPANISH_COUNTRIES.includes(cc)) return "es";
+  }
+
   return "en";
 }
 
-const emailStrings: Record<EmailLang, {
+export function getEmailLanguage(countryCode?: string): EmailLang {
+  return resolveEmailLanguage(undefined, countryCode);
+}
+
+interface EmailStringSet {
   verificationSubject: string;
   verificationGreeting: (name: string) => string;
   verificationBody: string;
@@ -46,7 +62,9 @@ const emailStrings: Record<EmailLang, {
   resetCodeLabel: string;
   resetExpiry: string;
   resetFooter: string;
-}> = {
+}
+
+const emailStrings: Record<EmailLang, EmailStringSet> = {
   pt: {
     verificationSubject: "Confirme seu email",
     verificationGreeting: (name) => `Bem-vindo(a), ${name}!`,
@@ -85,6 +103,25 @@ const emailStrings: Record<EmailLang, {
     resetExpiry: "Este código es válido por 15 minutos. Si no solicitaste este restablecimiento, ignora este correo.",
     resetFooter: "Tu socio logístico",
   },
+  ar: {
+    verificationSubject: "تأكيد بريدك الإلكتروني",
+    verificationGreeting: (name) => `!${name} ،مرحباً`,
+    verificationBody: "شكراً لتسجيلك في MAAV Logistics. لتأكيد حسابك، استخدم الرمز أدناه:",
+    verificationCodeLabel: "رمز التحقق الخاص بك:",
+    verificationExpiry: "هذا الرمز صالح لمدة 15 دقيقة. إذا لم تطلب هذا التسجيل، يرجى تجاهل هذا البريد الإلكتروني.",
+    verificationFooter: "شريكك اللوجستي",
+    welcomeSubject: "!تم التحقق من الحساب بنجاح",
+    welcomeGreeting: (name) => `!${name}، تم التحقق من حسابك`,
+    welcomeBody1: "تهانينا! تم تأكيد بريدك الإلكتروني بنجاح. لديك الآن وصول كامل إلى منصة MAAV Logistics.",
+    welcomeBody2: "يمكنك الآن حجز الشحنات وتتبع عمليات التسليم في الوقت الفعلي والمزيد.",
+    welcomeFooter: "شريكك اللوجستي",
+    resetSubject: "إعادة تعيين كلمة المرور",
+    resetGreeting: (name) => `!${name} ،مرحباً`,
+    resetBody: "تلقينا طلباً لإعادة تعيين كلمة المرور الخاصة بك في MAAV Logistics. استخدم الرمز أدناه لإنشاء كلمة مرور جديدة:",
+    resetCodeLabel: "رمز الاسترداد الخاص بك:",
+    resetExpiry: "هذا الرمز صالح لمدة 15 دقيقة. إذا لم تطلب إعادة التعيين هذه، يرجى تجاهل هذا البريد الإلكتروني.",
+    resetFooter: "شريكك اللوجستي",
+  },
   en: {
     verificationSubject: "Confirm your email",
     verificationGreeting: (name) => `Welcome, ${name}!`,
@@ -106,6 +143,10 @@ const emailStrings: Record<EmailLang, {
   },
 };
 
+function getDirection(lang: EmailLang): string {
+  return lang === "ar" ? "rtl" : "ltr";
+}
+
 function emailHeader() {
   return `
     <div style="text-align: center; padding: 20px 0; border-bottom: 2px solid #2bb5a0;">
@@ -123,10 +164,16 @@ function emailFooter(footerText: string) {
     </div>`;
 }
 
+function wrapEmailHtml(content: string, lang: EmailLang): string {
+  const dir = getDirection(lang);
+  return `<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; direction: ${dir}; text-align: ${dir === "rtl" ? "right" : "left"};">${content}</div>`;
+}
+
 export async function sendVerificationEmail(
   to: string,
   firstName: string,
   verificationCode: string,
+  preferredLanguage?: string,
   countryCode?: string,
 ): Promise<boolean> {
   if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {
@@ -134,7 +181,7 @@ export async function sendVerificationEmail(
     return false;
   }
 
-  const lang = getEmailLanguage(countryCode);
+  const lang = resolveEmailLanguage(preferredLanguage, countryCode);
   const s = emailStrings[lang];
 
   try {
@@ -142,8 +189,7 @@ export async function sendVerificationEmail(
       from: `"${APP_NAME}" <${FROM_EMAIL}>`,
       to,
       subject: `${APP_NAME} - ${s.verificationSubject}`,
-      html: `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+      html: wrapEmailHtml(`
           ${emailHeader()}
           
           <div style="padding: 30px 0;">
@@ -165,8 +211,7 @@ export async function sendVerificationEmail(
           </div>
           
           ${emailFooter(s.verificationFooter)}
-        </div>
-      `,
+      `, lang),
     });
     console.log(`[email] Verification email sent to ${to} (lang: ${lang})`);
     return true;
@@ -265,6 +310,7 @@ export async function sendQuoteRequestEmail(data: {
 export async function sendWelcomeEmail(
   to: string,
   firstName: string,
+  preferredLanguage?: string,
   countryCode?: string,
 ): Promise<boolean> {
   if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {
@@ -272,7 +318,7 @@ export async function sendWelcomeEmail(
     return false;
   }
 
-  const lang = getEmailLanguage(countryCode);
+  const lang = resolveEmailLanguage(preferredLanguage, countryCode);
   const s = emailStrings[lang];
 
   try {
@@ -280,8 +326,7 @@ export async function sendWelcomeEmail(
       from: `"${APP_NAME}" <${FROM_EMAIL}>`,
       to,
       subject: `${APP_NAME} - ${s.welcomeSubject}`,
-      html: `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+      html: wrapEmailHtml(`
           ${emailHeader()}
           
           <div style="padding: 30px 0;">
@@ -295,8 +340,7 @@ export async function sendWelcomeEmail(
           </div>
           
           ${emailFooter(s.welcomeFooter)}
-        </div>
-      `,
+      `, lang),
     });
     console.log(`[email] Welcome email sent to ${to} (lang: ${lang})`);
     return true;
@@ -310,6 +354,7 @@ export async function sendPasswordResetEmail(
   to: string,
   firstName: string,
   resetCode: string,
+  preferredLanguage?: string,
   countryCode?: string,
 ): Promise<boolean> {
   if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {
@@ -317,7 +362,7 @@ export async function sendPasswordResetEmail(
     return false;
   }
 
-  const lang = getEmailLanguage(countryCode);
+  const lang = resolveEmailLanguage(preferredLanguage, countryCode);
   const s = emailStrings[lang];
 
   try {
@@ -325,8 +370,7 @@ export async function sendPasswordResetEmail(
       from: `"${APP_NAME}" <${FROM_EMAIL}>`,
       to,
       subject: `${APP_NAME} - ${s.resetSubject}`,
-      html: `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
+      html: wrapEmailHtml(`
           ${emailHeader()}
           
           <div style="padding: 30px 0;">
@@ -348,8 +392,7 @@ export async function sendPasswordResetEmail(
           </div>
           
           ${emailFooter(s.resetFooter)}
-        </div>
-      `,
+      `, lang),
     });
     console.log(`[email] Password reset email sent to ${to} (lang: ${lang})`);
     return true;

@@ -20,6 +20,10 @@ import { sendVerificationEmail, sendWelcomeEmail, sendQuoteRequestEmail, sendPas
 import { t } from "./i18n";
 import * as paymentService from "./services/payment";
 
+function getRequestLanguage(req: any): string {
+  return req.headers?.["x-language"]?.split(",")[0]?.trim() || "";
+}
+
 const JWT_SECRET = process.env.SESSION_SECRET || 'maav-driver-app-secret';
 
 function generateDriverToken(userId: string): string {
@@ -343,7 +347,8 @@ export async function registerRoutes(
         }
       }
 
-      const profile = await storage.createProfile(userId, input);
+      const profileInput = { ...input, preferredLanguage: getRequestLanguage(req) || undefined };
+      const profile = await storage.createProfile(userId, profileInput);
       res.status(201).json(profile);
     } catch (err) {
       if (err instanceof z.ZodError) {
@@ -382,6 +387,16 @@ export async function registerRoutes(
       await storage.syncProfilePhoto(userId, input.profilePhotoUrl);
     }
     res.json(updated);
+  });
+
+  app.patch("/api/profiles/language", isAuthenticated, async (req: any, res) => {
+    const userId = req.user.claims.sub;
+    const { preferredLanguage } = req.body;
+    if (!preferredLanguage || typeof preferredLanguage !== 'string') {
+      return res.status(400).json({ message: "Invalid language" });
+    }
+    const updated = await storage.updateProfile(userId, { preferredLanguage });
+    res.json({ success: true, preferredLanguage: updated?.preferredLanguage });
   });
 
   app.post(api.profiles.toggleAvailability.path, isAuthenticated, async (req: any, res) => {
@@ -872,6 +887,7 @@ export async function registerRoutes(
               phone: input.phone,
               activeRole: 'customer',
               cpf: input.cpf || undefined,
+              preferredLanguage: getRequestLanguage(req) || undefined,
             });
             return res.status(201).json({
               success: true,
@@ -904,15 +920,17 @@ export async function registerRoutes(
             phone: input.phone,
             activeRole: 'customer',
             cpf: input.cpf || undefined,
+            preferredLanguage: getRequestLanguage(req) || undefined,
           });
         } else {
           await db.update(profiles).set({
             phone: input.phone,
             ...(input.cpf ? { cpf: input.cpf } : {}),
+            preferredLanguage: getRequestLanguage(req) || undefined,
           }).where(eq(profiles.userId, existingByEmail.id));
         }
 
-        sendVerificationEmail(input.email, input.firstName, verificationCode, input.countryCode).catch(() => {});
+        sendVerificationEmail(input.email, input.firstName, verificationCode, getRequestLanguage(req), input.countryCode).catch(() => {});
 
         return res.status(201).json({
           success: true,
@@ -942,9 +960,10 @@ export async function registerRoutes(
         phone: input.phone,
         activeRole: 'customer',
         cpf: input.cpf || undefined,
+        preferredLanguage: getRequestLanguage(req) || undefined,
       });
 
-      sendVerificationEmail(input.email, input.firstName, verificationCode, input.countryCode).catch(() => {});
+      sendVerificationEmail(input.email, input.firstName, verificationCode, getRequestLanguage(req), input.countryCode).catch(() => {});
 
       res.status(201).json({
         success: true,
@@ -995,7 +1014,7 @@ export async function registerRoutes(
         updatedAt: new Date(),
       }).where(eq(users.id, user.id));
 
-      sendWelcomeEmail(email, user.firstName || "", countryCode).catch(() => {});
+      sendWelcomeEmail(email, user.firstName || "", getRequestLanguage(req), countryCode).catch(() => {});
 
       const sessionUser = {
         claims: { sub: user.id },
@@ -1143,6 +1162,7 @@ export async function registerRoutes(
               profilePhotoUrl: input.profilePhotoUrl || null,
               verificationStatus: 'pending',
               driverApplicationDate: new Date(),
+              preferredLanguage: getRequestLanguage(req) || undefined,
             });
             return res.status(201).json({
               success: true,
@@ -1181,6 +1201,7 @@ export async function registerRoutes(
             profilePhotoUrl: input.profilePhotoUrl || null,
             verificationStatus: 'pending',
             driverApplicationDate: new Date(),
+            preferredLanguage: getRequestLanguage(req) || undefined,
           });
         } else {
           await db.update(profiles).set({
@@ -1190,10 +1211,11 @@ export async function registerRoutes(
             driverLicenseUrl: input.driverLicenseUrl || null,
             vehicleRegistrationUrl: input.vehicleRegistrationUrl || null,
             profilePhotoUrl: input.profilePhotoUrl || null,
+            preferredLanguage: getRequestLanguage(req) || undefined,
           }).where(eq(profiles.userId, existingByEmail.id));
         }
 
-        sendVerificationEmail(input.email, input.firstName, verificationCode, input.countryCode).catch(() => {});
+        sendVerificationEmail(input.email, input.firstName, verificationCode, getRequestLanguage(req), input.countryCode).catch(() => {});
 
         return res.status(201).json({
           success: true,
@@ -1229,9 +1251,10 @@ export async function registerRoutes(
         profilePhotoUrl: input.profilePhotoUrl || null,
         verificationStatus: 'pending',
         driverApplicationDate: new Date(),
+        preferredLanguage: getRequestLanguage(req) || undefined,
       });
 
-      sendVerificationEmail(input.email, input.firstName, verificationCode, input.countryCode).catch(() => {});
+      sendVerificationEmail(input.email, input.firstName, verificationCode, getRequestLanguage(req), input.countryCode).catch(() => {});
 
       res.status(201).json({
         success: true,
@@ -1419,6 +1442,7 @@ export async function registerRoutes(
         email,
         user.firstName || "",
         resetCode,
+        getRequestLanguage(req),
         countryCode,
       ).catch(() => {});
 
@@ -1499,7 +1523,7 @@ export async function registerRoutes(
         updatedAt: new Date(),
       }).where(eq(users.id, user.id));
 
-      sendVerificationEmail(email, user.firstName || "", verificationCode, countryCode).catch(() => {});
+      sendVerificationEmail(email, user.firstName || "", verificationCode, getRequestLanguage(req), countryCode).catch(() => {});
 
       res.json({ success: true, ...(process.env.NODE_ENV !== 'production' && { verificationCode }), message: "Novo código enviado" });
     } catch (err) {
@@ -1562,6 +1586,7 @@ export async function registerRoutes(
             role: 'customer',
             phone: input.phone,
             activeRole: 'customer',
+            preferredLanguage: getRequestLanguage(req) || undefined,
           });
           profileId = newProfile.id;
         }
@@ -1579,6 +1604,7 @@ export async function registerRoutes(
           role: 'customer',
           phone: input.phone,
           activeRole: 'customer',
+          preferredLanguage: getRequestLanguage(req) || undefined,
         });
         profileId = newProfile.id;
       }
