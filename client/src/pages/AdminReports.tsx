@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useProfile } from "@/hooks/use-profiles";
 import { useTranslation } from "@/lib/i18n";
-import { formatCurrency } from "@/lib/currency";
+import { formatAdminCurrency, initExchangeRates } from "@/lib/currency";
 import { format } from "date-fns";
 import jsPDF from "jspdf";
 import "jspdf-autotable";
@@ -200,6 +200,8 @@ export default function AdminReports() {
 
   const isUltraAdmin = profile?.role === "admin" && (profile as any)?.adminLevel === "ultra";
 
+  useEffect(() => { initExchangeRates(); }, []);
+
   const movesQueryParams = new URLSearchParams();
   if (movesDateFrom) movesQueryParams.set("dateFrom", movesDateFrom);
   if (movesDateTo) movesQueryParams.set("dateTo", movesDateTo);
@@ -249,8 +251,8 @@ export default function AdminReports() {
         [t("reports.totalDrivers"), String(overviewData.totalDrivers)],
         [t("reports.activeDrivers"), String(overviewData.activeDrivers)],
         [t("reports.totalCustomers"), String(overviewData.totalCustomers)],
-        [t("reports.totalRevenue"), formatCurrency(overviewData.totalRevenue)],
-        [t("reports.avgMovePrice"), formatCurrency(overviewData.avgMovePrice)],
+        [t("reports.totalRevenue"), formatAdminCurrency(overviewData.totalRevenue)],
+        [t("reports.avgMovePrice"), formatAdminCurrency(overviewData.avgMovePrice)],
       ],
       theme: "striped",
       headStyles: { fillColor: [41, 128, 185] },
@@ -299,7 +301,7 @@ export default function AdminReports() {
         m.pickupAddress || "-",
         m.dropoffAddress || "-",
         m.status,
-        formatCurrency(m.price),
+        formatAdminCurrency(m.price),
         m.vehicleType || "-",
         m.customerName || "-",
         m.driverName || "-",
@@ -344,7 +346,7 @@ export default function AdminReports() {
         d.isOnline ? t("common.online") : t("common.offline"),
         String(d.totalJobs),
         String(d.completedJobs),
-        formatCurrency(d.totalEarnings),
+        formatAdminCurrency(d.totalEarnings),
         d.rating ? String(d.rating.toFixed(1)) : "-",
         formatDateShort(d.joinedAt),
       ]),
@@ -367,10 +369,10 @@ export default function AdminReports() {
       startY,
       head: [[t("reports.metric"), t("reports.value")]],
       body: [
-        [t("reports.totalRevenue"), formatCurrency(financialData.totalRevenue)],
-        [t("reports.totalPayouts"), formatCurrency(financialData.totalPayouts)],
-        [t("reports.platformProfit"), formatCurrency(financialData.platformProfit)],
-        [t("reports.pendingPayments"), formatCurrency(financialData.pendingPayments)],
+        [t("reports.totalRevenue"), formatAdminCurrency(financialData.totalRevenue)],
+        [t("reports.totalPayouts"), formatAdminCurrency(financialData.totalPayouts)],
+        [t("reports.platformProfit"), formatAdminCurrency(financialData.platformProfit)],
+        [t("reports.pendingPayments"), formatAdminCurrency(financialData.pendingPayments)],
       ],
       theme: "striped",
       headStyles: { fillColor: [41, 128, 185] },
@@ -388,7 +390,7 @@ export default function AdminReports() {
         body: financialData.transactions.map((tx) => [
           String(tx.id),
           tx.type,
-          formatCurrency(tx.amount),
+          formatAdminCurrency(tx.amount),
           tx.status,
           tx.description || "-",
           formatDate(tx.date),
@@ -408,7 +410,7 @@ export default function AdminReports() {
       (doc as any).autoTable({
         startY: prevY + 15,
         head: [[t("reports.month"), t("reports.revenue")]],
-        body: financialData.revenueByMonth.map((r) => [r.month, formatCurrency(r.revenue)]),
+        body: financialData.revenueByMonth.map((r) => [r.month, formatAdminCurrency(r.revenue)]),
         theme: "striped",
         headStyles: { fillColor: [41, 128, 185] },
       });
@@ -524,8 +526,8 @@ export default function AdminReports() {
                   { label: t("reports.totalDrivers"), value: overviewData.totalDrivers, testId: "kpi-overview-total-drivers" },
                   { label: t("reports.activeDrivers"), value: overviewData.activeDrivers, testId: "kpi-overview-active-drivers" },
                   { label: t("reports.totalCustomers"), value: overviewData.totalCustomers, testId: "kpi-overview-total-customers" },
-                  { label: t("reports.totalRevenue"), value: formatCurrency(overviewData.totalRevenue), testId: "kpi-overview-total-revenue" },
-                  { label: t("reports.avgMovePrice"), value: formatCurrency(overviewData.avgMovePrice), testId: "kpi-overview-avg-price" },
+                  { label: t("reports.totalRevenue"), value: formatAdminCurrency(overviewData.totalRevenue), testId: "kpi-overview-total-revenue" },
+                  { label: t("reports.avgMovePrice"), value: formatAdminCurrency(overviewData.avgMovePrice), testId: "kpi-overview-avg-price" },
                 ].map((kpi) => (
                   <Card key={kpi.testId} data-testid={kpi.testId}>
                     <CardHeader className="flex flex-row items-center justify-between gap-1 space-y-0 pb-2">
@@ -692,7 +694,7 @@ export default function AdminReports() {
                     </div>
                     <div className="flex items-center gap-3 flex-wrap">
                       <span className="text-sm font-medium text-foreground" data-testid={`text-move-price-${move.id}`}>
-                        {formatCurrency(move.price)}
+                        {formatAdminCurrency(move.price)}
                       </span>
                       <span className="text-xs text-muted-foreground" data-testid={`text-move-date-${move.id}`}>
                         {formatDate(move.createdAt)}
@@ -775,7 +777,7 @@ export default function AdminReports() {
                       </div>
                       <div className="text-center">
                         <div className="text-lg font-bold text-foreground" data-testid={`text-driver-earnings-${driver.id}`}>
-                          {formatCurrency(driver.totalEarnings)}
+                          {formatAdminCurrency(driver.totalEarnings)}
                         </div>
                         <div className="text-xs text-muted-foreground">{t("reports.earnings")}</div>
                       </div>
@@ -834,10 +836,10 @@ export default function AdminReports() {
             <>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 {[
-                  { label: t("reports.totalRevenue"), value: formatCurrency(financialData.totalRevenue), testId: "kpi-financial-revenue" },
-                  { label: t("reports.totalPayouts"), value: formatCurrency(financialData.totalPayouts), testId: "kpi-financial-payouts" },
-                  { label: t("reports.platformProfit"), value: formatCurrency(financialData.platformProfit), testId: "kpi-financial-profit" },
-                  { label: t("reports.pendingPayments"), value: formatCurrency(financialData.pendingPayments), testId: "kpi-financial-pending" },
+                  { label: t("reports.totalRevenue"), value: formatAdminCurrency(financialData.totalRevenue), testId: "kpi-financial-revenue" },
+                  { label: t("reports.totalPayouts"), value: formatAdminCurrency(financialData.totalPayouts), testId: "kpi-financial-payouts" },
+                  { label: t("reports.platformProfit"), value: formatAdminCurrency(financialData.platformProfit), testId: "kpi-financial-profit" },
+                  { label: t("reports.pendingPayments"), value: formatAdminCurrency(financialData.pendingPayments), testId: "kpi-financial-pending" },
                 ].map((kpi) => (
                   <Card key={kpi.testId} data-testid={kpi.testId}>
                     <CardHeader className="flex flex-row items-center justify-between gap-1 space-y-0 pb-2">
@@ -873,7 +875,7 @@ export default function AdminReports() {
                             <span className="text-sm text-muted-foreground truncate">{tx.description || "-"}</span>
                           </div>
                           <div className="flex items-center gap-3 flex-wrap">
-                            <span className="text-sm font-medium text-foreground">{formatCurrency(tx.amount)}</span>
+                            <span className="text-sm font-medium text-foreground">{formatAdminCurrency(tx.amount)}</span>
                             <Badge variant={getStatusVariant(tx.status)}>{tx.status}</Badge>
                             <span className="text-xs text-muted-foreground">{formatDate(tx.date)}</span>
                           </div>
@@ -898,7 +900,7 @@ export default function AdminReports() {
                           data-testid={`row-revenue-month-${idx}`}
                         >
                           <span className="text-sm font-medium text-foreground">{item.month}</span>
-                          <span className="text-sm font-bold text-foreground">{formatCurrency(item.revenue)}</span>
+                          <span className="text-sm font-bold text-foreground">{formatAdminCurrency(item.revenue)}</span>
                         </div>
                       ))}
                     </div>

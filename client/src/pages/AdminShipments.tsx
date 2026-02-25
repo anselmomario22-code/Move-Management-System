@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { formatDate, formatDateTime } from "@/lib/date-format";
 import { DateInput } from "@/components/DateInput";
-import { formatCurrency } from "@/lib/currency";
+import { formatAdminCurrency, initExchangeRates } from "@/lib/currency";
 import { tVehicleName, useTranslation } from "@/lib/i18n";
 import {
   Table,
@@ -107,6 +107,8 @@ export default function AdminShipments() {
   const [actionShipment, setActionShipment] = useState<any>(null);
   const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [editShipment, setEditShipment] = useState<any>(null);
+
+  useEffect(() => { initExchangeRates(); }, []);
   const [editForm, setEditForm] = useState({
     status: "",
     pickupAddress: "",
@@ -419,7 +421,7 @@ export default function AdminShipments() {
                       <StatusBadgeInline status={shipment.status} />
                     </TableCell>
                     <TableCell data-testid={`text-price-${shipment.id}`}>
-                      {shipment.price != null ? formatCurrency(shipment.price) : "N/A"}
+                      {shipment.price != null ? formatAdminCurrency(shipment.price) : "N/A"}
                     </TableCell>
                     <TableCell data-testid={`text-date-${shipment.id}`}>
                       {shipment.createdAt
@@ -521,7 +523,7 @@ export default function AdminShipments() {
                 <div>
                   <p className="text-muted-foreground">{t("admin.price")}</p>
                   <p className="font-medium text-foreground" data-testid="text-detail-price">
-                    {selectedShipment.price != null ? formatCurrency(selectedShipment.price) : "N/A"}
+                    {selectedShipment.price != null ? formatAdminCurrency(selectedShipment.price) : "N/A"}
                   </p>
                 </div>
                 <div>

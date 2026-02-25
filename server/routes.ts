@@ -3685,6 +3685,17 @@ export async function registerRoutes(
     }
   });
 
+  app.get('/api/exchange-rates', async (_req, res) => {
+    try {
+      const { getExchangeRates } = await import('./services/exchangeRate');
+      const rates = await getExchangeRates();
+      res.json(rates);
+    } catch (err) {
+      console.error("Error fetching exchange rates:", err);
+      res.status(500).json({ message: "Error fetching exchange rates" });
+    }
+  });
+
   app.get('/api/settings', async (_req, res) => {
     const settings = await storage.getSettings();
     res.json(settings);

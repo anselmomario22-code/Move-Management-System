@@ -237,6 +237,65 @@ export function formatCurrency(cents: number, currency?: string): string {
   }).format(cents / 100);
 }
 
+interface ExchangeRateCache {
+  rates: Record<string, number>;
+  date: string;
+  fetchedAt: number;
+}
+
+let exchangeRateCache: ExchangeRateCache | null = null;
+let exchangeRateFetchPromise: Promise<ExchangeRateCache> | null = null;
+
+async function fetchExchangeRates(): Promise<ExchangeRateCache> {
+  if (exchangeRateCache && Date.now() - exchangeRateCache.fetchedAt < 6 * 60 * 60 * 1000) {
+    return exchangeRateCache;
+  }
+  if (exchangeRateFetchPromise) return exchangeRateFetchPromise;
+
+  exchangeRateFetchPromise = fetch("/api/exchange-rates")
+    .then((res) => res.json())
+    .then((data) => {
+      exchangeRateCache = {
+        rates: data.rates || {},
+        date: data.date || "",
+        fetchedAt: Date.now(),
+      };
+      exchangeRateFetchPromise = null;
+      return exchangeRateCache;
+    })
+    .catch(() => {
+      exchangeRateFetchPromise = null;
+      if (exchangeRateCache) return exchangeRateCache;
+      return { rates: { USD: 1, BRL: 5.8, AED: 3.67 }, date: "", fetchedAt: Date.now() };
+    });
+
+  return exchangeRateFetchPromise;
+}
+
+export function convertCentsToUSD(cents: number, fromCurrency: string): number {
+  if (fromCurrency === "USD") return cents;
+  const rate = exchangeRateCache?.rates?.[fromCurrency];
+  if (!rate || rate === 0) return cents;
+  return Math.round(cents / rate);
+}
+
+export function formatAdminCurrency(cents: number, fromCurrency?: string): string {
+  const sourceCurrency = fromCurrency || detectUserCurrency().currency;
+  const usdCents = convertCentsToUSD(cents, sourceCurrency);
+  return new Intl.NumberFormat("en-US", {
+    style: "currency",
+    currency: "USD",
+  }).format(usdCents / 100);
+}
+
+export function initExchangeRates(): void {
+  fetchExchangeRates();
+}
+
+export function getExchangeRateDate(): string {
+  return exchangeRateCache?.date || "";
+}
+
 export function getUserCurrencyCode(): string {
   return detectUserCurrency().currency;
 }

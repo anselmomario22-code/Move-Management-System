@@ -45,6 +45,12 @@ The MAAV platform is built as a monorepo with a clear separation between fronten
 - **Financial System**: Database tables for `financial_transactions` and `withdrawal_requests` with full CRUD. Supports deposit, withdrawal, transfer, commission, refund, and adjustment transaction types.
 - **Report Generation**: Ultra Admin can generate Overview, Moves, Drivers, and Financial reports with online preview and PDF download using jsPDF with MAAV branding (logo, company info, page numbers).
 
+### Currency Detection
+IP-based currency detection via an external service, with fallbacks to timezone and browser language, and client-side caching.
+
+### Admin Currency (USD)
+All admin-facing pages display financial values in US Dollar (USD) regardless of the user's local currency. Exchange rates are fetched from ExchangeRate API (based on daily rates), cached for 6 hours on both server (`server/services/exchangeRate.ts`) and client side. The `formatAdminCurrency()` function in `client/src/lib/currency.ts` converts cents from the source currency to USD for display. A "Valores em USD" badge with the rate date is shown on the admin dashboard. Customer and driver-facing pages continue using local currency detection.
+
 ### Shared Code
 A `shared/` directory contains Drizzle schema definitions, Zod schemas for API routes, and authentication models, ensuring consistency between frontend and backend.
 

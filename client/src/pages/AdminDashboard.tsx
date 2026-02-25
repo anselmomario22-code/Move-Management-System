@@ -5,7 +5,7 @@ import { useProfile } from "@/hooks/use-profiles";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useTranslation } from "@/lib/i18n";
-import { formatCurrency } from "@/lib/currency";
+import { formatAdminCurrency, initExchangeRates, getExchangeRateDate } from "@/lib/currency";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -91,7 +91,7 @@ function AppKpiCards({ stats, isLoading }: { stats?: AppStats; isLoading: boolea
     { title: "Clientes", value: stats?.customers ?? 0, icon: UserCheck, testId: "kpi-app-customers" },
     { title: "Motoristas", value: stats?.drivers ?? 0, icon: Truck, testId: "kpi-app-drivers" },
     { title: "Pedidos", value: stats?.moves ?? 0, icon: Package, testId: "kpi-app-moves" },
-    { title: "Receita", value: formatCurrency(stats?.revenue ?? 0), icon: DollarSign, testId: "kpi-app-revenue" },
+    { title: "Receita", value: formatAdminCurrency(stats?.revenue ?? 0, "BRL"), icon: DollarSign, testId: "kpi-app-revenue" },
   ];
 
   if (isLoading) {
@@ -505,6 +505,12 @@ export default function AdminDashboard() {
   const [bootstrapSecret, setBootstrapSecret] = useState("");
   const isAdmin = profile?.role === "admin";
 
+  useEffect(() => {
+    if (isAdmin) {
+      initExchangeRates();
+    }
+  }, [isAdmin]);
+
   const { data: statsByApp, isLoading: statsByAppLoading } = useQuery<StatsByApp>({
     queryKey: ["/api/admin/stats-by-app"],
     enabled: isAdmin,
@@ -601,7 +607,7 @@ export default function AdminDashboard() {
     { title: "Clientes", value: totals?.customers ?? 0, icon: UserCheck },
     { title: "Motoristas", value: totals?.drivers ?? 0, icon: Truck },
     { title: "Pedidos", value: totals?.moves ?? 0, icon: Package },
-    { title: "Receita", value: formatCurrency(totals?.revenue ?? 0), icon: DollarSign },
+    { title: "Receita", value: formatAdminCurrency(totals?.revenue ?? 0, "BRL"), icon: DollarSign },
     { title: "Motoristas Online", value: totals?.driversOnline ?? 0, icon: Activity },
     { title: "Pedidos Ativos", value: totals?.activeMoves ?? 0, icon: Truck },
     { title: "Concluídos Hoje", value: totals?.completedToday ?? 0, icon: CheckCircle },
@@ -624,12 +630,23 @@ export default function AdminDashboard() {
       <RoleSwitchBanner currentRole="admin" />
 
       <div data-testid="admin-header">
-        <h1 className="text-2xl sm:text-3xl font-bold text-foreground" data-testid="text-admin-title">
-          Centro de Controle MAAV
-        </h1>
-        <p className="text-muted-foreground mt-1 text-sm">
-          Gerencie todos os aplicativos da plataforma em um único lugar
-        </p>
+        <div className="flex items-start justify-between flex-wrap gap-2">
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-bold text-foreground" data-testid="text-admin-title">
+              Centro de Controle MAAV
+            </h1>
+            <p className="text-muted-foreground mt-1 text-sm">
+              Gerencie todos os aplicativos da plataforma em um único lugar
+            </p>
+          </div>
+          <Badge variant="outline" className="flex items-center gap-1.5 text-xs px-3 py-1.5 shrink-0" data-testid="badge-admin-currency">
+            <DollarSign className="h-3 w-3" />
+            Valores em USD
+            {getExchangeRateDate() && (
+              <span className="text-muted-foreground ml-1">({getExchangeRateDate()})</span>
+            )}
+          </Badge>
+        </div>
       </div>
 
       <Tabs defaultValue="all" className="space-y-6" data-testid="admin-tabs">
@@ -714,7 +731,7 @@ export default function AdminDashboard() {
                         <span className="text-xs text-muted-foreground truncate">{s.pickupAddress || "N/A"} → {s.dropoffAddress || "N/A"}</span>
                       </div>
                       <div className="flex items-center gap-2 shrink-0">
-                        {s.price != null && <span className="text-sm font-medium">{formatCurrency(s.price)}</span>}
+                        {s.price != null && <span className="text-sm font-medium">{formatAdminCurrency(s.price, "BRL")}</span>}
                         <Badge variant={s.status === "completed" ? "default" : s.status === "cancelled" ? "destructive" : "secondary"} className="text-xs">
                           {s.status}
                         </Badge>

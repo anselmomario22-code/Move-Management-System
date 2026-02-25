@@ -1,11 +1,11 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { useProfile } from "@/hooks/use-profiles";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useTranslation } from "@/lib/i18n";
-import { formatCurrency } from "@/lib/currency";
+import { formatAdminCurrency, initExchangeRates } from "@/lib/currency";
 import { format } from "date-fns";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -86,6 +86,8 @@ export default function AdminFinance() {
   const [txReference, setTxReference] = useState("");
 
   const isUltraAdmin = profile?.role === "admin" && (profile as any)?.adminLevel === "ultra";
+
+  useEffect(() => { initExchangeRates(); }, []);
 
   const { data: summary, isLoading: summaryLoading } = useQuery<FinancialSummary>({
     queryKey: ["/api/ultra/financial/summary"],
@@ -219,25 +221,25 @@ export default function AdminFinance() {
   const summaryCards = [
     {
       title: t("ultra.totalRevenue"),
-      value: formatCurrency(summary?.totalRevenue ?? 0),
+      value: formatAdminCurrency(summary?.totalRevenue ?? 0),
       icon: DollarSign,
       testId: "kpi-total-revenue",
     },
     {
       title: t("ultra.totalWithdrawals"),
-      value: formatCurrency(summary?.totalWithdrawals ?? 0),
+      value: formatAdminCurrency(summary?.totalWithdrawals ?? 0),
       icon: ArrowUpCircle,
       testId: "kpi-total-withdrawals",
     },
     {
       title: t("ultra.pendingWithdrawals"),
-      value: formatCurrency(summary?.pendingWithdrawals ?? 0),
+      value: formatAdminCurrency(summary?.pendingWithdrawals ?? 0),
       icon: Clock,
       testId: "kpi-pending-withdrawals",
     },
     {
       title: t("ultra.platformBalance"),
-      value: formatCurrency(summary?.platformBalance ?? 0),
+      value: formatAdminCurrency(summary?.platformBalance ?? 0),
       icon: Wallet,
       testId: "kpi-platform-balance",
     },
@@ -432,7 +434,7 @@ export default function AdminFinance() {
                   </div>
                   <div className="flex items-center gap-3 flex-wrap">
                     <span className="text-sm font-medium text-foreground" data-testid={`text-tx-amount-${tx.id}`}>
-                      {formatCurrency(tx.amount)}
+                      {formatAdminCurrency(tx.amount)}
                     </span>
                     <Badge variant={getStatusVariant(tx.status)} data-testid={`badge-tx-status-${tx.id}`}>
                       {tx.status}
@@ -485,7 +487,7 @@ export default function AdminFinance() {
                   </div>
                   <div className="flex items-center gap-3 flex-wrap">
                     <span className="text-sm font-medium text-foreground" data-testid={`text-wd-amount-${wd.id}`}>
-                      {formatCurrency(wd.amount)}
+                      {formatAdminCurrency(wd.amount)}
                     </span>
                     <Badge variant={getStatusVariant(wd.status)} data-testid={`badge-wd-status-${wd.id}`}>
                       {wd.status}
