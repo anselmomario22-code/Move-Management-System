@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useMemo, useCallback } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { useProfile } from "@/hooks/use-profiles";
 import { useVehicleTypes } from "@/hooks/use-vehicle-types";
+import { formatDate } from "@/lib/date-format";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -1080,7 +1081,7 @@ export default function ProfileSettings() {
                     <Calendar className="w-5 h-5 mx-auto mb-1 text-primary" />
                     <p className="text-xs text-muted-foreground">{t("profile.memberSince")}</p>
                     <p className="text-sm font-semibold">
-                      {user.createdAt ? new Date(user.createdAt).toLocaleDateString(undefined, { month: 'short', year: 'numeric' }) : "—"}
+                      {user.createdAt ? formatDate(user.createdAt) : "—"}
                     </p>
                   </div>
                   <div className="text-center p-3 rounded-lg bg-muted/50" data-testid="stat-total-shipments">

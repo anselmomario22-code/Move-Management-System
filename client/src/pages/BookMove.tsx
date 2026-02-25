@@ -13,6 +13,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Checkbox } from "@/components/ui/checkbox";
 import { LocationInput } from "@/components/LocationInput";
 import { DateInput } from "@/components/DateInput";
+import { formatDate } from "@/lib/date-format";
 import { GoogleMap, DirectionsRenderer } from "@react-google-maps/api";
 import { useGoogleMaps } from "@/hooks/use-google-maps";
 import { ArrowLeft, ArrowDown, ArrowRight, MapPin, Calendar as CalendarIcon, Package, Bike, Car, Truck, Check, Loader2, LogIn, CreditCard, QrCode, Copy, CheckCircle2, Mail, Lock, Eye, EyeOff, LayoutDashboard, CircleDot, Flag, Smartphone, Wallet, FileText, Ruler, Weight, Sparkles, Navigation, Clock, Camera, ImagePlus, X, User, AlertTriangle, Banknote, Building2, Globe } from "lucide-react";
@@ -2448,7 +2449,7 @@ export default function BookMove() {
                                       <div className="flex justify-between text-xs">
                                         <span className="text-muted-foreground">{t("payment.dueDate")}:</span>
                                         <span className="text-foreground font-medium">
-                                          {new Date(boletoData.dueDate + 'T12:00:00').toLocaleDateString('pt-BR')}
+                                          {formatDate(boletoData.dueDate + 'T12:00:00')}
                                         </span>
                                       </div>
                                     )}

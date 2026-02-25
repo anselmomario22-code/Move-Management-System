@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
+import { formatDate } from "@/lib/date-format";
 import { Mail, Plus, Trash2, Loader2, UserPlus, Clock, CheckCircle, XCircle } from "lucide-react";
 import { apiRequest } from "@/lib/queryClient";
 import { useTranslation } from "@/lib/i18n";
@@ -226,7 +227,7 @@ export default function AdminInvitations() {
                           {inv.email}
                         </p>
                         <p className="text-xs text-muted-foreground">
-                          {inv.role} &middot; {new Date(inv.createdAt).toLocaleDateString()}
+                          {inv.role} &middot; {formatDate(inv.createdAt)}
                         </p>
                       </div>
                     </div>

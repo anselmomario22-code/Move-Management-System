@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useMoves, useUpdateMoveStatus } from "@/hooks/use-moves";
 import { useProfile, useToggleAvailability } from "@/hooks/use-profiles";
+import { formatDate } from "@/lib/date-format";
 import { MoveCard } from "@/components/MoveCard";
 import { ProofOfDelivery } from "@/components/ProofOfDelivery";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -474,7 +475,7 @@ export default function DriverDashboard() {
                   <p className="text-xs text-muted-foreground mb-1">Member Since</p>
                   <p className="text-sm font-semibold" data-testid="text-member-since">
                     {stats.memberSince
-                      ? new Date(stats.memberSince).toLocaleDateString()
+                      ? formatDate(stats.memberSince)
                       : '-'}
                   </p>
                 </div>

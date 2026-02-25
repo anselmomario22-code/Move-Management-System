@@ -6,6 +6,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useTranslation } from "@/lib/i18n";
 import { formatAdminCurrency, initExchangeRates, getExchangeRateDate } from "@/lib/currency";
+import { formatDate } from "@/lib/date-format";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -263,7 +264,7 @@ function AppUserManager({ appSource, badgeColor }: { appSource: string; badgeCol
                   {user.createdAt && (
                     <span className="text-xs text-muted-foreground hidden sm:flex items-center gap-1">
                       <Calendar className="w-3 h-3" />
-                      {new Date(user.createdAt).toLocaleDateString("pt-BR")}
+                      {formatDate(user.createdAt)}
                     </span>
                   )}
                   <Button variant="ghost" size="sm" onClick={() => openEdit(user)} data-testid={`button-edit-user-${user.id}`}>

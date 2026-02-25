@@ -7,6 +7,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { formatCurrency } from "@/lib/currency";
+import { formatDate } from "@/lib/date-format";
 import { useTranslation } from "@/lib/i18n";
 import { CreditCard, Smartphone, Banknote, CheckCircle2, Copy, Loader2, QrCode, FileText, Building2, Globe, Wallet } from "lucide-react";
 import { SiApplepay, SiGooglepay } from "react-icons/si";
@@ -180,7 +181,7 @@ export function PaymentDialog({ move, open, onOpenChange, userEmail, countryCode
               <div className="flex justify-between text-xs">
                 <span className="text-muted-foreground">{t("payment.dueDate")}:</span>
                 <span className="text-foreground font-medium">
-                  {new Date(boletoData.dueDate + 'T12:00:00').toLocaleDateString('pt-BR')}
+                  {formatDate(boletoData.dueDate + 'T12:00:00')}
                 </span>
               </div>
             )}
