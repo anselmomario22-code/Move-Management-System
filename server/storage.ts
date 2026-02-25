@@ -88,6 +88,36 @@ export interface IStorage {
   getWithdrawalRequests(filters?: { userId?: string; status?: string }): Promise<WithdrawalRequest[]>;
   updateWithdrawalRequest(id: number, updates: Partial<WithdrawalRequest>): Promise<WithdrawalRequest>;
   getFinancialSummary(): Promise<{ totalRevenue: number; totalWithdrawals: number; pendingWithdrawals: number; platformBalance: number }>;
+  getCustomerStats(profileId: number): Promise<{
+    totalOrders: number;
+    activeOrders: number;
+    completedOrders: number;
+    cancelledOrders: number;
+    totalSpent: number;
+    avgOrderValue: number;
+    memberSince: Date | null;
+    estimatedSavings: number;
+  }>;
+  getDriverStats(profileId: number): Promise<{
+    totalJobs: number;
+    activeJobs: number;
+    completedJobs: number;
+    totalEarnings: number;
+    pendingEarnings: number;
+    avgRating: number;
+    totalReviews: number;
+    memberSince: Date | null;
+    thisMonthEarnings: number;
+    thisMonthJobs: number;
+    onlineStatus: boolean;
+  }>;
+  getStatsByApp(): Promise<{
+    web_app: { users: number; customers: number; drivers: number; moves: number; revenue: number };
+    customer_app: { users: number; customers: number; drivers: number; moves: number; revenue: number };
+    driver_app: { users: number; customers: number; drivers: number; moves: number; revenue: number };
+    totals: { users: number; customers: number; drivers: number; moves: number; revenue: number; driversOnline: number; activeMoves: number; completedToday: number; failedPayments: number };
+  }>;
+  getProfilesByApp(appSource: string): Promise<ProfileWithUser[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -707,6 +737,166 @@ export class DatabaseStorage implements IStorage {
       pendingWithdrawals,
       platformBalance: totalRevenue - totalWithdrawals,
     };
+  }
+
+  async getCustomerStats(profileId: number) {
+    const [totalResult] = await db.select({ count: sql<number>`count(*)` }).from(moves).where(eq(moves.customerId, profileId));
+    const [activeResult] = await db.select({ count: sql<number>`count(*)` }).from(moves).where(
+      and(eq(moves.customerId, profileId), or(eq(moves.status, 'pending'), eq(moves.status, 'accepted'), eq(moves.status, 'in_progress')))
+    );
+    const [completedResult] = await db.select({ count: sql<number>`count(*)` }).from(moves).where(
+      and(eq(moves.customerId, profileId), eq(moves.status, 'completed'))
+    );
+    const [cancelledResult] = await db.select({ count: sql<number>`count(*)` }).from(moves).where(
+      and(eq(moves.customerId, profileId), eq(moves.status, 'cancelled'))
+    );
+    const [spentResult] = await db.select({ sum: sql<number>`coalesce(sum(price), 0)` }).from(moves).where(
+      and(eq(moves.customerId, profileId), eq(moves.status, 'completed'))
+    );
+
+    const totalOrders = Number(totalResult?.count || 0);
+    const totalSpent = Number(spentResult?.sum || 0);
+    const avgOrderValue = totalOrders > 0 ? Math.round(totalSpent / totalOrders) : 0;
+    const estimatedSavings = Math.round(totalSpent * 0.15);
+
+    const profile = await this.getProfileById(profileId);
+
+    return {
+      totalOrders,
+      activeOrders: Number(activeResult?.count || 0),
+      completedOrders: Number(completedResult?.count || 0),
+      cancelledOrders: Number(cancelledResult?.count || 0),
+      totalSpent,
+      avgOrderValue,
+      memberSince: profile?.createdAt || null,
+      estimatedSavings,
+    };
+  }
+
+  async getDriverStats(profileId: number) {
+    const [totalResult] = await db.select({ count: sql<number>`count(*)` }).from(moves).where(eq(moves.driverId, profileId));
+    const [activeResult] = await db.select({ count: sql<number>`count(*)` }).from(moves).where(
+      and(eq(moves.driverId, profileId), or(eq(moves.status, 'accepted'), eq(moves.status, 'in_progress')))
+    );
+    const [completedResult] = await db.select({ count: sql<number>`count(*)` }).from(moves).where(
+      and(eq(moves.driverId, profileId), eq(moves.status, 'completed'))
+    );
+
+    const profile = await this.getProfileById(profileId);
+
+    const monthStart = new Date();
+    monthStart.setDate(1);
+    monthStart.setHours(0, 0, 0, 0);
+
+    const [monthEarningsResult] = await db.select({ sum: sql<number>`coalesce(sum(price), 0)` }).from(moves).where(
+      and(eq(moves.driverId, profileId), eq(moves.status, 'completed'), gte(moves.completedAt, monthStart))
+    );
+    const [monthJobsResult] = await db.select({ count: sql<number>`count(*)` }).from(moves).where(
+      and(eq(moves.driverId, profileId), eq(moves.status, 'completed'), gte(moves.completedAt, monthStart))
+    );
+
+    const [reviewsResult] = await db.select({ 
+      count: sql<number>`count(*)`,
+      avg: sql<number>`coalesce(avg(rating), 0)` 
+    }).from(reviews).where(eq(reviews.driverId, profileId));
+
+    return {
+      totalJobs: Number(totalResult?.count || 0),
+      activeJobs: Number(activeResult?.count || 0),
+      completedJobs: Number(completedResult?.count || 0),
+      totalEarnings: Number(profile?.totalEarnings || 0),
+      pendingEarnings: Number(profile?.pendingEarnings || 0),
+      avgRating: Number(reviewsResult?.avg || profile?.rating || 5.0),
+      totalReviews: Number(reviewsResult?.count || 0),
+      memberSince: profile?.createdAt || null,
+      thisMonthEarnings: Math.round(Number(monthEarningsResult?.sum || 0) * 0.8),
+      thisMonthJobs: Number(monthJobsResult?.count || 0),
+      onlineStatus: profile?.isAvailable || false,
+    };
+  }
+
+  async getStatsByApp() {
+    const appSources = ['web_app', 'customer_app', 'driver_app'] as const;
+    const result: any = {};
+
+    for (const source of appSources) {
+      const [usersCount] = await db.select({ count: sql<number>`count(*)` }).from(profiles).where(eq(profiles.registeredFrom, source));
+      const [customersCount] = await db.select({ count: sql<number>`count(*)` }).from(profiles).where(
+        and(eq(profiles.registeredFrom, source), eq(profiles.role, 'customer'))
+      );
+      const [driversCount] = await db.select({ count: sql<number>`count(*)` }).from(profiles).where(
+        and(eq(profiles.registeredFrom, source), or(eq(profiles.role, 'driver'), eq(profiles.canBeDriver, true)))
+      );
+
+      const profileIds = await db.select({ id: profiles.id }).from(profiles).where(eq(profiles.registeredFrom, source));
+      const ids = profileIds.map(p => p.id);
+
+      let movesCount = 0;
+      let revenue = 0;
+      if (ids.length > 0) {
+        const [mc] = await db.select({ count: sql<number>`count(*)` }).from(moves).where(inArray(moves.customerId, ids));
+        const [rev] = await db.select({ sum: sql<number>`coalesce(sum(price), 0)` }).from(moves).where(
+          and(inArray(moves.customerId, ids), eq(moves.status, 'completed'))
+        );
+        movesCount = Number(mc?.count || 0);
+        revenue = Number(rev?.sum || 0);
+      }
+
+      result[source] = {
+        users: Number(usersCount?.count || 0),
+        customers: Number(customersCount?.count || 0),
+        drivers: Number(driversCount?.count || 0),
+        moves: movesCount,
+        revenue,
+      };
+    }
+
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+
+    const [totalUsers] = await db.select({ count: sql<number>`count(*)` }).from(profiles);
+    const [totalCustomers] = await db.select({ count: sql<number>`count(*)` }).from(profiles).where(eq(profiles.role, 'customer'));
+    const [totalDrivers] = await db.select({ count: sql<number>`count(*)` }).from(profiles).where(
+      or(eq(profiles.role, 'driver'), eq(profiles.canBeDriver, true))
+    );
+    const [totalMoves] = await db.select({ count: sql<number>`count(*)` }).from(moves);
+    const [totalRevenue] = await db.select({ sum: sql<number>`coalesce(sum(price), 0)` }).from(moves).where(eq(moves.status, 'completed'));
+    const [driversOnline] = await db.select({ count: sql<number>`count(*)` }).from(profiles).where(
+      and(or(eq(profiles.role, 'driver'), eq(profiles.canBeDriver, true)), eq(profiles.isAvailable, true))
+    );
+    const [activeMoves] = await db.select({ count: sql<number>`count(*)` }).from(moves).where(
+      or(eq(moves.status, 'pending'), eq(moves.status, 'accepted'), eq(moves.status, 'in_progress'))
+    );
+    const [completedToday] = await db.select({ count: sql<number>`count(*)` }).from(moves).where(
+      and(eq(moves.status, 'completed'), gte(moves.completedAt, today))
+    );
+    const [failedPayments] = await db.select({ count: sql<number>`count(*)` }).from(payments).where(eq(payments.status, 'failed'));
+
+    result.totals = {
+      users: Number(totalUsers?.count || 0),
+      customers: Number(totalCustomers?.count || 0),
+      drivers: Number(totalDrivers?.count || 0),
+      moves: Number(totalMoves?.count || 0),
+      revenue: Number(totalRevenue?.sum || 0),
+      driversOnline: Number(driversOnline?.count || 0),
+      activeMoves: Number(activeMoves?.count || 0),
+      completedToday: Number(completedToday?.count || 0),
+      failedPayments: Number(failedPayments?.count || 0),
+    };
+
+    return result;
+  }
+
+  async getProfilesByApp(appSource: string): Promise<ProfileWithUser[]> {
+    const result = await db.query.profiles.findMany({
+      where: eq(profiles.registeredFrom, appSource as any),
+      with: {
+        user: true,
+        vehicleType: true,
+      },
+      orderBy: desc(profiles.createdAt),
+    });
+    return result as ProfileWithUser[];
   }
 }
 

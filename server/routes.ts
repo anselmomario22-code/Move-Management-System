@@ -2496,6 +2496,52 @@ export async function registerRoutes(
     res.json(stats);
   });
 
+  app.get("/api/dashboard/customer-stats", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const profile = await storage.getProfile(userId);
+      if (!profile) return res.status(404).json({ message: "Profile not found" });
+      const stats = await storage.getCustomerStats(profile.id);
+      res.json(stats);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.get("/api/dashboard/driver-stats", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const driverProfile = await storage.getProfileByRole(userId, 'driver');
+      if (!driverProfile) return res.status(404).json({ message: "Driver profile not found" });
+      const stats = await storage.getDriverStats(driverProfile.id);
+      res.json(stats);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.get("/api/admin/stats-by-app", isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const stats = await storage.getStatsByApp();
+      res.json(stats);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.get("/api/admin/users-by-app/:appSource", isAuthenticated, isAdmin, async (req: any, res) => {
+    try {
+      const { appSource } = req.params;
+      if (!['web_app', 'customer_app', 'driver_app'].includes(appSource)) {
+        return res.status(400).json({ message: "Invalid app source" });
+      }
+      const profiles = await storage.getProfilesByApp(appSource);
+      res.json(profiles);
+    } catch (error: any) {
+      res.status(500).json({ message: error.message });
+    }
+  });
+
   // ============================================
   // ADMIN ROUTES
   // ============================================

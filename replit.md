@@ -66,8 +66,37 @@ Leverages Replit OpenID Connect. User records are upserted on login, and a profi
 ### Dual-Role System
 Users can hold customer, driver, and admin roles simultaneously under a single email. The system supports applying for driver status, and approved users can switch roles via a dedicated UI component.
 
+### Three-App Integrated Architecture
+The platform consists of 3 interconnected apps sharing a single PostgreSQL database:
+- **Web App**: Main portal with customer dashboard, driver dashboard, and admin control center
+- **App Cliente (Customer App)**: Dedicated customer experience for booking and tracking
+- **App Driver (Driver App)**: Dedicated driver experience for job management and earnings
+All data changes sync instantly across all 3 apps via shared database. The `registeredFrom` field on profiles tracks origin (web_app, customer_app, driver_app).
+
+### Customer Dashboard
+Comprehensive dashboard (`CustomerDashboard.tsx`) with:
+- Summary cards: Total orders, active orders, total spent, estimated savings vs competitors
+- Tabs: Overview (recent orders, spending summary, quick actions), My Orders (active/history with MoveCard), My Profile (personal info)
+- Stats fetched from `GET /api/dashboard/customer-stats`
+
+### Driver Dashboard
+Complete driver experience (`DriverDashboard.tsx`) with:
+- Summary cards: Total/pending/month earnings, completed jobs, average rating, month jobs
+- Availability toggle (online/offline), live GPS tracking for in-progress jobs
+- Tabs: Overview, Active Jobs, History, Earnings (commission breakdown 80/20), Profile
+- Stats fetched from `GET /api/dashboard/driver-stats`
+
+### Admin Control Center
+Unified admin dashboard (`AdminDashboard.tsx`) organized by app tabs:
+- **Todos os Apps**: Global KPIs (users, moves, revenue, drivers online), quick navigation to all admin pages, recent shipments, platform settings
+- **Web App** (blue badge): Users/stats filtered by registeredFrom='web_app'
+- **App Cliente** (teal badge): Users/stats filtered by registeredFrom='customer_app'
+- **App Driver** (orange badge): Users/stats filtered by registeredFrom='driver_app'
+- Stats fetched from `GET /api/admin/stats-by-app`, users from `GET /api/admin/users-by-app/:appSource`
+- Admin manages ALL 3 apps from this single interface
+
 ### Admin System
-Features include a bootstrap process for the first admin, `AdminGuard` for frontend route protection, `isAdmin` middleware for backend endpoint security, and audit logging for all admin actions. The admin dashboard provides KPIs and management interfaces for shipments, drivers, pricing, and countries.
+Features include a bootstrap process for the first admin, `AdminGuard` for frontend route protection, `isAdmin` middleware for backend endpoint security, and audit logging for all admin actions.
 
 ### Payment Processing
 Dual-provider payment system with country-based routing:
