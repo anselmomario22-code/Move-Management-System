@@ -525,6 +525,12 @@ export default function AdminDashboard() {
     staleTime: 5000,
   });
 
+  const { data: exchangeRatesData } = useQuery<{ rates: Record<string, number>; date: string }>({
+    queryKey: ["/api/exchange-rates"],
+    enabled: isAdmin,
+    staleTime: 6 * 60 * 60 * 1000,
+  });
+
   const { data: allSettings } = useQuery<PlatformSetting[]>({
     queryKey: ["/api/settings"],
     enabled: isAdmin,
@@ -639,13 +645,36 @@ export default function AdminDashboard() {
               Gerencie todos os aplicativos da plataforma em um único lugar
             </p>
           </div>
-          <Badge variant="outline" className="flex items-center gap-1.5 text-xs px-3 py-1.5 shrink-0" data-testid="badge-admin-currency">
-            <DollarSign className="h-3 w-3" />
-            Valores em USD
-            {getExchangeRateDate() && (
-              <span className="text-muted-foreground ml-1">({getExchangeRateDate()})</span>
-            )}
-          </Badge>
+          <div className="flex flex-col items-end gap-2 shrink-0">
+            <Badge variant="outline" className="flex items-center gap-1.5 text-xs px-3 py-1.5" data-testid="badge-admin-currency">
+              <DollarSign className="h-3 w-3" />
+              Valores em USD
+              {getExchangeRateDate() && (
+                <span className="text-muted-foreground ml-1">({getExchangeRateDate()})</span>
+              )}
+            </Badge>
+            <div className="flex items-center gap-2 flex-wrap" data-testid="exchange-rates-display">
+              {[
+                { from: "USD", to: "BRL", flag: "🇧🇷" },
+                { from: "USD", to: "EUR", flag: "🇪🇺" },
+                { from: "USD", to: "AED", flag: "🇦🇪" },
+              ].map(({ from, to, flag }) => {
+                const rate = exchangeRatesData?.rates?.[to];
+                return (
+                  <div
+                    key={to}
+                    className="flex items-center gap-1.5 bg-muted/50 border rounded-md px-2.5 py-1.5"
+                    data-testid={`rate-${to}`}
+                  >
+                    <span className="text-sm">{flag}</span>
+                    <span className="text-xs font-medium text-foreground">
+                      1 {from} = {rate ? rate.toFixed(2) : "..."} {to}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
         </div>
       </div>
 

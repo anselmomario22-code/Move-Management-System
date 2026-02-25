@@ -296,6 +296,10 @@ export function getExchangeRateDate(): string {
   return exchangeRateCache?.date || "";
 }
 
+export function getExchangeRate(currency: string): number | null {
+  return exchangeRateCache?.rates?.[currency] ?? null;
+}
+
 export function getUserCurrencyCode(): string {
   return detectUserCurrency().currency;
 }
