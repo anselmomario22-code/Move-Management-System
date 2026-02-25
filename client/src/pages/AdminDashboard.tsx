@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { useProfile } from "@/hooks/use-profiles";
@@ -6,39 +6,24 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useTranslation } from "@/lib/i18n";
 import { formatCurrency } from "@/lib/currency";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Link } from "wouter";
 import { RoleSwitchBanner } from "@/components/RoleSwitchBanner";
+import type { PlatformSetting } from "@shared/schema";
 import {
-  Package,
-  Truck,
-  CheckCircle,
-  DollarSign,
-  Users,
-  AlertTriangle,
-  Shield,
-  Loader2,
-  ArrowRight,
-  Settings,
-  MapPin,
-  Globe,
-  Smartphone,
-  Car,
-  UserCheck,
-  UserPlus,
-  Activity,
-  BarChart3,
-  Mail,
-  FileText,
-  CreditCard,
-  Phone,
-  Calendar,
+  Package, Truck, CheckCircle, DollarSign, Users, AlertTriangle, Shield,
+  Loader2, ArrowRight, Settings, MapPin, Globe, Smartphone, Car, UserCheck,
+  UserPlus, Activity, BarChart3, Mail, FileText, CreditCard, Phone, Calendar,
+  Save, Trash2, Edit, Eye, Search, ChevronDown, ChevronUp, X,
 } from "lucide-react";
 
 interface AppStats {
@@ -66,113 +51,69 @@ interface StatsByApp {
   };
 }
 
-interface ProfileWithUser {
+interface AppUser {
   id: number;
   userId: string;
-  firstName: string;
-  lastName: string;
-  email?: string;
-  phone?: string;
   role: string;
-  avatarUrl?: string;
-  registeredFrom?: string;
+  phone?: string;
   verificationStatus?: string;
   createdAt?: string;
+  isAvailable?: boolean;
+  registeredFrom?: string;
+  profilePhotoUrl?: string;
+  canBeDriver?: boolean;
+  adminLevel?: string;
+  user?: {
+    id: string;
+    firstName: string;
+    lastName: string;
+    email: string;
+    profileImageUrl?: string;
+  };
 }
 
-function AppUserList({ appSource }: { appSource: string }) {
+interface SettingConfig {
+  key: string;
+  label: string;
+  description: string;
+  type: "number" | "text" | "boolean";
+  defaultValue: string;
+  min?: number;
+  max?: number;
+  unit?: string;
+  appScope: "cross_platform" | "web_app" | "customer_app" | "driver_app";
+}
+
+function AppKpiCards({ stats, isLoading }: { stats?: AppStats; isLoading: boolean }) {
   const { t } = useTranslation();
-  const { data: users, isLoading } = useQuery<ProfileWithUser[]>({
-    queryKey: ["/api/admin/users-by-app", appSource],
-  });
+  const cards = [
+    { title: "Usuários", value: stats?.users ?? 0, icon: Users, testId: "kpi-app-users" },
+    { title: "Clientes", value: stats?.customers ?? 0, icon: UserCheck, testId: "kpi-app-customers" },
+    { title: "Motoristas", value: stats?.drivers ?? 0, icon: Truck, testId: "kpi-app-drivers" },
+    { title: "Pedidos", value: stats?.moves ?? 0, icon: Package, testId: "kpi-app-moves" },
+    { title: "Receita", value: formatCurrency(stats?.revenue ?? 0), icon: DollarSign, testId: "kpi-app-revenue" },
+  ];
 
   if (isLoading) {
     return (
-      <div className="space-y-3">
-        {[1, 2, 3].map((i) => (
-          <Card key={i}>
-            <CardContent className="p-4">
-              <div className="flex items-center gap-3">
-                <div className="h-10 w-10 bg-muted rounded-full animate-pulse" />
-                <div className="flex-1 space-y-2">
-                  <div className="h-4 w-32 bg-muted rounded-md animate-pulse" />
-                  <div className="h-3 w-48 bg-muted rounded-md animate-pulse" />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+        {cards.map((_, i) => (
+          <Card key={i}><CardContent className="p-4"><div className="h-12 bg-muted rounded animate-pulse" /></CardContent></Card>
         ))}
       </div>
     );
   }
 
-  if (!users || users.length === 0) {
-    return (
-      <Card>
-        <CardContent className="p-6 text-center text-muted-foreground" data-testid={`text-no-users-${appSource}`}>
-          {t("admin.noUsersFound")}
-        </CardContent>
-      </Card>
-    );
-  }
-
   return (
-    <div className="space-y-2" data-testid={`user-list-${appSource}`}>
-      <p className="text-sm text-muted-foreground" data-testid={`text-user-count-${appSource}`}>
-        {users.length} user(s)
-      </p>
-      {users.map((user, index) => (
-        <Card key={user.id ?? index} data-testid={`card-user-${appSource}-${user.id ?? index}`}>
-          <CardContent className="flex flex-row flex-wrap items-center justify-between gap-3 p-4">
-            <div className="flex items-center gap-3 min-w-0">
-              <Avatar className="h-10 w-10 shrink-0">
-                <AvatarImage src={user.avatarUrl || undefined} alt={`${user.firstName} ${user.lastName}`} />
-                <AvatarFallback>
-                  {(user.firstName?.[0] || "").toUpperCase()}
-                  {(user.lastName?.[0] || "").toUpperCase()}
-                </AvatarFallback>
-              </Avatar>
-              <div className="min-w-0">
-                <p className="font-medium text-foreground truncate" data-testid={`text-user-name-${user.id}`}>
-                  {user.firstName} {user.lastName}
-                </p>
-                <div className="flex items-center gap-2 flex-wrap">
-                  {user.email && (
-                    <span className="text-sm text-muted-foreground truncate flex items-center gap-1" data-testid={`text-user-email-${user.id}`}>
-                      <Mail className="w-3 h-3 shrink-0" />
-                      {user.email}
-                    </span>
-                  )}
-                  {user.phone && (
-                    <span className="text-sm text-muted-foreground flex items-center gap-1" data-testid={`text-user-phone-${user.id}`}>
-                      <Phone className="w-3 h-3 shrink-0" />
-                      {user.phone}
-                    </span>
-                  )}
-                </div>
-              </div>
+    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+      {cards.map((kpi) => (
+        <Card key={kpi.testId} data-testid={kpi.testId}>
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between mb-1">
+              <span className="text-xs font-medium text-muted-foreground">{kpi.title}</span>
+              <kpi.icon className="h-3.5 w-3.5 text-muted-foreground" />
             </div>
-            <div className="flex items-center gap-2 flex-wrap">
-              <Badge
-                variant="secondary"
-                className="text-xs"
-                data-testid={`badge-user-role-${user.id}`}
-              >
-                {user.role === "admin" ? "Admin" : user.role === "driver" ? "Driver" : "Customer"}
-              </Badge>
-              {user.verificationStatus === "verified" && (
-                <Badge variant="outline" className="text-xs" data-testid={`badge-user-verified-${user.id}`}>
-                  <CheckCircle className="w-3 h-3 mr-1" />
-                  {t("admin.verified")}
-                </Badge>
-              )}
-              {user.createdAt && (
-                <span className="text-xs text-muted-foreground flex items-center gap-1" data-testid={`text-user-date-${user.id}`}>
-                  <Calendar className="w-3 h-3" />
-                  {new Date(user.createdAt).toLocaleDateString()}
-                </span>
-              )}
-            </div>
+            <div className="text-xl font-bold text-foreground">{kpi.value}</div>
           </CardContent>
         </Card>
       ))}
@@ -180,50 +121,379 @@ function AppUserList({ appSource }: { appSource: string }) {
   );
 }
 
-function AppKpiCards({ stats, isLoading }: { stats?: AppStats; isLoading: boolean }) {
+function AppUserManager({ appSource, badgeColor }: { appSource: string; badgeColor: string }) {
+  const { toast } = useToast();
   const { t } = useTranslation();
+  const [searchTerm, setSearchTerm] = useState("");
+  const [editingUser, setEditingUser] = useState<AppUser | null>(null);
+  const [deleteUser, setDeleteUser] = useState<AppUser | null>(null);
+  const [editRole, setEditRole] = useState("");
+  const [editPhone, setEditPhone] = useState("");
+  const [editVerification, setEditVerification] = useState("");
 
-  const cards = [
-    { title: t("admin.users"), value: stats?.users ?? 0, icon: Users, testId: "kpi-app-users" },
-    { title: t("admin.customersRole"), value: stats?.customers ?? 0, icon: UserCheck, testId: "kpi-app-customers" },
-    { title: t("admin.driversRole"), value: stats?.drivers ?? 0, icon: Truck, testId: "kpi-app-drivers" },
-    { title: t("admin.totalShipments"), value: stats?.moves ?? 0, icon: Package, testId: "kpi-app-moves" },
-    { title: t("admin.revenue"), value: formatCurrency(stats?.revenue ?? 0), icon: DollarSign, testId: "kpi-app-revenue" },
-  ];
+  const { data: users, isLoading } = useQuery<AppUser[]>({
+    queryKey: ["/api/admin/users-by-app", appSource],
+    refetchInterval: 10000,
+  });
+
+  const updateProfileMutation = useMutation({
+    mutationFn: async ({ userId, updates }: { userId: string; updates: any }) => {
+      const res = await apiRequest("PATCH", `/api/admin/profiles/${userId}`, updates);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/users-by-app", appSource] });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/stats-by-app"] });
+      toast({ title: "Usuário atualizado com sucesso" });
+      setEditingUser(null);
+    },
+    onError: (error: Error) => {
+      toast({ title: "Erro ao atualizar", description: error.message, variant: "destructive" });
+    },
+  });
+
+  const deleteProfileMutation = useMutation({
+    mutationFn: async ({ userId, profileId }: { userId: string; profileId: number }) => {
+      const res = await apiRequest("DELETE", `/api/admin/profiles/${userId}?profileId=${profileId}`);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/users-by-app", appSource] });
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/stats-by-app"] });
+      toast({ title: "Usuário removido com sucesso" });
+      setDeleteUser(null);
+    },
+    onError: (error: Error) => {
+      toast({ title: "Erro ao remover", description: error.message, variant: "destructive" });
+    },
+  });
+
+  const filteredUsers = users?.filter((u) => {
+    if (!searchTerm) return true;
+    const term = searchTerm.toLowerCase();
+    const name = `${u.user?.firstName || ""} ${u.user?.lastName || ""}`.toLowerCase();
+    const email = (u.user?.email || "").toLowerCase();
+    return name.includes(term) || email.includes(term) || (u.phone || "").includes(term);
+  });
+
+  const openEdit = (user: AppUser) => {
+    setEditingUser(user);
+    setEditRole(user.role);
+    setEditPhone(user.phone || "");
+    setEditVerification(user.verificationStatus || "pending");
+  };
 
   if (isLoading) {
     return (
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-        {cards.map((_, i) => (
-          <Card key={i}>
-            <CardHeader className="flex flex-row items-center justify-between gap-1 space-y-0 pb-2">
-              <div className="h-4 w-20 bg-muted rounded-md animate-pulse" />
-            </CardHeader>
-            <CardContent>
-              <div className="h-7 w-14 bg-muted rounded-md animate-pulse" />
-            </CardContent>
-          </Card>
+      <div className="space-y-2">
+        {[1, 2, 3].map((i) => (
+          <Card key={i}><CardContent className="p-4"><div className="h-12 bg-muted rounded animate-pulse" /></CardContent></Card>
         ))}
       </div>
     );
   }
 
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-      {cards.map((kpi) => (
-        <Card key={kpi.testId} data-testid={kpi.testId}>
-          <CardHeader className="flex flex-row items-center justify-between gap-1 space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              {kpi.title}
-            </CardTitle>
-            <kpi.icon className="h-4 w-4 text-muted-foreground" />
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold text-foreground">{kpi.value}</div>
+    <div className="space-y-4">
+      <div className="flex items-center gap-3 flex-wrap">
+        <div className="relative flex-1 min-w-[200px]">
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Input
+            placeholder="Buscar por nome, email ou telefone..."
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            className="pl-9"
+            data-testid={`input-search-${appSource}`}
+          />
+        </div>
+        <Badge variant="outline" className="text-sm" data-testid={`badge-user-count-${appSource}`}>
+          {filteredUsers?.length || 0} usuário(s)
+        </Badge>
+      </div>
+
+      {!filteredUsers || filteredUsers.length === 0 ? (
+        <Card>
+          <CardContent className="p-8 text-center text-muted-foreground" data-testid={`text-no-users-${appSource}`}>
+            <Users className="h-8 w-8 mx-auto mb-2 opacity-50" />
+            Nenhum usuário encontrado
           </CardContent>
         </Card>
-      ))}
+      ) : (
+        <div className="space-y-2">
+          {filteredUsers.map((user) => (
+            <Card key={user.id} data-testid={`card-user-${appSource}-${user.id}`} className="hover:shadow-sm transition-shadow">
+              <CardContent className="flex items-center justify-between gap-3 p-4">
+                <div className="flex items-center gap-3 min-w-0 flex-1">
+                  <Avatar className="h-10 w-10 shrink-0">
+                    <AvatarImage src={user.profilePhotoUrl || user.user?.profileImageUrl || undefined} />
+                    <AvatarFallback className="text-xs">
+                      {(user.user?.firstName?.[0] || "").toUpperCase()}
+                      {(user.user?.lastName?.[0] || "").toUpperCase()}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-medium text-foreground truncate text-sm" data-testid={`text-user-name-${user.id}`}>
+                      {user.user?.firstName} {user.user?.lastName}
+                    </p>
+                    <div className="flex items-center gap-3 flex-wrap text-xs text-muted-foreground">
+                      {user.user?.email && (
+                        <span className="flex items-center gap-1 truncate">
+                          <Mail className="w-3 h-3 shrink-0" />
+                          {user.user.email}
+                        </span>
+                      )}
+                      {user.phone && (
+                        <span className="flex items-center gap-1">
+                          <Phone className="w-3 h-3 shrink-0" />
+                          {user.phone}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <Badge variant="secondary" className="text-xs" data-testid={`badge-role-${user.id}`}>
+                    {user.role === "admin" ? "Admin" : user.role === "driver" ? "Motorista" : "Cliente"}
+                  </Badge>
+                  {user.verificationStatus === "approved" && (
+                    <Badge className="bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300 text-xs">
+                      <CheckCircle className="w-3 h-3 mr-0.5" /> Verificado
+                    </Badge>
+                  )}
+                  {user.createdAt && (
+                    <span className="text-xs text-muted-foreground hidden sm:flex items-center gap-1">
+                      <Calendar className="w-3 h-3" />
+                      {new Date(user.createdAt).toLocaleDateString("pt-BR")}
+                    </span>
+                  )}
+                  <Button variant="ghost" size="sm" onClick={() => openEdit(user)} data-testid={`button-edit-user-${user.id}`}>
+                    <Edit className="w-3.5 h-3.5" />
+                  </Button>
+                  <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive" onClick={() => setDeleteUser(user)} data-testid={`button-delete-user-${user.id}`}>
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+
+      <Dialog open={!!editingUser} onOpenChange={() => setEditingUser(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Editar Usuário</DialogTitle>
+            <DialogDescription>
+              {editingUser?.user?.firstName} {editingUser?.user?.lastName} - {editingUser?.user?.email}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4 py-4">
+            <div className="space-y-2">
+              <Label>Função</Label>
+              <Select value={editRole} onValueChange={setEditRole}>
+                <SelectTrigger data-testid="select-edit-role"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="customer">Cliente</SelectItem>
+                  <SelectItem value="driver">Motorista</SelectItem>
+                  <SelectItem value="admin">Admin</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="space-y-2">
+              <Label>Telefone</Label>
+              <Input value={editPhone} onChange={(e) => setEditPhone(e.target.value)} data-testid="input-edit-phone" />
+            </div>
+            <div className="space-y-2">
+              <Label>Status de Verificação</Label>
+              <Select value={editVerification} onValueChange={setEditVerification}>
+                <SelectTrigger data-testid="select-edit-verification"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="pending">Pendente</SelectItem>
+                  <SelectItem value="approved">Aprovado</SelectItem>
+                  <SelectItem value="rejected">Rejeitado</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setEditingUser(null)}>Cancelar</Button>
+            <Button
+              onClick={() => {
+                if (editingUser) {
+                  updateProfileMutation.mutate({
+                    userId: editingUser.userId,
+                    updates: { role: editRole, phone: editPhone, verificationStatus: editVerification }
+                  });
+                }
+              }}
+              disabled={updateProfileMutation.isPending}
+              data-testid="button-save-edit"
+            >
+              {updateProfileMutation.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+              Salvar
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!deleteUser} onOpenChange={() => setDeleteUser(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Confirmar Exclusão</DialogTitle>
+            <DialogDescription>
+              Tem certeza que deseja remover o perfil de {deleteUser?.user?.firstName} {deleteUser?.user?.lastName}? Esta ação não pode ser desfeita.
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setDeleteUser(null)}>Cancelar</Button>
+            <Button
+              variant="destructive"
+              onClick={() => deleteUser && deleteProfileMutation.mutate({ userId: deleteUser.userId, profileId: deleteUser.id })}
+              disabled={deleteProfileMutation.isPending}
+              data-testid="button-confirm-delete"
+            >
+              {deleteProfileMutation.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
+              Confirmar Exclusão
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
+  );
+}
+
+function AppSettingsSection({ appScope, settingsConfig, allSettings }: {
+  appScope: string;
+  settingsConfig: SettingConfig[];
+  allSettings?: PlatformSetting[];
+}) {
+  const { toast } = useToast();
+  const [localValues, setLocalValues] = useState<Record<string, string>>({});
+  const [pendingChanges, setPendingChanges] = useState<Set<string>>(new Set());
+
+  const relevantSettings = settingsConfig.filter(
+    (s) => s.appScope === appScope || s.appScope === "cross_platform"
+  );
+
+  useEffect(() => {
+    if (allSettings) {
+      const values: Record<string, string> = {};
+      allSettings.forEach((s) => { values[s.key] = s.value; });
+      relevantSettings.forEach((config) => {
+        if (!values[config.key]) values[config.key] = config.defaultValue;
+      });
+      setLocalValues(values);
+    }
+  }, [allSettings]);
+
+  const updateSettingMutation = useMutation({
+    mutationFn: async ({ key, value }: { key: string; value: string }) => {
+      const res = await apiRequest("PUT", `/api/admin/settings/${key}`, { value });
+      return res.json();
+    },
+    onSuccess: (_data: any, variables: { key: string; value: string }) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/settings"] });
+      setPendingChanges((prev) => {
+        const next = new Set(prev);
+        next.delete(variables.key);
+        return next;
+      });
+      toast({ title: "Configuração salva com sucesso" });
+    },
+    onError: (error: Error) => {
+      toast({ title: "Erro ao salvar", description: error.message, variant: "destructive" });
+    },
+  });
+
+  function handleValueChange(key: string, value: string) {
+    setLocalValues((prev) => ({ ...prev, [key]: value }));
+    setPendingChanges((prev) => new Set(prev).add(key));
+  }
+
+  function handleSave(key: string) {
+    const value = localValues[key];
+    if (value !== undefined) updateSettingMutation.mutate({ key, value });
+  }
+
+  function handleSaveAll() {
+    pendingChanges.forEach((key) => {
+      const value = localValues[key];
+      if (value !== undefined) updateSettingMutation.mutate({ key, value });
+    });
+  }
+
+  if (relevantSettings.length === 0) return null;
+
+  return (
+    <Card data-testid={`card-settings-${appScope}`}>
+      <CardHeader className="pb-3">
+        <div className="flex items-center justify-between">
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Settings className="h-4 w-4 text-primary" />
+            Configurações
+          </CardTitle>
+          {pendingChanges.size > 0 && (
+            <Button size="sm" onClick={handleSaveAll} disabled={updateSettingMutation.isPending} data-testid={`button-save-all-${appScope}`}>
+              {updateSettingMutation.isPending && <Loader2 className="h-3 w-3 mr-1 animate-spin" />}
+              <Save className="h-3 w-3 mr-1" />
+              Salvar ({pendingChanges.size})
+            </Button>
+          )}
+        </div>
+      </CardHeader>
+      <CardContent className="space-y-3">
+        {relevantSettings.map((config) => {
+          const currentValue = localValues[config.key] ?? config.defaultValue;
+          const hasChange = pendingChanges.has(config.key);
+
+          return (
+            <div key={config.key} className="flex flex-col sm:flex-row sm:items-center gap-2 p-3 rounded-lg border bg-muted/30" data-testid={`setting-${config.key}`}>
+              <div className="flex-1 min-w-0">
+                <Label className="text-sm font-medium">{config.label}</Label>
+                <p className="text-xs text-muted-foreground">{config.description}</p>
+              </div>
+              <div className="flex items-center gap-2 shrink-0">
+                {config.type === "boolean" ? (
+                  <div className="flex items-center gap-2">
+                    <Switch
+                      checked={currentValue === "true"}
+                      onCheckedChange={(checked) => handleValueChange(config.key, String(checked))}
+                      data-testid={`switch-${config.key}`}
+                    />
+                    <span className="text-xs text-muted-foreground w-14">
+                      {currentValue === "true" ? "Ativo" : "Inativo"}
+                    </span>
+                  </div>
+                ) : (
+                  <div className="flex items-center gap-1.5">
+                    <Input
+                      type={config.type === "number" ? "number" : "text"}
+                      min={config.min}
+                      max={config.max}
+                      value={currentValue}
+                      onChange={(e) => handleValueChange(config.key, e.target.value)}
+                      className="w-28 h-8 text-sm"
+                      data-testid={`input-${config.key}`}
+                    />
+                    {config.unit && <span className="text-xs text-muted-foreground">{config.unit}</span>}
+                  </div>
+                )}
+                <Button
+                  size="sm"
+                  variant={hasChange ? "default" : "ghost"}
+                  onClick={() => handleSave(config.key)}
+                  disabled={updateSettingMutation.isPending || !hasChange}
+                  className="h-8 w-8 p-0"
+                  data-testid={`button-save-${config.key}`}
+                >
+                  <Save className="h-3 w-3" />
+                </Button>
+              </div>
+            </div>
+          );
+        })}
+      </CardContent>
+    </Card>
   );
 }
 
@@ -233,7 +503,6 @@ export default function AdminDashboard() {
   const { toast } = useToast();
   const { t } = useTranslation();
   const [bootstrapSecret, setBootstrapSecret] = useState("");
-  const [maxDistanceInput, setMaxDistanceInput] = useState("");
   const isAdmin = profile?.role === "admin";
 
   const { data: statsByApp, isLoading: statsByAppLoading } = useQuery<StatsByApp>({
@@ -250,27 +519,10 @@ export default function AdminDashboard() {
     staleTime: 5000,
   });
 
-  const { data: maxDistanceSetting } = useQuery<{ key: string; value: string | null }>({
-    queryKey: ["/api/settings", "max_job_distance_km"],
-    queryFn: async () => {
-      const res = await fetch("/api/settings/max_job_distance_km", { credentials: "include" });
-      return res.json();
-    },
+  const { data: allSettings } = useQuery<PlatformSetting[]>({
+    queryKey: ["/api/settings"],
     enabled: isAdmin,
-  });
-
-  const updateDistanceMutation = useMutation({
-    mutationFn: async (value: string) => {
-      const res = await apiRequest("PUT", "/api/admin/settings/max_job_distance_km", { value });
-      return res.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/settings", "max_job_distance_km"] });
-      toast({ title: t("admin.settingsSaved"), description: t("admin.maxDistanceUpdated") });
-    },
-    onError: (error: Error) => {
-      toast({ title: t("common.error"), description: error.message, variant: "destructive" });
-    },
+    staleTime: 5000,
   });
 
   const bootstrapMutation = useMutation({
@@ -280,20 +532,33 @@ export default function AdminDashboard() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/profiles/me"] });
-      toast({
-        title: t("admin.bootstrap"),
-        description: t("admin.bootstrapDescription"),
-      });
+      toast({ title: "Admin ativado com sucesso" });
       setBootstrapSecret("");
     },
     onError: (error: Error) => {
-      toast({
-        title: t("common.error"),
-        description: error.message,
-        variant: "destructive",
-      });
+      toast({ title: t("common.error"), description: error.message, variant: "destructive" });
     },
   });
+
+  const settingsConfig: SettingConfig[] = [
+    { key: "platform_name", label: "Nome da Plataforma", description: "Nome exibido na plataforma", type: "text", defaultValue: "MAAV Logistics", appScope: "cross_platform" },
+    { key: "support_email", label: "Email de Suporte", description: "Email para contato de suporte", type: "text", defaultValue: "support@maav.com", appScope: "cross_platform" },
+    { key: "support_phone", label: "Telefone de Suporte", description: "Telefone para contato", type: "text", defaultValue: "", appScope: "cross_platform" },
+    { key: "default_currency", label: "Moeda Padrão", description: "Moeda principal da plataforma", type: "text", defaultValue: "BRL", appScope: "cross_platform" },
+    { key: "maintenance_mode", label: "Modo Manutenção", description: "Ativar modo de manutenção para todos os apps", type: "boolean", defaultValue: "false", appScope: "cross_platform" },
+    { key: "max_job_distance_km", label: "Distância Máxima de Trabalho", description: "Raio máximo para busca de trabalhos", type: "number", defaultValue: "100", min: 1, max: 5000, unit: "km", appScope: "driver_app" },
+    { key: "driver_commission_percentage", label: "Comissão do Motorista", description: "Porcentagem que o motorista recebe", type: "number", defaultValue: "80", min: 1, max: 100, unit: "%", appScope: "cross_platform" },
+    { key: "min_driver_rating", label: "Avaliação Mínima do Motorista", description: "Nota mínima para continuar ativo", type: "number", defaultValue: "3.5", min: 1, max: 5, appScope: "driver_app" },
+    { key: "max_active_jobs_per_driver", label: "Máximo de Trabalhos Ativos", description: "Limite de trabalhos simultâneos por motorista", type: "number", defaultValue: "3", min: 1, max: 20, appScope: "driver_app" },
+    { key: "auto_approve_drivers", label: "Aprovar Motoristas Automaticamente", description: "Novos motoristas são aprovados sem revisão", type: "boolean", defaultValue: "false", appScope: "driver_app" },
+    { key: "require_driver_documents", label: "Exigir Documentos", description: "Motoristas devem enviar documentos para aprovação", type: "boolean", defaultValue: "true", appScope: "driver_app" },
+    { key: "cancellation_fee_percentage", label: "Taxa de Cancelamento", description: "Percentual cobrado por cancelamento", type: "number", defaultValue: "5", min: 0, max: 100, unit: "%", appScope: "cross_platform" },
+    { key: "cancellation_grace_period_minutes", label: "Período de Graça para Cancelamento", description: "Minutos sem cobrança de taxa", type: "number", defaultValue: "30", min: 0, max: 1440, unit: "min", appScope: "cross_platform" },
+    { key: "enable_tipping", label: "Habilitar Gorjetas", description: "Permitir que clientes deem gorjetas", type: "boolean", defaultValue: "true", appScope: "customer_app" },
+    { key: "max_active_bookings_per_customer", label: "Máximo de Reservas Ativas", description: "Limite de pedidos simultâneos por cliente", type: "number", defaultValue: "5", min: 1, max: 50, appScope: "customer_app" },
+    { key: "enable_customer_ratings", label: "Habilitar Avaliações", description: "Permitir que clientes avaliem motoristas", type: "boolean", defaultValue: "true", appScope: "customer_app" },
+    { key: "allow_guest_booking", label: "Permitir Reserva sem Cadastro", description: "Visitantes podem fazer pedidos", type: "boolean", defaultValue: "false", appScope: "customer_app" },
+  ];
 
   if (profileLoading) {
     return (
@@ -311,38 +576,14 @@ export default function AdminDashboard() {
           <h1 className="text-2xl font-bold text-foreground" data-testid="text-admin-bootstrap-title">
             {t("admin.adminAccess")}
           </h1>
-          <p className="text-muted-foreground">
-            {t("admin.adminAccessDesc")}
-          </p>
+          <p className="text-muted-foreground">{t("admin.adminAccessDesc")}</p>
         </div>
-
         <Card data-testid="card-admin-bootstrap">
           <CardContent className="pt-6">
-            <form
-              onSubmit={(e) => {
-                e.preventDefault();
-                if (bootstrapSecret.trim()) {
-                  bootstrapMutation.mutate(bootstrapSecret.trim());
-                }
-              }}
-              className="space-y-4"
-            >
-              <Input
-                type="password"
-                placeholder={t("admin.bootstrapSecret")}
-                value={bootstrapSecret}
-                onChange={(e) => setBootstrapSecret(e.target.value)}
-                data-testid="input-bootstrap-secret"
-              />
-              <Button
-                type="submit"
-                className="w-full"
-                disabled={bootstrapMutation.isPending || !bootstrapSecret.trim()}
-                data-testid="button-bootstrap-submit"
-              >
-                {bootstrapMutation.isPending && (
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                )}
+            <form onSubmit={(e) => { e.preventDefault(); if (bootstrapSecret.trim()) bootstrapMutation.mutate(bootstrapSecret.trim()); }} className="space-y-4">
+              <Input type="password" placeholder={t("admin.bootstrapSecret")} value={bootstrapSecret} onChange={(e) => setBootstrapSecret(e.target.value)} data-testid="input-bootstrap-secret" />
+              <Button type="submit" className="w-full" disabled={bootstrapMutation.isPending || !bootstrapSecret.trim()} data-testid="button-bootstrap-submit">
+                {bootstrapMutation.isPending && <Loader2 className="h-4 w-4 mr-2 animate-spin" />}
                 {t("admin.activateAdmin")}
               </Button>
             </form>
@@ -355,111 +596,102 @@ export default function AdminDashboard() {
   const totals = statsByApp?.totals;
 
   const globalKpiCards = [
-    { title: t("admin.users"), value: totals?.users ?? 0, icon: Users, testId: "kpi-total-users" },
-    { title: t("admin.customersRole"), value: totals?.customers ?? 0, icon: UserCheck, testId: "kpi-total-customers" },
-    { title: t("admin.driversRole"), value: totals?.drivers ?? 0, icon: Truck, testId: "kpi-total-drivers" },
-    { title: t("admin.totalShipments"), value: totals?.moves ?? 0, icon: Package, testId: "kpi-total-moves" },
-    { title: t("admin.revenue"), value: formatCurrency(totals?.revenue ?? 0), icon: DollarSign, testId: "kpi-total-revenue" },
-    { title: t("admin.driversOnline"), value: totals?.driversOnline ?? 0, icon: Activity, testId: "kpi-drivers-online" },
-    { title: t("admin.activeShipments"), value: totals?.activeMoves ?? 0, icon: Truck, testId: "kpi-active-moves" },
-    { title: t("admin.completedToday"), value: totals?.completedToday ?? 0, icon: CheckCircle, testId: "kpi-completed-today" },
-    { title: t("admin.failedPayments"), value: totals?.failedPayments ?? 0, icon: AlertTriangle, testId: "kpi-failed-payments" },
+    { title: "Usuários", value: totals?.users ?? 0, icon: Users },
+    { title: "Clientes", value: totals?.customers ?? 0, icon: UserCheck },
+    { title: "Motoristas", value: totals?.drivers ?? 0, icon: Truck },
+    { title: "Pedidos", value: totals?.moves ?? 0, icon: Package },
+    { title: "Receita", value: formatCurrency(totals?.revenue ?? 0), icon: DollarSign },
+    { title: "Motoristas Online", value: totals?.driversOnline ?? 0, icon: Activity },
+    { title: "Pedidos Ativos", value: totals?.activeMoves ?? 0, icon: Truck },
+    { title: "Concluídos Hoje", value: totals?.completedToday ?? 0, icon: CheckCircle },
+    { title: "Pagamentos Falhos", value: totals?.failedPayments ?? 0, icon: AlertTriangle },
   ];
 
   const quickLinks = [
-    { title: t("admin.manageShipments"), href: "/admin/shipments", icon: Package, description: t("admin.manageShipmentsDesc") },
-    { title: t("admin.users"), href: "/admin/users", icon: Users, description: t("admin.usersDesc") },
-    { title: t("admin.driversRole"), href: "/admin/drivers", icon: Truck, description: "Manage drivers" },
-    { title: t("admin.pricingRules"), href: "/admin/pricing", icon: DollarSign, description: t("admin.pricingSimulator") },
-    { title: t("admin.countriesAndCities"), href: "/admin/countries", icon: Globe, description: t("admin.countriesAndCitiesDesc") },
-    { title: t("admin.settingsTitle"), href: "/admin/settings", icon: Settings, description: "Platform settings" },
-    { title: t("admin.invitations"), href: "/admin/invitations", icon: UserPlus, description: "Manage invitations" },
-    { title: "Finance", href: "/admin/finance", icon: CreditCard, description: "Financial overview" },
-    { title: "Reports", href: "/admin/reports", icon: BarChart3, description: "Analytics and reports" },
+    { title: "Gerenciar Pedidos", href: "/admin/shipments", icon: Package, description: "Ver e gerenciar todos os pedidos" },
+    { title: "Usuários", href: "/admin/users", icon: Users, description: "Gerenciar todos os usuários" },
+    { title: "Motoristas", href: "/admin/drivers", icon: Truck, description: "Gerenciar motoristas e documentos" },
+    { title: "Regras de Preço", href: "/admin/pricing", icon: DollarSign, description: "Configurar preços e tarifas" },
+    { title: "Países e Cidades", href: "/admin/countries", icon: Globe, description: "Gerenciar regiões de atuação" },
+    { title: "Convites", href: "/admin/invitations", icon: UserPlus, description: "Enviar convites para novos usuários" },
+    { title: "Finanças", href: "/admin/finance", icon: CreditCard, description: "Visão financeira da plataforma" },
+    { title: "Relatórios", href: "/admin/reports", icon: BarChart3, description: "Análises e relatórios detalhados" },
   ];
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
       <RoleSwitchBanner currentRole="admin" />
 
       <div data-testid="admin-header">
-        <h1 className="text-3xl font-bold text-foreground" data-testid="text-admin-title">
+        <h1 className="text-2xl sm:text-3xl font-bold text-foreground" data-testid="text-admin-title">
           Centro de Controle MAAV
         </h1>
-        <p className="text-muted-foreground mt-1" data-testid="text-admin-description">
-          {t("admin.dashboardDesc")}
+        <p className="text-muted-foreground mt-1 text-sm">
+          Gerencie todos os aplicativos da plataforma em um único lugar
         </p>
       </div>
 
       <Tabs defaultValue="all" className="space-y-6" data-testid="admin-tabs">
-        <TabsList className="grid w-full grid-cols-4" data-testid="admin-tabs-list">
-          <TabsTrigger value="all" data-testid="tab-all-apps">
-            <Globe className="w-4 h-4 mr-1.5 hidden sm:inline-block" />
-            Todos os Apps
-          </TabsTrigger>
-          <TabsTrigger value="web_app" data-testid="tab-web-app">
-            <Globe className="w-4 h-4 mr-1.5 hidden sm:inline-block" />
-            Web App
-          </TabsTrigger>
-          <TabsTrigger value="customer_app" data-testid="tab-customer-app">
-            <Smartphone className="w-4 h-4 mr-1.5 hidden sm:inline-block" />
-            App Cliente
-          </TabsTrigger>
-          <TabsTrigger value="driver_app" data-testid="tab-driver-app">
-            <Car className="w-4 h-4 mr-1.5 hidden sm:inline-block" />
-            App Driver
-          </TabsTrigger>
-        </TabsList>
+        <div className="sticky top-0 z-10 bg-background/95 backdrop-blur-sm pb-2 pt-1 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 border-b">
+          <TabsList className="grid w-full grid-cols-4 h-12" data-testid="admin-tabs-list">
+            <TabsTrigger value="all" className="text-xs sm:text-sm" data-testid="tab-all-apps">
+              <Globe className="w-4 h-4 mr-1 hidden sm:inline-block" />
+              Todos os Apps
+            </TabsTrigger>
+            <TabsTrigger value="web_app" className="text-xs sm:text-sm" data-testid="tab-web-app">
+              <Globe className="w-4 h-4 mr-1 hidden sm:inline-block" />
+              Web App
+            </TabsTrigger>
+            <TabsTrigger value="customer_app" className="text-xs sm:text-sm" data-testid="tab-customer-app">
+              <Smartphone className="w-4 h-4 mr-1 hidden sm:inline-block" />
+              App Cliente
+            </TabsTrigger>
+            <TabsTrigger value="driver_app" className="text-xs sm:text-sm" data-testid="tab-driver-app">
+              <Car className="w-4 h-4 mr-1 hidden sm:inline-block" />
+              App Driver
+            </TabsTrigger>
+          </TabsList>
+        </div>
 
-        <TabsContent value="all" className="space-y-8" data-testid="tab-content-all">
+        {/* ========== TODOS OS APPS ========== */}
+        <TabsContent value="all" className="space-y-6" data-testid="tab-content-all">
           {statsByAppLoading ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-              {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => (
-                <Card key={i}>
-                  <CardHeader className="flex flex-row items-center justify-between gap-1 space-y-0 pb-2">
-                    <div className="h-4 w-24 bg-muted rounded-md animate-pulse" />
-                  </CardHeader>
-                  <CardContent>
-                    <div className="h-7 w-16 bg-muted rounded-md animate-pulse" />
-                  </CardContent>
-                </Card>
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+              {globalKpiCards.map((_, i) => (
+                <Card key={i}><CardContent className="p-4"><div className="h-12 bg-muted rounded animate-pulse" /></CardContent></Card>
               ))}
             </div>
           ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
-              {globalKpiCards.map((kpi) => (
-                <Card key={kpi.testId} data-testid={kpi.testId}>
-                  <CardHeader className="flex flex-row items-center justify-between gap-1 space-y-0 pb-2">
-                    <CardTitle className="text-sm font-medium text-muted-foreground">
-                      {kpi.title}
-                    </CardTitle>
-                    <kpi.icon className="h-4 w-4 text-muted-foreground" />
-                  </CardHeader>
-                  <CardContent>
-                    <div className="text-2xl font-bold text-foreground">{kpi.value}</div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+              {globalKpiCards.map((kpi, i) => (
+                <Card key={i} data-testid={`kpi-global-${i}`}>
+                  <CardContent className="p-4">
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="text-xs font-medium text-muted-foreground">{kpi.title}</span>
+                      <kpi.icon className="h-3.5 w-3.5 text-muted-foreground" />
+                    </div>
+                    <div className="text-xl font-bold text-foreground">{kpi.value}</div>
                   </CardContent>
                 </Card>
               ))}
             </div>
           )}
 
-          <div className="space-y-4">
-            <h2 className="text-xl font-semibold text-foreground" data-testid="text-quick-nav-title">
-              {t("admin.overview")}
-            </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="space-y-3">
+            <h2 className="text-lg font-semibold text-foreground">Navegação Rápida</h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               {quickLinks.map((link) => (
                 <Link key={link.href} href={link.href}>
-                  <Card className="cursor-pointer hover-elevate" data-testid={`card-nav-${link.href.split("/").pop()}`}>
-                    <CardContent className="flex items-center gap-4 p-5">
-                      <div className="bg-primary/10 p-3 rounded-md">
-                        <link.icon className="h-5 w-5 text-primary" />
+                  <Card className="cursor-pointer hover:shadow-md transition-shadow h-full" data-testid={`card-nav-${link.href.split("/").pop()}`}>
+                    <CardContent className="flex items-center gap-3 p-4">
+                      <div className="bg-primary/10 p-2.5 rounded-lg">
+                        <link.icon className="h-4 w-4 text-primary" />
                       </div>
                       <div className="flex-1 min-w-0">
-                        <p className="font-medium text-foreground">{link.title}</p>
-                        <p className="text-sm text-muted-foreground">{link.description}</p>
+                        <p className="font-medium text-sm text-foreground">{link.title}</p>
+                        <p className="text-xs text-muted-foreground truncate">{link.description}</p>
                       </div>
-                      <ArrowRight className="h-4 w-4 text-muted-foreground shrink-0" />
+                      <ArrowRight className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                     </CardContent>
                   </Card>
                 </Link>
@@ -467,40 +699,23 @@ export default function AdminDashboard() {
             </div>
           </div>
 
-          <div className="space-y-4">
-            <h2 className="text-xl font-semibold text-foreground">{t("admin.recentShipments")}</h2>
+          <div className="space-y-3">
+            <h2 className="text-lg font-semibold text-foreground">Pedidos Recentes</h2>
             {shipmentsLoading ? (
-              <div className="space-y-3">
-                {[1, 2, 3].map((i) => (
-                  <Card key={i}>
-                    <CardContent className="p-4">
-                      <div className="h-5 w-full bg-muted rounded-md animate-pulse" />
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
+              <div className="space-y-2">{[1, 2, 3].map((i) => <Card key={i}><CardContent className="p-4"><div className="h-5 bg-muted rounded animate-pulse" /></CardContent></Card>)}</div>
             ) : shipments && shipments.length > 0 ? (
-              <div className="space-y-3">
-                {shipments.slice(0, 10).map((shipment: any, index: number) => (
-                  <Card key={shipment.id ?? index} data-testid={`card-shipment-${shipment.id ?? index}`}>
-                    <CardContent className="flex flex-row flex-wrap items-center justify-between gap-3 p-4">
-                      <div className="flex flex-col gap-1">
-                        <span className="font-medium text-foreground">{t("admin.shipmentDetail")} #{shipment.id}</span>
-                        <span className="text-sm text-muted-foreground">
-                          {shipment.pickupAddress || "N/A"} &rarr; {shipment.dropoffAddress || "N/A"}
-                        </span>
+              <div className="space-y-2">
+                {shipments.slice(0, 8).map((s: any, i: number) => (
+                  <Card key={s.id ?? i} data-testid={`card-shipment-${s.id ?? i}`}>
+                    <CardContent className="flex items-center justify-between gap-3 p-3">
+                      <div className="flex flex-col gap-0.5 min-w-0">
+                        <span className="font-medium text-sm text-foreground">Pedido #{s.orderNumber || s.id}</span>
+                        <span className="text-xs text-muted-foreground truncate">{s.pickupAddress || "N/A"} → {s.dropoffAddress || "N/A"}</span>
                       </div>
-                      <div className="flex items-center gap-2">
-                        {shipment.price != null && (
-                          <span className="text-sm font-medium text-foreground" data-testid={`text-shipment-price-${shipment.id}`}>
-                            {formatCurrency(shipment.price)}
-                          </span>
-                        )}
-                        <Badge
-                          variant={shipment.status === "completed" ? "default" : shipment.status === "cancelled" ? "destructive" : "secondary"}
-                          data-testid={`badge-shipment-status-${shipment.id}`}
-                        >
-                          {shipment.status}
+                      <div className="flex items-center gap-2 shrink-0">
+                        {s.price != null && <span className="text-sm font-medium">{formatCurrency(s.price)}</span>}
+                        <Badge variant={s.status === "completed" ? "default" : s.status === "cancelled" ? "destructive" : "secondary"} className="text-xs">
+                          {s.status}
                         </Badge>
                       </div>
                     </CardContent>
@@ -508,148 +723,80 @@ export default function AdminDashboard() {
                 ))}
               </div>
             ) : (
-              <Card>
-                <CardContent className="p-6 text-center text-muted-foreground">
-                  {t("admin.noShipmentsFound")}
-                </CardContent>
-              </Card>
+              <Card><CardContent className="p-6 text-center text-muted-foreground text-sm">Nenhum pedido encontrado</CardContent></Card>
             )}
           </div>
 
-          <div className="space-y-4">
-            <div className="flex items-center gap-2">
-              <Settings className="h-5 w-5 text-muted-foreground" />
-              <h2 className="text-xl font-semibold text-foreground">{t("admin.platformSettings")}</h2>
-            </div>
-            <Card data-testid="card-platform-settings">
-              <CardContent className="p-5 space-y-4">
-                <div className="flex flex-col sm:flex-row sm:items-end gap-3">
-                  <div className="flex-1 space-y-1.5">
-                    <Label htmlFor="max-distance" className="flex items-center gap-1.5 text-sm font-medium">
-                      <MapPin className="w-3.5 h-3.5 text-primary" />
-                      {t("admin.maxJobDistance")}
-                    </Label>
-                    <p className="text-xs text-muted-foreground">{t("admin.maxJobDistanceDesc")}</p>
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <Input
-                        id="max-distance"
-                        type="number"
-                        min="1"
-                        max="5000"
-                        placeholder={maxDistanceSetting?.value || "100"}
-                        value={maxDistanceInput}
-                        onChange={(e) => setMaxDistanceInput(e.target.value)}
-                        className="w-32"
-                        data-testid="input-max-distance"
-                      />
-                      <span className="text-sm text-muted-foreground">km</span>
-                      <Badge variant="outline" className="text-xs" data-testid="badge-current-distance">
-                        {t("admin.currentValue")}: {maxDistanceSetting?.value || "100"} km
-                      </Badge>
-                    </div>
-                  </div>
-                  <Button
-                    size="sm"
-                    onClick={() => {
-                      if (maxDistanceInput && parseInt(maxDistanceInput) > 0) {
-                        updateDistanceMutation.mutate(maxDistanceInput);
-                        setMaxDistanceInput("");
-                      }
-                    }}
-                    disabled={updateDistanceMutation.isPending || !maxDistanceInput || parseInt(maxDistanceInput) <= 0}
-                    data-testid="button-save-max-distance"
-                  >
-                    {updateDistanceMutation.isPending && <Loader2 className="w-3 h-3 mr-1 animate-spin" />}
-                    {t("common.save")}
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          </div>
+          <AppSettingsSection appScope="cross_platform" settingsConfig={settingsConfig} allSettings={allSettings} />
         </TabsContent>
 
+        {/* ========== WEB APP ========== */}
         <TabsContent value="web_app" className="space-y-6" data-testid="tab-content-web-app">
           <div className="flex items-center gap-3">
-            <Badge className="bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300 no-default-hover-elevate no-default-active-elevate" data-testid="badge-web-app">
+            <Badge className="bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300" data-testid="badge-web-app">
               <Globe className="w-3.5 h-3.5 mr-1" />
               Web App
             </Badge>
-            <h2 className="text-xl font-semibold text-foreground" data-testid="text-web-app-title">Web App</h2>
+            <h2 className="text-xl font-semibold text-foreground">Portal Principal</h2>
           </div>
 
           <AppKpiCards stats={statsByApp?.web_app} isLoading={statsByAppLoading} />
 
-          <div className="flex items-center gap-2 flex-wrap">
-            <Link href="/admin/users">
-              <Button variant="outline" size="sm" data-testid="link-manage-web-users">
-                <Users className="w-4 h-4 mr-1.5" />
-                Manage Web App Users
-              </Button>
-            </Link>
+          <div className="space-y-3">
+            <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
+              <Users className="w-4 h-4" />
+              Usuários do Web App
+            </h3>
+            <AppUserManager appSource="web_app" badgeColor="blue" />
           </div>
 
-          <div className="space-y-4">
-            <h3 className="text-lg font-semibold text-foreground" data-testid="text-web-app-users-title">
-              Users registered from Web App
-            </h3>
-            <AppUserList appSource="web_app" />
-          </div>
+          <AppSettingsSection appScope="web_app" settingsConfig={settingsConfig} allSettings={allSettings} />
         </TabsContent>
 
+        {/* ========== APP CLIENTE ========== */}
         <TabsContent value="customer_app" className="space-y-6" data-testid="tab-content-customer-app">
           <div className="flex items-center gap-3">
-            <Badge className="bg-teal-100 text-teal-700 dark:bg-teal-900 dark:text-teal-300 no-default-hover-elevate no-default-active-elevate" data-testid="badge-customer-app">
+            <Badge className="bg-teal-100 text-teal-700 dark:bg-teal-900 dark:text-teal-300" data-testid="badge-customer-app">
               <Smartphone className="w-3.5 h-3.5 mr-1" />
               App Cliente
             </Badge>
-            <h2 className="text-xl font-semibold text-foreground" data-testid="text-customer-app-title">App Cliente</h2>
+            <h2 className="text-xl font-semibold text-foreground">Aplicativo do Cliente</h2>
           </div>
 
           <AppKpiCards stats={statsByApp?.customer_app} isLoading={statsByAppLoading} />
 
-          <div className="flex items-center gap-2 flex-wrap">
-            <Link href="/admin/users">
-              <Button variant="outline" size="sm" data-testid="link-manage-customer-users">
-                <Users className="w-4 h-4 mr-1.5" />
-                Manage Customer App Users
-              </Button>
-            </Link>
+          <div className="space-y-3">
+            <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
+              <Users className="w-4 h-4" />
+              Usuários do App Cliente
+            </h3>
+            <AppUserManager appSource="customer_app" badgeColor="teal" />
           </div>
 
-          <div className="space-y-4">
-            <h3 className="text-lg font-semibold text-foreground" data-testid="text-customer-app-users-title">
-              Users registered from App Cliente
-            </h3>
-            <AppUserList appSource="customer_app" />
-          </div>
+          <AppSettingsSection appScope="customer_app" settingsConfig={settingsConfig} allSettings={allSettings} />
         </TabsContent>
 
+        {/* ========== APP DRIVER ========== */}
         <TabsContent value="driver_app" className="space-y-6" data-testid="tab-content-driver-app">
           <div className="flex items-center gap-3">
-            <Badge className="bg-orange-100 text-orange-700 dark:bg-orange-900 dark:text-orange-300 no-default-hover-elevate no-default-active-elevate" data-testid="badge-driver-app">
+            <Badge className="bg-orange-100 text-orange-700 dark:bg-orange-900 dark:text-orange-300" data-testid="badge-driver-app">
               <Car className="w-3.5 h-3.5 mr-1" />
               App Driver
             </Badge>
-            <h2 className="text-xl font-semibold text-foreground" data-testid="text-driver-app-title">App Driver</h2>
+            <h2 className="text-xl font-semibold text-foreground">Aplicativo do Motorista</h2>
           </div>
 
           <AppKpiCards stats={statsByApp?.driver_app} isLoading={statsByAppLoading} />
 
-          <div className="flex items-center gap-2 flex-wrap">
-            <Link href="/admin/drivers">
-              <Button variant="outline" size="sm" data-testid="link-manage-driver-users">
-                <Truck className="w-4 h-4 mr-1.5" />
-                Manage Driver App Users
-              </Button>
-            </Link>
+          <div className="space-y-3">
+            <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
+              <Users className="w-4 h-4" />
+              Usuários do App Driver
+            </h3>
+            <AppUserManager appSource="driver_app" badgeColor="orange" />
           </div>
 
-          <div className="space-y-4">
-            <h3 className="text-lg font-semibold text-foreground" data-testid="text-driver-app-users-title">
-              Users registered from App Driver
-            </h3>
-            <AppUserList appSource="driver_app" />
-          </div>
+          <AppSettingsSection appScope="driver_app" settingsConfig={settingsConfig} allSettings={allSettings} />
         </TabsContent>
       </Tabs>
     </div>

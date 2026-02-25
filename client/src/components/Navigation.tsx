@@ -72,9 +72,6 @@ export function Navigation() {
                     <AdminNavLink href="/admin/invitations" active={location === "/admin/invitations"} icon={Mail}>
                       {t("admin.invitations") || "Invitations"}
                     </AdminNavLink>
-                    <AdminNavLink href="/admin/settings" active={location === "/admin/settings"} icon={Settings}>
-                      {t("admin.settingsTitle")}
-                    </AdminNavLink>
                     {profile?.adminLevel === 'ultra' && (
                       <>
                         <AdminNavLink href="/admin/finance" active={location === "/admin/finance"} icon={Banknote}>
@@ -215,7 +212,6 @@ export function Navigation() {
               <MobileNavLink href="/admin/shipments" active={location === "/admin/shipments"} icon={Package} label={t("nav.shipments")} />
               <MobileNavLink href="/admin/users" active={location === "/admin/users"} icon={User} label={t("admin.users")} />
               <MobileNavLink href="/admin/drivers" active={location === "/admin/drivers"} icon={Truck} label={t("adminDrivers.title")} />
-              <MobileNavLink href="/admin/settings" active={location === "/admin/settings"} icon={Settings} label={t("admin.settingsTitle")} />
               {profile?.adminLevel === 'ultra' && (
                 <>
                   <MobileNavLink href="/admin/finance" active={location === "/admin/finance"} icon={Banknote} label={t("ultra.financeTitle")} />
