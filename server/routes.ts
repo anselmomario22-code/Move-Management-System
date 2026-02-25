@@ -715,8 +715,13 @@ export async function registerRoutes(
       const driverLat = req.query.lat ? parseFloat(req.query.lat) : null;
       const driverLng = req.query.lng ? parseFloat(req.query.lng) : null;
 
-      const maxDistSetting = await storage.getSetting('max_job_distance_km');
-      const maxDistanceKm = maxDistSetting ? parseFloat(maxDistSetting.value) : 100;
+      const smallVehicles = ['motorcycle', 'sedan'];
+      const isSmallVehicle = smallVehicles.includes(driverVehicleTypeName);
+
+      const distSettingKey = isSmallVehicle ? 'max_job_distance_small_km' : 'max_job_distance_large_km';
+      const distSetting = await storage.getSetting(distSettingKey);
+      const fallbackSetting = await storage.getSetting('max_job_distance_km');
+      const maxDistanceKm = distSetting ? parseFloat(distSetting.value) : (fallbackSetting ? parseFloat(fallbackSetting.value) : 100);
 
       let filteredMoves = vehicleFilteredMoves;
       if (driverLat !== null && driverLng !== null && !isNaN(driverLat) && !isNaN(driverLng)) {
