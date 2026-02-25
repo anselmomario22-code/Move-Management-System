@@ -3404,17 +3404,17 @@ export async function registerRoutes(
   app.put('/api/admin/settings/:key', isAuthenticated, isAdmin, async (req: any, res) => {
     try {
       const { value, description } = req.body;
-      if (value === undefined || value === null || value === '' || isNaN(Number(value)) || Number(value) < 0) {
-        return res.status(400).json({ message: "Invalid value" });
+      if (value === undefined || value === null) {
+        return res.status(400).json({ message: "Value is required" });
       }
-      const setting = await storage.upsertSetting(req.params.key, value, description);
+      const setting = await storage.upsertSetting(req.params.key, String(value), description);
       const userId = req.user.claims.sub;
       await storage.createAuditLog({
         userId,
         action: 'update_setting',
         entityType: 'platform_setting',
         entityId: req.params.key,
-        details: { value } as any,
+        details: { key: req.params.key, value: String(value) } as any,
       });
       res.json(setting);
     } catch (err) {
@@ -3695,25 +3695,6 @@ export async function registerRoutes(
     if (!setting) {
       return res.json({ key: req.params.key, value: null });
     }
-    res.json(setting);
-  });
-
-  app.put('/api/admin/settings/:key', isAuthenticated, isAdmin, async (req: any, res) => {
-    const { value } = req.body;
-    if (typeof value !== 'string') {
-      return res.status(400).json({ message: "Value must be a string" });
-    }
-    const setting = await storage.upsertSetting(req.params.key, value);
-    
-    const userId = req.user.claims.sub;
-    await storage.createAuditLog({
-      userId,
-      action: 'update_setting',
-      entityType: 'platform_setting',
-      entityId: req.params.key,
-      details: { key: req.params.key, value },
-    });
-    
     res.json(setting);
   });
 
