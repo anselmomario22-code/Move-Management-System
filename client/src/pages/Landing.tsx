@@ -37,6 +37,7 @@ import {
 } from "lucide-react";
 import { useLocation, Link } from "wouter";
 import maavLogo from "@assets/05-maav-logo-site-01_1770369362820.png";
+import maavMascot from "@assets/maav-mascot-arab-cartoon.png";
 import {
   useTranslation,
   localeNames,
@@ -374,34 +375,43 @@ export default function Landing() {
             <div className="relative hidden lg:block">
               <div className="absolute inset-0 bg-gradient-to-tr from-primary/20 to-accent/20 rounded-full blur-3xl -z-10 opacity-60" />
 
-              <Card className="p-8 bg-white/80 dark:bg-card/80 backdrop-blur-sm">
-                <div className="grid grid-cols-2 gap-6">
-                  <div className="text-center p-4 bg-primary/5 rounded-2xl">
-                    <div className="text-3xl font-bold text-primary">10s</div>
-                    <div className="text-sm text-muted-foreground">
-                      {t("landing.avgMatchTime")}
+              <div className="flex flex-col items-center gap-6">
+                <img
+                  src={maavMascot}
+                  alt="MAAV Mascot"
+                  className="w-48 h-48 object-contain drop-shadow-lg animate-bounce-slow"
+                  data-testid="img-maav-mascot"
+                />
+
+                <Card className="p-8 bg-white/80 dark:bg-card/80 backdrop-blur-sm w-full">
+                  <div className="grid grid-cols-2 gap-6">
+                    <div className="text-center p-4 bg-primary/5 rounded-2xl">
+                      <div className="text-3xl font-bold text-primary">10s</div>
+                      <div className="text-sm text-muted-foreground">
+                        {t("landing.avgMatchTime")}
+                      </div>
+                    </div>
+                    <div className="text-center p-4 bg-primary/5 rounded-2xl">
+                      <div className="text-3xl font-bold text-primary">30%</div>
+                      <div className="text-sm text-muted-foreground">
+                        {t("landing.saveVsMarket")}
+                      </div>
+                    </div>
+                    <div className="text-center p-4 bg-primary/5 rounded-2xl">
+                      <div className="text-3xl font-bold text-primary">24/7</div>
+                      <div className="text-sm text-muted-foreground">
+                        {t("landing.alwaysAvailable")}
+                      </div>
+                    </div>
+                    <div className="text-center p-4 bg-primary/5 rounded-2xl">
+                      <div className="text-3xl font-bold text-primary">5K+</div>
+                      <div className="text-sm text-muted-foreground">
+                        {t("landing.activeDrivers")}
+                      </div>
                     </div>
                   </div>
-                  <div className="text-center p-4 bg-primary/5 rounded-2xl">
-                    <div className="text-3xl font-bold text-primary">30%</div>
-                    <div className="text-sm text-muted-foreground">
-                      {t("landing.saveVsMarket")}
-                    </div>
-                  </div>
-                  <div className="text-center p-4 bg-primary/5 rounded-2xl">
-                    <div className="text-3xl font-bold text-primary">24/7</div>
-                    <div className="text-sm text-muted-foreground">
-                      {t("landing.alwaysAvailable")}
-                    </div>
-                  </div>
-                  <div className="text-center p-4 bg-primary/5 rounded-2xl">
-                    <div className="text-3xl font-bold text-primary">5K+</div>
-                    <div className="text-sm text-muted-foreground">
-                      {t("landing.activeDrivers")}
-                    </div>
-                  </div>
-                </div>
-              </Card>
+                </Card>
+              </div>
             </div>
           </div>
         </main>
