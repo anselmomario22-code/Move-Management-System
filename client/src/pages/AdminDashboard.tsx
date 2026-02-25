@@ -637,50 +637,48 @@ export default function AdminDashboard() {
       <RoleSwitchBanner currentRole="admin" />
 
       <div data-testid="admin-header">
-        <div className="flex items-start justify-between flex-wrap gap-2">
+        <div className="flex items-center justify-between flex-wrap gap-3">
           <div>
-            <h1 className="text-2xl sm:text-3xl font-bold text-foreground" data-testid="text-admin-title">
-              Centro de Controle MAAV
+            <h1 className="text-xl sm:text-2xl font-bold text-foreground" data-testid="text-admin-title">
+              Centro de Controle
             </h1>
-            <p className="text-muted-foreground mt-1 text-sm">
-              Gerencie todos os aplicativos da plataforma em um único lugar
+            <p className="text-muted-foreground text-sm">
+              Gerencie todos os aplicativos em um único lugar
             </p>
           </div>
-          <div className="flex flex-col items-end gap-2 shrink-0">
-            <Badge variant="outline" className="flex items-center gap-1.5 text-xs px-3 py-1.5" data-testid="badge-admin-currency">
+          <div className="flex items-center gap-2 flex-wrap" data-testid="exchange-rates-display">
+            <Badge variant="outline" className="flex items-center gap-1.5 text-[10px] px-2 py-1" data-testid="badge-admin-currency">
               <DollarSign className="h-3 w-3" />
-              Valores em USD
+              USD
               {getExchangeRateDate() && (
-                <span className="text-muted-foreground ml-1">({getExchangeRateDate()})</span>
+                <span className="text-muted-foreground">({getExchangeRateDate()})</span>
               )}
             </Badge>
-            <div className="flex items-center gap-2 flex-wrap" data-testid="exchange-rates-display">
-              {[
-                { from: "USD", to: "BRL", flag: "🇧🇷" },
-                { from: "USD", to: "EUR", flag: "🇪🇺" },
-                { from: "USD", to: "AED", flag: "🇦🇪" },
-              ].map(({ from, to, flag }) => {
-                const rate = exchangeRatesData?.rates?.[to];
-                return (
-                  <div
-                    key={to}
-                    className="flex items-center gap-1.5 bg-muted/50 border rounded-md px-2.5 py-1.5"
-                    data-testid={`rate-${to}`}
-                  >
-                    <span className="text-sm">{flag}</span>
-                    <span className="text-xs font-medium text-foreground">
-                      1 {from} = {rate ? rate.toFixed(2) : "..."} {to}
-                    </span>
-                  </div>
-                );
-              })}
-            </div>
+            {[
+              { from: "USD", to: "BRL", flag: "🇧🇷" },
+              { from: "USD", to: "EUR", flag: "🇪🇺" },
+              { from: "USD", to: "AED", flag: "🇦🇪" },
+            ].map(({ from, to, flag }) => {
+              const rate = exchangeRatesData?.rates?.[to];
+              return (
+                <div
+                  key={to}
+                  className="flex items-center gap-1 bg-muted/40 border rounded px-2 py-1"
+                  data-testid={`rate-${to}`}
+                >
+                  <span className="text-xs">{flag}</span>
+                  <span className="text-[11px] font-medium text-foreground">
+                    1 {from} = {rate ? rate.toFixed(2) : "..."} {to}
+                  </span>
+                </div>
+              );
+            })}
           </div>
         </div>
       </div>
 
       <Tabs defaultValue="all" className="space-y-6" data-testid="admin-tabs">
-        <div className="sticky top-0 z-10 bg-background/95 backdrop-blur-sm pb-2 pt-1 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 border-b">
+        <div className="sticky top-14 z-10 bg-background/95 backdrop-blur-sm pb-2 pt-1 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 border-b">
           <TabsList className="grid w-full grid-cols-4 h-12" data-testid="admin-tabs-list">
             <TabsTrigger value="all" className="text-xs sm:text-sm" data-testid="tab-all-apps">
               <Globe className="w-4 h-4 mr-1 hidden sm:inline-block" />
