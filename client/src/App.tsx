@@ -37,6 +37,27 @@ import { useAuth } from "@/hooks/use-auth";
 import { initCurrencyDetection } from "@/lib/currency";
 import { useEffect } from "react";
 
+import vehicleMotorcycleImg from "@assets/images/vehicle-motorcycle.png";
+import vehicleSedanImg from "@assets/images/vehicle-sedan.png";
+import vehicleMinivanImg from "@assets/images/vehicle-minivan.png";
+import vehiclePanelvanImg from "@assets/images/vehicle-panelvan.png";
+import vehicleRefrigeratedImg from "@assets/images/vehicle-refrigerated.png";
+import vehicleLightTruckImg from "@assets/images/vehicle-light-truck.png";
+import vehicleMediumTruckImg from "@assets/images/vehicle-medium-truck.png";
+import vehicleHeavyTruckImg from "@assets/images/vehicle-heavy-truck.png";
+import vehicleFreezerImg from "@assets/images/vehicle-freezer.png";
+
+const vehicleImages = [
+  vehicleMotorcycleImg, vehicleSedanImg, vehicleMinivanImg,
+  vehiclePanelvanImg, vehicleRefrigeratedImg, vehicleLightTruckImg,
+  vehicleMediumTruckImg, vehicleHeavyTruckImg, vehicleFreezerImg,
+];
+
+vehicleImages.forEach((src) => {
+  const img = new Image();
+  img.src = src;
+});
+
 function Router() {
   const { user } = useAuth();
 

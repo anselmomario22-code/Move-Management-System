@@ -840,7 +840,7 @@ export default function ProfileSettings() {
                             </div>
                           )}
                           {imgSrc ? (
-                            <img src={imgSrc} alt={tVehicleName(vt.type)} className="w-[70px] h-[52px] object-contain" />
+                            <img src={imgSrc} alt={tVehicleName(vt.type)} loading="eager" decoding="async" className="w-[70px] h-[52px] object-contain" />
                           ) : (
                             <Package className={`w-6 h-6 ${isSelected ? "text-primary" : "text-muted-foreground"}`} />
                           )}

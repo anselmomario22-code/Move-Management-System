@@ -1025,7 +1025,7 @@ export default function BookMove() {
                               `}
                             >
                               {imgSrc ? (
-                                <img src={imgSrc} alt={tVehicleName(vt.type)} className="w-full h-32 sm:h-36 object-contain mix-blend-multiply dark:mix-blend-screen dark:invert" />
+                                <img src={imgSrc} alt={tVehicleName(vt.type)} loading="eager" decoding="async" className="w-full h-32 sm:h-36 object-contain mix-blend-multiply dark:mix-blend-screen dark:invert" />
                               ) : (
                                 <Truck className={`w-10 h-10 ${isSelected ? 'text-primary' : 'text-muted-foreground'}`} />
                               )}
