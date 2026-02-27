@@ -989,7 +989,7 @@ export default function BookMove() {
           </div>
           <div className="w-full h-2 bg-muted rounded-full overflow-hidden">
             <div
-              className="h-full bg-primary rounded-full transition-all duration-500 ease-out"
+              className="h-full bg-gradient-to-r from-primary to-accent rounded-full transition-all duration-500 ease-out"
               style={{ width: `${((step + 1) / STEPS.length) * 100}%` }}
             />
           </div>
@@ -1046,7 +1046,7 @@ export default function BookMove() {
                 {step === 1 && (
                   <div className="space-y-5 animate-in fade-in duration-300">
                     <div className="flex items-center gap-2 text-lg font-semibold border-b pb-2">
-                      <MapPin className="w-5 h-5 text-primary" />
+                      <MapPin className="w-5 h-5 text-accent" />
                       {t("booking.pickupDropoff")}
                     </div>
 

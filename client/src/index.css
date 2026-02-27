@@ -97,11 +97,20 @@
   }
 
   .glass {
-    @apply bg-white/90 backdrop-blur-md border border-border/30 shadow-lg;
+    @apply bg-white/90 dark:bg-card/90 backdrop-blur-md border border-border/30 shadow-lg;
   }
 
   .glass-card {
-    @apply bg-white rounded-xl border border-border/50 shadow-sm hover:shadow-md transition-all duration-300;
+    @apply bg-white dark:bg-card rounded-xl border border-border/50 shadow-sm hover:shadow-md transition-all duration-300;
+  }
+
+  .accent-highlight {
+    @apply text-accent font-semibold;
+  }
+
+  .brand-divider {
+    @apply h-0.5 w-full rounded-full;
+    background: linear-gradient(to right, hsl(var(--primary)), hsl(var(--accent)));
   }
 }
 

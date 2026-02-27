@@ -176,8 +176,8 @@ export default function CustomerDashboard() {
       formatted: String(activeOrders),
       subtitle: "em andamento",
       icon: Truck,
-      iconColor: "text-blue-600 dark:text-blue-400",
-      iconBg: "bg-blue-100 dark:bg-blue-900/30",
+      iconColor: "text-accent",
+      iconBg: "bg-accent/10",
     },
     {
       id: "total-spent",
@@ -196,8 +196,9 @@ export default function CustomerDashboard() {
       formatted: formatCurrency(estimatedSavings),
       subtitle: "vs concorrentes",
       icon: TrendingDown,
-      iconColor: "text-primary",
-      iconBg: "bg-primary/10",
+      iconColor: "text-accent",
+      iconBg: "bg-accent/10",
+      valueColor: "text-accent",
     },
   ];
 
@@ -250,7 +251,7 @@ export default function CustomerDashboard() {
                 </div>
               </div>
               <div
-                className="text-xl sm:text-2xl font-bold text-foreground"
+                className={`text-xl sm:text-2xl font-bold ${(kpi as any).valueColor || 'text-foreground'}`}
                 data-testid={`text-${kpi.id}`}
               >
                 {kpi.formatted}
@@ -267,7 +268,7 @@ export default function CustomerDashboard() {
         <TabsList className="bg-muted/50 p-1 rounded-md">
           <TabsTrigger
             value="overview"
-            className="rounded-md gap-1.5"
+            className="rounded-md gap-1.5 data-[state=active]:border-b-2 data-[state=active]:border-accent"
             data-testid="tab-overview"
           >
             <LayoutDashboard className="w-4 h-4" />
@@ -275,7 +276,7 @@ export default function CustomerDashboard() {
           </TabsTrigger>
           <TabsTrigger
             value="orders"
-            className="rounded-md gap-1.5"
+            className="rounded-md gap-1.5 data-[state=active]:border-b-2 data-[state=active]:border-accent"
             data-testid="tab-orders"
           >
             <ClipboardList className="w-4 h-4" />
@@ -288,7 +289,7 @@ export default function CustomerDashboard() {
           </TabsTrigger>
           <TabsTrigger
             value="profile"
-            className="rounded-md gap-1.5"
+            className="rounded-md gap-1.5 data-[state=active]:border-b-2 data-[state=active]:border-accent"
             data-testid="tab-profile"
           >
             <UserCircle className="w-4 h-4" />
@@ -415,7 +416,7 @@ export default function CustomerDashboard() {
                       Economia estimada
                     </span>
                     <span
-                      className="text-sm font-bold text-primary"
+                      className="text-sm font-bold text-accent"
                       data-testid="text-savings-summary"
                     >
                       {formatCurrency(estimatedSavings)}
@@ -424,7 +425,7 @@ export default function CustomerDashboard() {
                 </CardContent>
               </Card>
 
-              <Card>
+              <Card className="hover:border-accent/30">
                 <CardHeader>
                   <CardTitle className="text-lg font-semibold">Ações Rápidas</CardTitle>
                 </CardHeader>

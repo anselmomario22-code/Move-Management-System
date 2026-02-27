@@ -183,9 +183,9 @@ export default function DriverDashboard() {
     const hasHalf = rating - fullStars >= 0.5;
     for (let i = 0; i < 5; i++) {
       if (i < fullStars) {
-        stars.push(<Star key={i} className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />);
+        stars.push(<Star key={i} className="w-3.5 h-3.5 fill-accent text-accent" />);
       } else if (i === fullStars && hasHalf) {
-        stars.push(<Star key={i} className="w-3.5 h-3.5 fill-amber-400/50 text-amber-400" />);
+        stars.push(<Star key={i} className="w-3.5 h-3.5 fill-accent/50 text-accent" />);
       } else {
         stars.push(<Star key={i} className="w-3.5 h-3.5 text-muted-foreground/30" />);
       }
@@ -208,17 +208,18 @@ export default function DriverDashboard() {
     {
       id: "pending-earnings",
       icon: Clock,
-      iconClass: "text-amber-600 dark:text-amber-400",
-      bgClass: "bg-amber-100 dark:bg-amber-900/30",
+      iconClass: "text-accent",
+      bgClass: "bg-accent/10",
       label: "Pendente",
       value: formatCurrency(stats.pendingEarnings),
       testId: "card-pending-earnings",
+      valueClass: "text-accent",
     },
     {
       id: "completed-jobs",
       icon: CheckCircle,
-      iconClass: "text-blue-600 dark:text-blue-400",
-      bgClass: "bg-blue-100 dark:bg-blue-900/30",
+      iconClass: "text-primary",
+      bgClass: "bg-primary/10",
       label: "Trabalhos Conclu\u00eddos",
       value: String(stats.completedJobs),
       testId: "card-completed-jobs",
@@ -226,8 +227,8 @@ export default function DriverDashboard() {
     {
       id: "avg-rating",
       icon: Star,
-      iconClass: "text-amber-500",
-      bgClass: "bg-amber-50 dark:bg-amber-900/20",
+      iconClass: "text-accent",
+      bgClass: "bg-accent/10",
       label: "Avalia\u00e7\u00e3o M\u00e9dia",
       value: stats.avgRating > 0 ? stats.avgRating.toFixed(1) : '-',
       testId: "card-avg-rating",
@@ -245,8 +246,8 @@ export default function DriverDashboard() {
     {
       id: "month-jobs",
       icon: BarChart3,
-      iconClass: "text-blue-600 dark:text-blue-400",
-      bgClass: "bg-blue-100 dark:bg-blue-900/30",
+      iconClass: "text-primary",
+      bgClass: "bg-primary/10",
       label: "Trabalhos do M\u00eas",
       value: String(stats.thisMonthJobs),
       testId: "card-month-jobs",
@@ -325,7 +326,7 @@ export default function DriverDashboard() {
                 </div>
                 <p className="text-xs text-muted-foreground font-medium mb-1">{kpi.label}</p>
                 <div className="flex items-center gap-1.5">
-                  <p className="text-lg font-bold text-foreground" data-testid={`text-${kpi.id}`}>
+                  <p className={`text-lg font-bold ${(kpi as any).valueClass || 'text-foreground'}`} data-testid={`text-${kpi.id}`}>
                     {kpi.value}
                   </p>
                   {kpi.extra === "stars" && (
@@ -403,26 +404,26 @@ export default function DriverDashboard() {
 
       <Tabs defaultValue="overview" className="space-y-4">
         <TabsList className="bg-muted/50 p-1 rounded-md flex-wrap">
-          <TabsTrigger value="overview" className="rounded-md gap-1.5" data-testid="tab-overview">
+          <TabsTrigger value="overview" className="rounded-md gap-1.5 data-[state=active]:border-b-2 data-[state=active]:border-accent" data-testid="tab-overview">
             <Eye className="w-4 h-4" />
             <span className="hidden sm:inline">Vis&atilde;o Geral</span>
           </TabsTrigger>
-          <TabsTrigger value="active" className="rounded-md gap-1.5" data-testid="tab-active">
+          <TabsTrigger value="active" className="rounded-md gap-1.5 data-[state=active]:border-b-2 data-[state=active]:border-accent" data-testid="tab-active">
             <Clock className="w-4 h-4" />
             <span className="hidden sm:inline">Trabalhos Ativos</span>
             {activeJobs.length > 0 && (
               <Badge variant="secondary" className="ml-1">{activeJobs.length}</Badge>
             )}
           </TabsTrigger>
-          <TabsTrigger value="history" className="rounded-md gap-1.5" data-testid="tab-history">
+          <TabsTrigger value="history" className="rounded-md gap-1.5 data-[state=active]:border-b-2 data-[state=active]:border-accent" data-testid="tab-history">
             <CheckCircle className="w-4 h-4" />
             <span className="hidden sm:inline">Hist&oacute;rico</span>
           </TabsTrigger>
-          <TabsTrigger value="earnings" className="rounded-md gap-1.5" data-testid="tab-earnings">
+          <TabsTrigger value="earnings" className="rounded-md gap-1.5 data-[state=active]:border-b-2 data-[state=active]:border-accent" data-testid="tab-earnings">
             <Wallet className="w-4 h-4" />
             <span className="hidden sm:inline">Ganhos</span>
           </TabsTrigger>
-          <TabsTrigger value="profile" className="rounded-md gap-1.5" data-testid="tab-profile">
+          <TabsTrigger value="profile" className="rounded-md gap-1.5 data-[state=active]:border-b-2 data-[state=active]:border-accent" data-testid="tab-profile">
             <User className="w-4 h-4" />
             <span className="hidden sm:inline">Meu Perfil</span>
           </TabsTrigger>
@@ -463,7 +464,7 @@ export default function DriverDashboard() {
 
           <div className="grid sm:grid-cols-3 gap-4">
             <Link href="/driver/documents">
-              <Card className="hover-elevate cursor-pointer h-full" data-testid="link-documents">
+              <Card className="hover-elevate cursor-pointer h-full hover:border-accent/30" data-testid="link-documents">
                 <CardContent className="p-4 flex items-center gap-3">
                   <div className="bg-primary/10 p-2.5 rounded-md">
                     <FileText className="w-5 h-5 text-primary" />
@@ -479,7 +480,7 @@ export default function DriverDashboard() {
               </Card>
             </Link>
             <Link href="/driver/earnings">
-              <Card className="hover-elevate cursor-pointer h-full" data-testid="link-earnings">
+              <Card className="hover-elevate cursor-pointer h-full hover:border-accent/30" data-testid="link-earnings">
                 <CardContent className="p-4 flex items-center gap-3">
                   <div className="bg-green-100 dark:bg-green-900/30 p-2.5 rounded-md">
                     <Wallet className="w-5 h-5 text-green-600 dark:text-green-400" />
@@ -494,10 +495,10 @@ export default function DriverDashboard() {
               </Card>
             </Link>
             <Link href="/available-jobs">
-              <Card className="hover-elevate cursor-pointer h-full" data-testid="link-find-jobs">
+              <Card className="hover-elevate cursor-pointer h-full hover:border-accent/30" data-testid="link-find-jobs">
                 <CardContent className="p-4 flex items-center gap-3">
-                  <div className="bg-blue-100 dark:bg-blue-900/30 p-2.5 rounded-md">
-                    <Target className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+                  <div className="bg-accent/10 p-2.5 rounded-md">
+                    <Target className="w-5 h-5 text-accent" />
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold text-sm">Encontrar Trabalhos</p>
@@ -623,12 +624,12 @@ export default function DriverDashboard() {
             <Card data-testid="card-earnings-pending">
               <CardContent className="p-4">
                 <div className="flex items-center gap-2 mb-2">
-                  <div className="p-1.5 rounded-md bg-amber-100 dark:bg-amber-900/30">
-                    <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                  <div className="p-1.5 rounded-md bg-accent/10">
+                    <Clock className="w-4 h-4 text-accent" />
                   </div>
                 </div>
                 <p className="text-xs text-muted-foreground mb-1">Pendente</p>
-                <p className="text-xl font-bold text-amber-600 dark:text-amber-400" data-testid="text-earnings-pending">
+                <p className="text-xl font-bold text-accent" data-testid="text-earnings-pending">
                   {formatCurrency(stats.pendingEarnings)}
                 </p>
               </CardContent>
@@ -671,9 +672,9 @@ export default function DriverDashboard() {
             </CardHeader>
             <CardContent>
               <div className="space-y-3">
-                <div className="flex items-center justify-between p-3 bg-green-50 dark:bg-green-900/20 rounded-md border border-green-200/50 dark:border-green-800/30">
+                <div className="flex items-center justify-between p-3 bg-accent/5 rounded-md border border-accent/20">
                   <span className="text-sm text-muted-foreground">Parte do Motorista</span>
-                  <span className="text-sm font-bold text-green-600 dark:text-green-400" data-testid="text-driver-share">80%</span>
+                  <span className="text-sm font-bold text-accent" data-testid="text-driver-share">80%</span>
                 </div>
                 <div className="flex items-center justify-between p-3 bg-muted/30 rounded-md">
                   <span className="text-sm text-muted-foreground">Taxa da Plataforma</span>

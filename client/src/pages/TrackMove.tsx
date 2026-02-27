@@ -123,8 +123,8 @@ export default function TrackMove() {
                     <div className="bg-muted/50 rounded-xl p-4 relative overflow-hidden">
                       <div className="absolute inset-0 bg-gradient-to-br from-primary/10 to-transparent" />
                       <div className="relative flex items-center gap-3">
-                        <div className="w-12 h-12 bg-primary/20 rounded-full flex items-center justify-center">
-                          <Truck className="w-6 h-6 text-primary" />
+                        <div className="w-12 h-12 bg-accent/20 rounded-full flex items-center justify-center">
+                          <Truck className="w-6 h-6 text-accent" />
                         </div>
                         <div>
                           <p className="font-semibold">{t("track.driverMoving")}</p>
@@ -177,7 +177,7 @@ export default function TrackMove() {
             <CardContent className="space-y-3">
               <div className="flex gap-3">
                 <div className="flex flex-col items-center">
-                  <div className="w-3 h-3 rounded-full bg-green-500" />
+                  <div className="w-3 h-3 rounded-full bg-accent" />
                   <div className="w-0.5 h-10 bg-border" />
                   <div className="w-3 h-3 rounded-full bg-primary" />
                 </div>

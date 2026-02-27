@@ -108,7 +108,7 @@ export default function AdminLogin() {
           </div>
         </div>
 
-        <Card className="p-6">
+        <Card className="p-6 border-t-4 border-t-accent">
           <form onSubmit={handleLogin} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="admin-email">{t("login.email")}</Label>
@@ -172,7 +172,7 @@ export default function AdminLogin() {
 
             <div className="text-center">
               <Link href="/forgot-password">
-                <Button variant="ghost" size="sm" className="text-primary" data-testid="link-admin-forgot-password">
+                <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-accent" data-testid="link-admin-forgot-password">
                   {t("forgotPassword.link")}
                 </Button>
               </Link>

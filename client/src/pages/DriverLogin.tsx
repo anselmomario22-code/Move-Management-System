@@ -114,7 +114,7 @@ export default function DriverLogin() {
           </div>
         </div>
 
-        <Card className="p-6">
+        <Card className="p-6 border-t-4 border-t-accent">
           <form onSubmit={handleLogin} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="email">{t("login.email")}</Label>
@@ -175,7 +175,7 @@ export default function DriverLogin() {
 
             <div className="text-center">
               <Link href="/forgot-password">
-                <Button variant="ghost" size="sm" className="text-primary" data-testid="link-driver-forgot-password">
+                <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-accent" data-testid="link-driver-forgot-password">
                   {t("forgotPassword.link")}
                 </Button>
               </Link>
@@ -184,7 +184,7 @@ export default function DriverLogin() {
 
         </Card>
 
-        <Card className="p-6 border-primary/20 bg-primary/5">
+        <Card className="p-6 border-accent/20 bg-accent/5">
           <div className="text-center space-y-3">
             <p className="text-base font-semibold text-foreground">
               {t("driverLogin.noAccount")}

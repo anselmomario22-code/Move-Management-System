@@ -72,7 +72,7 @@ export function Navigation() {
                           href={link.href}
                           className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
                             active
-                              ? "bg-primary text-primary-foreground"
+                              ? "bg-primary/10 text-primary border-b-2 border-accent"
                               : "text-muted-foreground hover:text-foreground hover:bg-muted"
                           }`}
                           data-testid={`nav-admin-${link.href.split("/").pop()}`}
@@ -99,7 +99,7 @@ export function Navigation() {
                           <DropdownMenuItem
                             key={link.href}
                             onClick={() => setLocation(link.href)}
-                            className={location === link.href ? "bg-primary/10 text-primary" : ""}
+                            className={location === link.href ? "bg-primary/10 text-primary border-l-2 border-accent" : ""}
                             data-testid={`menu-admin-${link.href.split("/").pop()}`}
                           >
                             <link.icon className="w-4 h-4 mr-2" />
@@ -275,7 +275,7 @@ function NavLink({ href, children, active, icon: Icon }: { href: string; childre
       className={`
         flex items-center gap-2 px-3 py-1.5 rounded-md text-sm font-medium transition-colors
         ${active 
-          ? "bg-primary/10 text-primary" 
+          ? "bg-primary/10 text-primary border-b-2 border-accent" 
           : "text-muted-foreground hover:text-foreground hover:bg-muted/50"
         }
       `}
@@ -291,7 +291,7 @@ function MobileNavLink({ href, active, icon: Icon, label }: { href: string; acti
     <Link
       href={href}
       className={`flex flex-col items-center justify-center gap-0.5 px-3 py-1 rounded-md text-xs font-medium transition-colors ${
-        active ? "text-primary" : "text-muted-foreground"
+        active ? "text-primary border-t-2 border-accent" : "text-muted-foreground"
       }`}
       data-testid={`mobile-nav-${label.toLowerCase()}`}
     >

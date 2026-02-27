@@ -308,7 +308,7 @@ export default function Landing() {
         <main className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-20 lg:pt-20 lg:pb-32">
           <div className="grid lg:grid-cols-2 gap-12 items-center">
             <div className="space-y-6">
-              <div className="inline-flex items-center gap-2 bg-primary/10 text-primary px-4 py-2 rounded-full text-sm font-semibold">
+              <div className="inline-flex items-center gap-2 bg-accent/10 text-accent px-4 py-2 rounded-full text-sm font-semibold">
                 <Zap className="w-4 h-4" />
                 {t("landing.tagline")}
               </div>
@@ -382,14 +382,14 @@ export default function Landing() {
                       {t("landing.avgMatchTime")}
                     </div>
                   </div>
-                  <div className="text-center p-4 bg-primary/5 rounded-2xl">
-                    <div className="text-3xl font-bold text-primary">30%</div>
+                  <div className="text-center p-4 bg-accent/5 rounded-2xl">
+                    <div className="text-3xl font-bold text-accent">30%</div>
                     <div className="text-sm text-muted-foreground">
                       {t("landing.saveVsMarket")}
                     </div>
                   </div>
-                  <div className="text-center p-4 bg-primary/5 rounded-2xl">
-                    <div className="text-3xl font-bold text-primary">24/7</div>
+                  <div className="text-center p-4 bg-accent/5 rounded-2xl">
+                    <div className="text-3xl font-bold text-accent">24/7</div>
                     <div className="text-sm text-muted-foreground">
                       {t("landing.alwaysAvailable")}
                     </div>
@@ -429,6 +429,7 @@ export default function Landing() {
                 desc: t("landing.serviceCargoDesc"),
                 testId: "card-service-cargo",
                 serviceType: "cargo",
+                accent: false,
               },
               {
                 icon: Package,
@@ -436,6 +437,7 @@ export default function Landing() {
                 desc: t("landing.servicePackagesDesc"),
                 testId: "card-service-packages",
                 serviceType: "packages",
+                accent: true,
               },
               {
                 icon: Home,
@@ -443,6 +445,7 @@ export default function Landing() {
                 desc: t("landing.serviceMoversDesc"),
                 testId: "card-service-movers",
                 serviceType: "moving",
+                accent: false,
               },
             ].map((service) => (
               <Card
@@ -451,8 +454,8 @@ export default function Landing() {
                 onClick={() => handleShipNow(service.serviceType)}
                 data-testid={service.testId}
               >
-                <div className="w-14 h-14 mb-4 bg-primary/10 rounded-2xl flex items-center justify-center">
-                  <service.icon className="w-7 h-7 text-primary" />
+                <div className={`w-14 h-14 mb-4 rounded-2xl flex items-center justify-center ${service.accent ? 'bg-accent/10' : 'bg-primary/10'}`}>
+                  <service.icon className={`w-7 h-7 ${service.accent ? 'text-accent' : 'text-primary'}`} />
                 </div>
                 <h3 className="font-bold text-lg mb-2">{service.title}</h3>
                 <p className="text-sm text-muted-foreground leading-relaxed">
@@ -508,7 +511,7 @@ export default function Landing() {
                   <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center">
                     <item.icon className="w-7 h-7 text-primary" />
                   </div>
-                  <div className="absolute -top-1 -right-1 w-7 h-7 bg-primary text-primary-foreground rounded-full flex items-center justify-center text-sm font-bold">
+                  <div className="absolute -top-1 -right-1 w-7 h-7 bg-accent text-accent-foreground rounded-full flex items-center justify-center text-sm font-bold">
                     {item.step}
                   </div>
                 </div>
@@ -560,8 +563,8 @@ export default function Landing() {
                 key={i}
                 className="p-6 text-center hover:shadow-lg transition-shadow"
               >
-                <div className="w-14 h-14 mx-auto mb-4 bg-primary/10 rounded-2xl flex items-center justify-center">
-                  <feature.icon className="w-7 h-7 text-primary" />
+                <div className={`w-14 h-14 mx-auto mb-4 rounded-2xl flex items-center justify-center ${i % 2 === 0 ? 'bg-primary/10' : 'bg-accent/10'}`}>
+                  <feature.icon className={`w-7 h-7 ${i % 2 === 0 ? 'text-primary' : 'text-accent'}`} />
                 </div>
                 <h3 className="font-bold text-lg mb-2">{feature.title}</h3>
                 <p className="text-sm text-muted-foreground">{feature.desc}</p>
@@ -571,7 +574,7 @@ export default function Landing() {
         </div>
       </section>
 
-      <section className="py-16 bg-primary" data-testid="section-cta">
+      <section className="py-16 bg-primary border-t-4 border-accent" data-testid="section-cta">
         <div className="max-w-4xl mx-auto px-4 text-center">
           <h2
             className="text-3xl font-display font-bold text-white mb-4"
@@ -608,8 +611,8 @@ export default function Landing() {
       <section className="py-16 bg-muted/30" data-testid="section-quote-request">
         <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-8">
-            <div className="w-14 h-14 mx-auto mb-4 bg-primary/10 rounded-2xl flex items-center justify-center">
-              <FileText className="w-7 h-7 text-primary" />
+            <div className="w-14 h-14 mx-auto mb-4 bg-accent/10 rounded-2xl flex items-center justify-center">
+              <FileText className="w-7 h-7 text-accent" />
             </div>
             <h2 className="text-3xl font-display font-bold mb-3" data-testid="text-quote-title">
               {t("landing.quoteTitle")}

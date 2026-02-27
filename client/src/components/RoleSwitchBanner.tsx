@@ -81,7 +81,7 @@ export function RoleSwitchBanner({ currentRole, stayOnPage }: RoleSwitchBannerPr
   if (availableRoles.length === 0) return null;
 
   return (
-    <div className="flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-primary/5 border border-primary/15" data-testid="role-switch-banner">
+    <div className="flex items-center justify-between gap-3 px-4 py-2.5 rounded-xl bg-accent/5 border border-accent/15" data-testid="role-switch-banner">
       <div className="flex items-center gap-2 min-w-0">
         <ArrowLeftRight className="w-4 h-4 text-primary shrink-0" />
         <span className="text-sm text-foreground truncate">
