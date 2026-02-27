@@ -36,7 +36,7 @@ import {
   FileText,
 } from "lucide-react";
 import { useLocation, Link } from "wouter";
-import maavLogo from "@assets/05-maav-logo-site-01_1770369362820.png";
+import maavLogo from "@assets/0C9D41EE-2908-42C1-83E5-C3F852E06C45_1772201016203.png";
 import {
   useTranslation,
   localeNames,
@@ -191,7 +191,7 @@ export default function Landing() {
 
   return (
     <div className="min-h-screen bg-background font-body selection:bg-primary/20">
-      <div className="relative overflow-hidden bg-gradient-to-br from-primary/5 via-background to-accent/30">
+      <div className="relative overflow-hidden bg-gradient-to-br from-primary/5 via-background to-accent/10">
         <header className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
           <div className="flex items-center">
             <img

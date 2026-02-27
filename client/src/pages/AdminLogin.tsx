@@ -10,7 +10,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useProfile } from "@/hooks/use-profiles";
 import { useTranslation } from "@/lib/i18n";
 import { Loader2, Eye, EyeOff, ArrowLeft, Shield } from "lucide-react";
-import maavLogo from "@assets/05-maav-logo-site-01_1770369362820.png";
+import maavLogo from "@assets/0C9D41EE-2908-42C1-83E5-C3F852E06C45_1772201016203.png";
 
 export default function AdminLogin() {
   const [, setLocation] = useLocation();

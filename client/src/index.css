@@ -5,66 +5,66 @@
 @tailwind utilities;
 
 :root {
-  /* MAAV Logistics Brand — Teal/Cyan + Charcoal */
-  --primary: 174 55% 45%;
+  /* MAAV Logistics Brand — Navy Blue + Subtle Orange (Corporate International) */
+  --primary: 215 45% 28%;
   --primary-foreground: 0 0% 100%;
 
-  --secondary: 210 14% 96%;
-  --secondary-foreground: 210 13% 25%;
+  --secondary: 215 15% 95%;
+  --secondary-foreground: 215 30% 25%;
 
-  --accent: 174 50% 95%;
-  --accent-foreground: 174 55% 32%;
+  --accent: 25 85% 55%;
+  --accent-foreground: 0 0% 100%;
 
   --background: 0 0% 100%;
-  --foreground: 210 10% 18%;
+  --foreground: 215 25% 15%;
 
-  --muted: 210 14% 96%;
-  --muted-foreground: 210 9% 46%;
+  --muted: 215 15% 96%;
+  --muted-foreground: 215 10% 46%;
 
   --card: 0 0% 100%;
-  --card-foreground: 210 10% 18%;
+  --card-foreground: 215 25% 15%;
 
   --popover: 0 0% 100%;
-  --popover-foreground: 210 10% 18%;
+  --popover-foreground: 215 25% 15%;
 
-  --border: 210 13% 91%;
-  --input: 210 13% 91%;
-  --ring: 174 55% 45%;
+  --border: 215 15% 90%;
+  --input: 215 15% 90%;
+  --ring: 215 45% 28%;
 
   --destructive: 0 84% 60%;
   --destructive-foreground: 0 0% 100%;
 
-  --radius: 0.75rem;
+  --radius: 0.5rem;
 
   --font-display: 'Plus Jakarta Sans', sans-serif;
   --font-body: 'Inter', sans-serif;
 }
 
 .dark {
-  --primary: 174 55% 50%;
+  --primary: 215 40% 40%;
   --primary-foreground: 0 0% 100%;
 
-  --secondary: 210 14% 20%;
-  --secondary-foreground: 210 14% 90%;
+  --secondary: 215 20% 18%;
+  --secondary-foreground: 215 15% 90%;
 
-  --accent: 174 40% 15%;
-  --accent-foreground: 174 50% 70%;
+  --accent: 25 80% 50%;
+  --accent-foreground: 0 0% 100%;
 
-  --background: 210 15% 10%;
-  --foreground: 210 14% 95%;
+  --background: 215 25% 8%;
+  --foreground: 215 15% 95%;
 
-  --muted: 210 14% 18%;
-  --muted-foreground: 210 9% 60%;
+  --muted: 215 20% 16%;
+  --muted-foreground: 215 10% 60%;
 
-  --card: 210 14% 14%;
-  --card-foreground: 210 14% 95%;
+  --card: 215 22% 12%;
+  --card-foreground: 215 15% 95%;
 
-  --popover: 210 14% 14%;
-  --popover-foreground: 210 14% 95%;
+  --popover: 215 22% 12%;
+  --popover-foreground: 215 15% 95%;
 
-  --border: 210 13% 22%;
-  --input: 210 13% 22%;
-  --ring: 174 55% 50%;
+  --border: 215 18% 22%;
+  --input: 215 18% 22%;
+  --ring: 215 40% 40%;
 
   --destructive: 0 62% 55%;
   --destructive-foreground: 0 0% 100%;
@@ -97,11 +97,11 @@
   }
 
   .glass {
-    @apply bg-white/80 backdrop-blur-md border border-white/20 shadow-xl;
+    @apply bg-white/90 backdrop-blur-md border border-border/30 shadow-lg;
   }
 
   .glass-card {
-    @apply bg-white rounded-2xl border border-border/50 shadow-sm hover:shadow-md transition-all duration-300;
+    @apply bg-white rounded-xl border border-border/50 shadow-sm hover:shadow-md transition-all duration-300;
   }
 }
 
