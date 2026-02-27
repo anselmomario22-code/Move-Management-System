@@ -4,7 +4,7 @@ import { useProfile } from "@/hooks/use-profiles";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { LayoutDashboard, Truck, LogOut, PlusCircle, UserPlus, FileText, Wallet, Briefcase, Shield, DollarSign, Globe, Package, ChevronDown, Mail, User, Settings, BarChart3, Banknote, Menu } from "lucide-react";
-import maavLogo from "@assets/MAAV_LOGISTICS_no_background_1772204002049.png";
+import maavLogo from "@assets/MAAV_LOGISTICS_no_background_1772204117048.png";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, DropdownMenuLabel } from "@/components/ui/dropdown-menu";
 import { useTranslation, localeNames } from "@/lib/i18n";

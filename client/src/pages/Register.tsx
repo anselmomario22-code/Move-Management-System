@@ -11,7 +11,7 @@ import { useTranslation } from "@/lib/i18n";
 import { getUserCountryCode } from "@/lib/currency";
 import { getRegionalConfig, applyPhoneMask, applyDocumentMask } from "@/lib/regional";
 import { Loader2, Eye, EyeOff, ArrowLeft, UserPlus, CheckCircle2, Mail, Phone, User, Lock, FileText, Globe, LogIn } from "lucide-react";
-import maavLogo from "@assets/MAAV_LOGISTICS_no_background_1772204002049.png";
+import maavLogo from "@assets/MAAV_LOGISTICS_no_background_1772204117048.png";
 import { validatePassword, checkPasswordStrength, getPasswordRequirements } from "@/lib/password-validation";
 import { PhoneCountrySelector, getFullPhoneNumber } from "@/components/PhoneCountrySelector";
 

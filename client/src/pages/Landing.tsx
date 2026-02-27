@@ -36,7 +36,7 @@ import {
   FileText,
 } from "lucide-react";
 import { useLocation, Link } from "wouter";
-import maavLogo from "@assets/MAAV_LOGISTICS_no_background_1772204002049.png";
+import maavLogo from "@assets/MAAV_LOGISTICS_no_background_1772204117048.png";
 import {
   useTranslation,
   localeNames,
@@ -197,7 +197,7 @@ export default function Landing() {
             <img
               src={maavLogo}
               alt="MAAV Logistics"
-              className="h-14 sm:h-16 w-auto object-contain"
+              className="h-16 sm:h-20 w-auto object-contain"
               data-testid="img-landing-logo"
             />
           </div>
