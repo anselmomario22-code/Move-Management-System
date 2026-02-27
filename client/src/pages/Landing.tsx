@@ -197,7 +197,7 @@ export default function Landing() {
             <img
               src={maavLogo}
               alt="MAAV Logistics"
-              className="h-10 sm:h-12 w-auto object-contain"
+              className="h-12 sm:h-14 w-auto object-contain"
               data-testid="img-landing-logo"
             />
           </div>
@@ -294,7 +294,7 @@ export default function Landing() {
                   {t("nav.loginDriver")}
                 </Button>
                 <Button
-                  className="shadow-lg shadow-primary/25"
+                  className="shadow-lg shadow-accent/25 bg-accent hover:bg-accent/90 text-accent-foreground"
                   onClick={() => setLocation("/book")}
                   data-testid="button-get-started"
                 >
@@ -335,7 +335,7 @@ export default function Landing() {
               <div className="flex flex-col sm:flex-row gap-3 pt-2">
                 <Button
                   size="lg"
-                  className="text-base rounded-xl"
+                  className="text-base rounded-xl bg-accent hover:bg-accent/90 text-accent-foreground shadow-lg shadow-accent/25"
                   onClick={() => handleShipNow()}
                   disabled={isLoading}
                   data-testid="button-ship-now"

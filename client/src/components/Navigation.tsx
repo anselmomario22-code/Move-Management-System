@@ -55,7 +55,7 @@ export function Navigation() {
                 <img 
                   src={maavLogo} 
                   alt="MAAV Logistics" 
-                  className="h-8 w-auto object-contain"
+                  className="h-10 w-auto object-contain"
                   data-testid="img-maav-logo"
                 />
               </Link>

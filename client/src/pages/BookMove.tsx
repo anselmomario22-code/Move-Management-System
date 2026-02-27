@@ -982,21 +982,17 @@ export default function BookMove() {
           <h1 className="text-2xl sm:text-3xl font-display font-bold" data-testid="text-page-title">{t("booking.title")}</h1>
         </div>
 
-        <div className="flex justify-between gap-2 mb-6 relative">
-          <div className="absolute top-4 left-0 right-0 h-0.5 bg-border -z-10" />
-          {STEPS.map((label, i) => (
-            <div key={`${label}-${i}`} className="flex flex-col items-center gap-1 bg-background px-1">
-              <div
-                className={`
-                  w-8 h-8 rounded-full flex items-center justify-center font-bold text-sm transition-all
-                  ${step >= i ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground border-2 border-border"}
-                `}
-              >
-                {step > i ? <Check className="w-4 h-4" /> : i + 1}
-              </div>
-              <span className={`text-xs font-medium hidden sm:block ${step >= i ? "text-primary" : "text-muted-foreground"}`}>{label}</span>
-            </div>
-          ))}
+        <div className="mb-6" data-testid="progress-bar">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-sm font-medium text-foreground">{STEPS[step]}</span>
+            <span className="text-xs text-muted-foreground">{step + 1}/{STEPS.length}</span>
+          </div>
+          <div className="w-full h-2 bg-muted rounded-full overflow-hidden">
+            <div
+              className="h-full bg-gradient-to-r from-primary to-accent rounded-full transition-all duration-500 ease-out"
+              style={{ width: `${((step + 1) / STEPS.length) * 100}%` }}
+            />
+          </div>
         </div>
 
         <Card className="border-border shadow-lg">
