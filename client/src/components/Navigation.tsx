@@ -4,7 +4,7 @@ import { useProfile } from "@/hooks/use-profiles";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { LayoutDashboard, Truck, LogOut, PlusCircle, UserPlus, FileText, Wallet, Briefcase, Shield, DollarSign, Globe, Package, ChevronDown, Mail, User, Settings, BarChart3, Banknote, Menu } from "lucide-react";
-import maavLogo from "@assets/0C9D41EE-2908-42C1-83E5-C3F852E06C45_1772201016203.png";
+import maavLogo from "@assets/0C9D41EE-2908-42C1-83E5-C3F852E06C45_1772201751517.jpeg";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuSeparator, DropdownMenuTrigger, DropdownMenuLabel } from "@/components/ui/dropdown-menu";
 import { useTranslation, localeNames } from "@/lib/i18n";
@@ -55,7 +55,7 @@ export function Navigation() {
                 <img 
                   src={maavLogo} 
                   alt="MAAV Logistics" 
-                  className="h-10 w-auto object-contain"
+                  className="h-12 w-auto object-contain"
                   data-testid="img-maav-logo"
                 />
               </Link>

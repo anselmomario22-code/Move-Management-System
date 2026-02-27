@@ -4,6 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import {
@@ -22,8 +24,10 @@ import {
   Mail,
   Phone,
   CreditCard,
-  User,
   Edit,
+  Package,
+  CheckCircle2,
+  Clock,
 } from "lucide-react";
 import { useTranslation } from "@/lib/i18n";
 import { useAuth } from "@/hooks/use-auth";
@@ -96,18 +100,36 @@ export default function CustomerDashboard() {
 
   if (isLoading) {
     return (
-      <div className="max-w-7xl mx-auto px-4 py-8 space-y-6 animate-pulse">
-        <div className="h-10 w-64 bg-muted rounded-lg" />
-        <div className="h-5 w-48 bg-muted rounded-lg" />
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-4">
+            <Skeleton className="w-14 h-14 rounded-full" />
+            <div className="space-y-2">
+              <Skeleton className="h-7 w-56" />
+              <Skeleton className="h-4 w-40" />
+            </div>
+          </div>
+          <Skeleton className="h-10 w-36" />
+        </div>
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
           {[1, 2, 3, 4].map((i) => (
-            <div key={i} className="h-28 bg-muted rounded-md" />
+            <Card key={i}>
+              <CardContent className="p-5">
+                <Skeleton className="h-4 w-24 mb-3" />
+                <Skeleton className="h-8 w-16 mb-1" />
+                <Skeleton className="h-3 w-20" />
+              </CardContent>
+            </Card>
           ))}
         </div>
-        <div className="h-10 w-80 bg-muted rounded-lg" />
-        <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
-          {[1, 2, 3].map((i) => (
-            <div key={i} className="h-64 bg-muted rounded-md" />
+        <Skeleton className="h-10 w-80" />
+        <div className="grid md:grid-cols-2 gap-6">
+          {[1, 2].map((i) => (
+            <Card key={i}>
+              <CardContent className="p-6">
+                <Skeleton className="h-48 w-full" />
+              </CardContent>
+            </Card>
           ))}
         </div>
       </div>
@@ -128,122 +150,117 @@ export default function CustomerDashboard() {
   const estimatedSavings = stats?.estimatedSavings ?? Math.round(totalSpent * 0.15);
 
   const firstName = user.firstName || "";
+  const lastName = user.lastName || "";
+  const initials = `${firstName.charAt(0)}${lastName.charAt(0)}`.toUpperCase() || "U";
   const memberSince = stats?.memberSince
     ? formatDate(stats.memberSince)
     : user.createdAt
       ? formatDate(user.createdAt)
       : "";
 
+  const kpiCards = [
+    {
+      id: "total-orders",
+      label: "Total de Pedidos",
+      value: totalOrders,
+      formatted: String(totalOrders),
+      subtitle: `${stats?.completedOrders ?? 0} completados`,
+      icon: ShoppingBag,
+      iconColor: "text-primary",
+      iconBg: "bg-primary/10",
+    },
+    {
+      id: "active-orders",
+      label: "Pedidos Ativos",
+      value: activeOrders,
+      formatted: String(activeOrders),
+      subtitle: "em andamento",
+      icon: Truck,
+      iconColor: "text-blue-600 dark:text-blue-400",
+      iconBg: "bg-blue-100 dark:bg-blue-900/30",
+    },
+    {
+      id: "total-spent",
+      label: "Total Gasto",
+      value: totalSpent,
+      formatted: formatCurrency(totalSpent),
+      subtitle: `${t("common.total")}`,
+      icon: DollarSign,
+      iconColor: "text-emerald-600 dark:text-emerald-400",
+      iconBg: "bg-emerald-100 dark:bg-emerald-900/30",
+    },
+    {
+      id: "estimated-savings",
+      label: "Economia Estimada",
+      value: estimatedSavings,
+      formatted: formatCurrency(estimatedSavings),
+      subtitle: "vs concorrentes",
+      icon: TrendingDown,
+      iconColor: "text-primary",
+      iconBg: "bg-primary/10",
+    },
+  ];
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
       <RoleSwitchBanner currentRole="customer" />
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1
-            className="text-3xl font-display font-bold text-foreground"
-            data-testid="text-page-title"
-          >
-            {firstName
-              ? `${t("nav.dashboard")} - ${firstName}`
-              : t("nav.dashboard")}
-          </h1>
-          <p className="text-muted-foreground mt-1">
-            {t("customer.myMovesDesc")}
-          </p>
+        <div className="flex items-center gap-4">
+          <Avatar className="w-14 h-14 border-2 border-primary/20">
+            <AvatarFallback className="bg-primary/10 text-primary text-lg font-semibold">
+              {initials}
+            </AvatarFallback>
+          </Avatar>
+          <div>
+            <h1
+              className="text-2xl sm:text-3xl font-bold text-foreground"
+              data-testid="text-page-title"
+            >
+              {firstName ? `Olá, ${firstName}!` : t("nav.dashboard")}
+            </h1>
+            <p className="text-sm text-muted-foreground mt-0.5" data-testid="text-member-since-header">
+              {memberSince
+                ? `Membro desde ${memberSince}`
+                : t("customer.myMovesDesc")}
+            </p>
+          </div>
         </div>
         <Link href="/book">
           <Button
             size="lg"
-            className="shadow-lg shadow-primary/25"
             data-testid="button-book-move"
           >
             <Plus className="w-5 h-5 mr-2" />
-            {t("customer.bookAMove")}
+            Novo Envio
           </Button>
         </Link>
       </div>
 
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <Card data-testid="card-total-orders">
-          <CardHeader className="flex flex-row items-center justify-between gap-1 space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Total de Pedidos
-            </CardTitle>
-            <ShoppingBag className="w-4 h-4 text-primary" />
-          </CardHeader>
-          <CardContent>
-            <div
-              className="text-2xl font-bold text-foreground"
-              data-testid="text-total-orders"
-            >
-              {totalOrders}
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">
-              {t("common.total")} {t("common.moves")}
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card data-testid="card-active-orders">
-          <CardHeader className="flex flex-row items-center justify-between gap-1 space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Pedidos Ativos
-            </CardTitle>
-            <Truck className="w-4 h-4 text-blue-500" />
-          </CardHeader>
-          <CardContent>
-            <div
-              className="text-2xl font-bold text-foreground"
-              data-testid="text-active-orders"
-            >
-              {activeOrders}
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">
-              {t("customer.activeMoves")}
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card data-testid="card-total-spent">
-          <CardHeader className="flex flex-row items-center justify-between gap-1 space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Total Gasto
-            </CardTitle>
-            <DollarSign className="w-4 h-4 text-green-500" />
-          </CardHeader>
-          <CardContent>
-            <div
-              className="text-2xl font-bold text-foreground"
-              data-testid="text-total-spent"
-            >
-              {formatCurrency(totalSpent)}
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">
-              {t("common.total")}
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card data-testid="card-estimated-savings">
-          <CardHeader className="flex flex-row items-center justify-between gap-1 space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Economia Estimada
-            </CardTitle>
-            <TrendingDown className="w-4 h-4 text-primary" />
-          </CardHeader>
-          <CardContent>
-            <div
-              className="text-2xl font-bold text-primary"
-              data-testid="text-estimated-savings"
-            >
-              {formatCurrency(estimatedSavings)}
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">
-              vs concorrentes
-            </p>
-          </CardContent>
-        </Card>
+        {kpiCards.map((kpi) => (
+          <Card key={kpi.id} data-testid={`card-${kpi.id}`}>
+            <CardContent className="p-4 sm:p-5">
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <span className="text-xs sm:text-sm font-medium text-muted-foreground truncate">
+                  {kpi.label}
+                </span>
+                <div className={`w-8 h-8 rounded-md ${kpi.iconBg} flex items-center justify-center shrink-0`}>
+                  <kpi.icon className={`w-4 h-4 ${kpi.iconColor}`} />
+                </div>
+              </div>
+              <div
+                className="text-xl sm:text-2xl font-bold text-foreground"
+                data-testid={`text-${kpi.id}`}
+              >
+                {kpi.formatted}
+              </div>
+              <p className="text-xs text-muted-foreground mt-1">
+                {kpi.subtitle}
+              </p>
+            </CardContent>
+          </Card>
+        ))}
       </div>
 
       <Tabs defaultValue="overview" className="space-y-6">
@@ -263,6 +280,11 @@ export default function CustomerDashboard() {
           >
             <ClipboardList className="w-4 h-4" />
             <span className="hidden sm:inline">Meus Pedidos</span>
+            {activeOrders > 0 && (
+              <Badge variant="secondary" className="ml-1 text-[10px] px-1.5 py-0">
+                {activeOrders}
+              </Badge>
+            )}
           </TabsTrigger>
           <TabsTrigger
             value="profile"
@@ -278,8 +300,11 @@ export default function CustomerDashboard() {
           <div className="grid md:grid-cols-2 gap-6">
             <Card>
               <CardHeader className="flex flex-row items-center justify-between gap-1 space-y-0">
-                <CardTitle className="text-lg">Pedidos Recentes</CardTitle>
-                <Link href="#" onClick={() => {}}>
+                <CardTitle className="text-lg font-semibold">Pedidos Recentes</CardTitle>
+                <Link href="#" onClick={() => {
+                  const tabTrigger = document.querySelector('[data-testid="tab-orders"]') as HTMLElement;
+                  tabTrigger?.click();
+                }}>
                   <Badge variant="secondary" data-testid="badge-view-all-orders">
                     Ver todos
                     <ArrowRight className="w-3 h-3 ml-1" />
@@ -299,9 +324,15 @@ export default function CustomerDashboard() {
                           <p className="text-sm font-medium truncate">
                             {move.pickupAddress}
                           </p>
-                          <p className="text-xs text-muted-foreground truncate">
+                          <p className="text-xs text-muted-foreground truncate mt-0.5">
                             {move.dropoffAddress}
                           </p>
+                          {move.scheduledDate && (
+                            <div className="flex items-center gap-1 mt-1 text-xs text-muted-foreground">
+                              <Clock className="w-3 h-3" />
+                              {formatDate(move.scheduledDate)}
+                            </div>
+                          )}
                         </div>
                         <div className="text-right shrink-0">
                           <p className="text-sm font-semibold text-primary">
@@ -309,7 +340,7 @@ export default function CustomerDashboard() {
                           </p>
                           <Badge
                             variant="outline"
-                            className="text-[10px] capitalize"
+                            className="text-[10px] capitalize mt-1"
                           >
                             {move.status === "pending"
                               ? t("status.pending")
@@ -326,9 +357,12 @@ export default function CustomerDashboard() {
                     ))}
                   </div>
                 ) : (
-                  <div className="text-center py-8 text-muted-foreground text-sm">
-                    <PackageOpen className="w-8 h-8 mx-auto mb-2 opacity-50" />
-                    <p>{t("customer.noActiveMoves")}</p>
+                  <div className="text-center py-10 text-muted-foreground text-sm">
+                    <div className="w-12 h-12 bg-muted rounded-full flex items-center justify-center mx-auto mb-3">
+                      <Package className="w-6 h-6 opacity-50" />
+                    </div>
+                    <p className="font-medium">{t("customer.noActiveMoves")}</p>
+                    <p className="text-xs mt-1">Faça seu primeiro envio agora</p>
                   </div>
                 )}
               </CardContent>
@@ -337,7 +371,7 @@ export default function CustomerDashboard() {
             <div className="space-y-6">
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-lg">Resumo de Gastos</CardTitle>
+                  <CardTitle className="text-lg font-semibold">Resumo de Gastos</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-4">
                   <div className="flex items-center justify-between">
@@ -363,16 +397,25 @@ export default function CustomerDashboard() {
                     <span className="text-sm text-muted-foreground">
                       Pedidos completados
                     </span>
-                    <span className="text-sm font-semibold" data-testid="text-completed-orders">
+                    <span className="text-sm font-semibold flex items-center gap-1.5" data-testid="text-completed-orders">
+                      <CheckCircle2 className="w-3.5 h-3.5 text-emerald-500" />
                       {stats?.completedOrders ?? 0}
                     </span>
                   </div>
                   <div className="flex items-center justify-between">
                     <span className="text-sm text-muted-foreground">
+                      Pedidos cancelados
+                    </span>
+                    <span className="text-sm font-semibold" data-testid="text-cancelled-orders">
+                      {stats?.cancelledOrders ?? 0}
+                    </span>
+                  </div>
+                  <div className="border-t border-border/50 pt-3 flex items-center justify-between">
+                    <span className="text-sm text-muted-foreground">
                       Economia estimada
                     </span>
                     <span
-                      className="text-sm font-semibold text-primary"
+                      className="text-sm font-bold text-primary"
                       data-testid="text-savings-summary"
                     >
                       {formatCurrency(estimatedSavings)}
@@ -383,7 +426,7 @@ export default function CustomerDashboard() {
 
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-lg">Ações Rápidas</CardTitle>
+                  <CardTitle className="text-lg font-semibold">Ações Rápidas</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3">
                   <Link href="/book">
@@ -411,12 +454,21 @@ export default function CustomerDashboard() {
           </div>
         </TabsContent>
 
-        <TabsContent value="orders" className="space-y-6">
+        <TabsContent value="orders" className="space-y-8">
           <div className="space-y-4">
-            <h3 className="text-lg font-semibold flex items-center gap-2">
-              <Truck className="w-5 h-5 text-primary" />
-              {t("customer.activeMoves")}
-            </h3>
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-md bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center">
+                <Truck className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+              </div>
+              <h3 className="text-lg font-semibold">
+                {t("customer.activeMoves")}
+              </h3>
+              {activeMoves && activeMoves.length > 0 && (
+                <Badge variant="secondary" className="text-xs">
+                  {activeMoves.length}
+                </Badge>
+              )}
+            </div>
             {activeMoves && activeMoves.length > 0 ? (
               <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {activeMoves.map((move) => (
@@ -433,10 +485,19 @@ export default function CustomerDashboard() {
           </div>
 
           <div className="space-y-4">
-            <h3 className="text-lg font-semibold flex items-center gap-2">
-              <Calendar className="w-5 h-5 text-muted-foreground" />
-              {t("customer.pastHistory")}
-            </h3>
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-md bg-muted flex items-center justify-center">
+                <Calendar className="w-4 h-4 text-muted-foreground" />
+              </div>
+              <h3 className="text-lg font-semibold">
+                {t("customer.pastHistory")}
+              </h3>
+              {pastMoves && pastMoves.length > 0 && (
+                <Badge variant="secondary" className="text-xs">
+                  {pastMoves.length}
+                </Badge>
+              )}
+            </div>
             {pastMoves && pastMoves.length > 0 ? (
               <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {pastMoves.map((move) => (
@@ -456,7 +517,7 @@ export default function CustomerDashboard() {
         <TabsContent value="profile" className="space-y-6">
           <Card>
             <CardHeader className="flex flex-row items-center justify-between gap-1 space-y-0">
-              <CardTitle className="text-lg">Meu Perfil</CardTitle>
+              <CardTitle className="text-lg font-semibold">Meu Perfil</CardTitle>
               <Link href="/profile">
                 <Button
                   variant="outline"
@@ -469,18 +530,19 @@ export default function CustomerDashboard() {
                 </Button>
               </Link>
             </CardHeader>
-            <CardContent className="space-y-5">
-              <div className="flex items-center gap-4 pb-4 border-b border-border/50">
-                <div className="w-16 h-16 bg-primary/10 text-primary rounded-full flex items-center justify-center shrink-0">
-                  <User className="w-8 h-8" />
-                </div>
+            <CardContent className="space-y-6">
+              <div className="flex items-center gap-4 pb-5 border-b border-border/50">
+                <Avatar className="w-16 h-16 border-2 border-primary/20">
+                  <AvatarFallback className="bg-primary/10 text-primary text-xl font-semibold">
+                    {initials}
+                  </AvatarFallback>
+                </Avatar>
                 <div>
                   <h3
                     className="text-lg font-semibold"
                     data-testid="text-profile-name"
                   >
-                    {[user.firstName, user.lastName].filter(Boolean).join(" ") ||
-                      "—"}
+                    {[user.firstName, user.lastName].filter(Boolean).join(" ") || "—"}
                   </h3>
                   {memberSince && (
                     <p
@@ -490,12 +552,24 @@ export default function CustomerDashboard() {
                       Membro desde {memberSince}
                     </p>
                   )}
+                  <div className="flex items-center gap-2 mt-1.5 flex-wrap">
+                    <Badge variant="secondary" className="text-xs">
+                      Cliente
+                    </Badge>
+                    {totalOrders > 0 && (
+                      <Badge variant="outline" className="text-xs">
+                        {totalOrders} {totalOrders === 1 ? "pedido" : "pedidos"}
+                      </Badge>
+                    )}
+                  </div>
                 </div>
               </div>
 
               <div className="grid sm:grid-cols-2 gap-4">
                 <div className="flex items-center gap-3 p-3 rounded-md bg-muted/30">
-                  <Mail className="w-4 h-4 text-muted-foreground shrink-0" />
+                  <div className="w-8 h-8 rounded-md bg-primary/10 flex items-center justify-center shrink-0">
+                    <Mail className="w-4 h-4 text-primary" />
+                  </div>
                   <div className="min-w-0">
                     <p className="text-xs text-muted-foreground">Email</p>
                     <p
@@ -508,7 +582,9 @@ export default function CustomerDashboard() {
                 </div>
 
                 <div className="flex items-center gap-3 p-3 rounded-md bg-muted/30">
-                  <Phone className="w-4 h-4 text-muted-foreground shrink-0" />
+                  <div className="w-8 h-8 rounded-md bg-blue-100 dark:bg-blue-900/30 flex items-center justify-center shrink-0">
+                    <Phone className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                  </div>
                   <div className="min-w-0">
                     <p className="text-xs text-muted-foreground">Telefone</p>
                     <p
@@ -521,7 +597,9 @@ export default function CustomerDashboard() {
                 </div>
 
                 <div className="flex items-center gap-3 p-3 rounded-md bg-muted/30">
-                  <CreditCard className="w-4 h-4 text-muted-foreground shrink-0" />
+                  <div className="w-8 h-8 rounded-md bg-emerald-100 dark:bg-emerald-900/30 flex items-center justify-center shrink-0">
+                    <CreditCard className="w-4 h-4 text-emerald-600 dark:text-emerald-400" />
+                  </div>
                   <div className="min-w-0">
                     <p className="text-xs text-muted-foreground">CPF</p>
                     <p
@@ -534,7 +612,9 @@ export default function CustomerDashboard() {
                 </div>
 
                 <div className="flex items-center gap-3 p-3 rounded-md bg-muted/30">
-                  <Calendar className="w-4 h-4 text-muted-foreground shrink-0" />
+                  <div className="w-8 h-8 rounded-md bg-muted flex items-center justify-center shrink-0">
+                    <Calendar className="w-4 h-4 text-muted-foreground" />
+                  </div>
                   <div className="min-w-0">
                     <p className="text-xs text-muted-foreground">
                       Membro desde
@@ -581,13 +661,14 @@ function EmptyState({
 }) {
   return (
     <div className="flex flex-col items-center justify-center py-16 bg-muted/20 border-2 border-dashed border-border/60 rounded-md text-center">
-      <div className="bg-muted p-4 rounded-full mb-4">
+      <div className="w-16 h-16 bg-muted rounded-full flex items-center justify-center mb-4">
         <PackageOpen className="w-8 h-8 text-muted-foreground" />
       </div>
       <h3 className="text-lg font-bold text-foreground">{title}</h3>
-      <p className="text-muted-foreground max-w-sm mt-2 mb-6">{description}</p>
+      <p className="text-muted-foreground max-w-sm mt-2 mb-6 text-sm">{description}</p>
       <Link href="/book">
         <Button variant="outline" data-testid="button-empty-book">
+          <Plus className="w-4 h-4 mr-2" />
           {buttonText}
         </Button>
       </Link>

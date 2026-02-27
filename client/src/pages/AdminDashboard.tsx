@@ -7,7 +7,7 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useTranslation } from "@/lib/i18n";
 import { formatAdminCurrency, initExchangeRates, getExchangeRateDate } from "@/lib/currency";
 import { formatDate } from "@/lib/date-format";
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,9 +22,9 @@ import { RoleSwitchBanner } from "@/components/RoleSwitchBanner";
 import type { PlatformSetting } from "@shared/schema";
 import {
   Package, Truck, CheckCircle, DollarSign, Users, AlertTriangle, Shield,
-  Loader2, ArrowRight, Settings, MapPin, Globe, Smartphone, Car, UserCheck,
-  UserPlus, Activity, BarChart3, Mail, FileText, CreditCard, Phone, Calendar,
-  Save, Trash2, Edit, Eye, Search, ChevronDown, ChevronUp, X,
+  Loader2, ArrowRight, Settings, Globe, Smartphone, Car, UserCheck,
+  UserPlus, Activity, BarChart3, Mail, CreditCard, Phone, Calendar,
+  Save, Trash2, Edit, Search, X,
 } from "lucide-react";
 
 interface AppStats {
@@ -85,8 +85,38 @@ interface SettingConfig {
   appScope: "cross_platform" | "web_app" | "customer_app" | "driver_app";
 }
 
+function KpiCard({ title, value, icon: Icon, testId, isLoading }: {
+  title: string;
+  value: string | number;
+  icon: typeof Users;
+  testId: string;
+  isLoading?: boolean;
+}) {
+  if (isLoading) {
+    return (
+      <Card data-testid={testId}>
+        <CardContent className="p-4">
+          <div className="h-14 bg-muted rounded-md animate-pulse" />
+        </CardContent>
+      </Card>
+    );
+  }
+  return (
+    <Card data-testid={testId}>
+      <CardContent className="p-4">
+        <div className="flex items-center justify-between gap-2 mb-2">
+          <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{title}</span>
+          <div className="p-1.5 rounded-md bg-primary/10">
+            <Icon className="h-3.5 w-3.5 text-primary" />
+          </div>
+        </div>
+        <div className="text-2xl font-bold text-foreground">{value}</div>
+      </CardContent>
+    </Card>
+  );
+}
+
 function AppKpiCards({ stats, isLoading }: { stats?: AppStats; isLoading: boolean }) {
-  const { t } = useTranslation();
   const cards = [
     { title: "Usuários", value: stats?.users ?? 0, icon: Users, testId: "kpi-app-users" },
     { title: "Clientes", value: stats?.customers ?? 0, icon: UserCheck, testId: "kpi-app-customers" },
@@ -95,36 +125,17 @@ function AppKpiCards({ stats, isLoading }: { stats?: AppStats; isLoading: boolea
     { title: "Receita", value: formatAdminCurrency(stats?.revenue ?? 0, "BRL"), icon: DollarSign, testId: "kpi-app-revenue" },
   ];
 
-  if (isLoading) {
-    return (
-      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-        {cards.map((_, i) => (
-          <Card key={i}><CardContent className="p-4"><div className="h-12 bg-muted rounded animate-pulse" /></CardContent></Card>
-        ))}
-      </div>
-    );
-  }
-
   return (
     <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
       {cards.map((kpi) => (
-        <Card key={kpi.testId} data-testid={kpi.testId}>
-          <CardContent className="p-4">
-            <div className="flex items-center justify-between mb-1">
-              <span className="text-xs font-medium text-muted-foreground">{kpi.title}</span>
-              <kpi.icon className="h-3.5 w-3.5 text-muted-foreground" />
-            </div>
-            <div className="text-xl font-bold text-foreground">{kpi.value}</div>
-          </CardContent>
-        </Card>
+        <KpiCard key={kpi.testId} {...kpi} isLoading={isLoading} />
       ))}
     </div>
   );
 }
 
-function AppUserManager({ appSource, badgeColor }: { appSource: string; badgeColor: string }) {
+function AppUserManager({ appSource }: { appSource: string }) {
   const { toast } = useToast();
-  const { t } = useTranslation();
   const [searchTerm, setSearchTerm] = useState("");
   const [editingUser, setEditingUser] = useState<AppUser | null>(null);
   const [deleteUser, setDeleteUser] = useState<AppUser | null>(null);
@@ -188,7 +199,7 @@ function AppUserManager({ appSource, badgeColor }: { appSource: string; badgeCol
     return (
       <div className="space-y-2">
         {[1, 2, 3].map((i) => (
-          <Card key={i}><CardContent className="p-4"><div className="h-12 bg-muted rounded animate-pulse" /></CardContent></Card>
+          <Card key={i}><CardContent className="p-4"><div className="h-12 bg-muted rounded-md animate-pulse" /></CardContent></Card>
         ))}
       </div>
     );
@@ -206,8 +217,17 @@ function AppUserManager({ appSource, badgeColor }: { appSource: string; badgeCol
             className="pl-9"
             data-testid={`input-search-${appSource}`}
           />
+          {searchTerm && (
+            <button
+              onClick={() => setSearchTerm("")}
+              className="absolute right-3 top-1/2 -translate-y-1/2"
+              data-testid={`button-clear-search-${appSource}`}
+            >
+              <X className="h-4 w-4 text-muted-foreground" />
+            </button>
+          )}
         </div>
-        <Badge variant="outline" className="text-sm" data-testid={`badge-user-count-${appSource}`}>
+        <Badge variant="outline" className="text-xs" data-testid={`badge-user-count-${appSource}`}>
           {filteredUsers?.length || 0} usuário(s)
         </Badge>
       </div>
@@ -216,13 +236,13 @@ function AppUserManager({ appSource, badgeColor }: { appSource: string; badgeCol
         <Card>
           <CardContent className="p-8 text-center text-muted-foreground" data-testid={`text-no-users-${appSource}`}>
             <Users className="h-8 w-8 mx-auto mb-2 opacity-50" />
-            Nenhum usuário encontrado
+            <p className="text-sm">Nenhum usuário encontrado</p>
           </CardContent>
         </Card>
       ) : (
         <div className="space-y-2">
           {filteredUsers.map((user) => (
-            <Card key={user.id} data-testid={`card-user-${appSource}-${user.id}`} className="hover:shadow-sm transition-shadow">
+            <Card key={user.id} data-testid={`card-user-${appSource}-${user.id}`}>
               <CardContent className="flex items-center justify-between gap-3 p-4">
                 <div className="flex items-center gap-3 min-w-0 flex-1">
                   <Avatar className="h-10 w-10 shrink-0">
@@ -252,12 +272,12 @@ function AppUserManager({ appSource, badgeColor }: { appSource: string; badgeCol
                     </div>
                   </div>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex items-center gap-2 shrink-0 flex-wrap">
                   <Badge variant="secondary" className="text-xs" data-testid={`badge-role-${user.id}`}>
                     {user.role === "admin" ? "Admin" : user.role === "driver" ? "Motorista" : "Cliente"}
                   </Badge>
                   {user.verificationStatus === "approved" && (
-                    <Badge className="bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300 text-xs">
+                    <Badge variant="outline" className="text-xs text-green-700 dark:text-green-400 border-green-300 dark:border-green-700">
                       <CheckCircle className="w-3 h-3 mr-0.5" /> Verificado
                     </Badge>
                   )}
@@ -267,11 +287,11 @@ function AppUserManager({ appSource, badgeColor }: { appSource: string; badgeCol
                       {formatDate(user.createdAt)}
                     </span>
                   )}
-                  <Button variant="ghost" size="sm" onClick={() => openEdit(user)} data-testid={`button-edit-user-${user.id}`}>
-                    <Edit className="w-3.5 h-3.5" />
+                  <Button variant="ghost" size="icon" onClick={() => openEdit(user)} data-testid={`button-edit-user-${user.id}`}>
+                    <Edit className="w-4 h-4" />
                   </Button>
-                  <Button variant="ghost" size="sm" className="text-destructive hover:text-destructive" onClick={() => setDeleteUser(user)} data-testid={`button-delete-user-${user.id}`}>
-                    <Trash2 className="w-3.5 h-3.5" />
+                  <Button variant="ghost" size="icon" className="text-destructive" onClick={() => setDeleteUser(user)} data-testid={`button-delete-user-${user.id}`}>
+                    <Trash2 className="w-4 h-4" />
                   </Button>
                 </div>
               </CardContent>
@@ -428,7 +448,7 @@ function AppSettingsSection({ appScope, settingsConfig, allSettings }: {
   return (
     <Card data-testid={`card-settings-${appScope}`}>
       <CardHeader className="pb-3">
-        <div className="flex items-center justify-between">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
           <CardTitle className="flex items-center gap-2 text-base">
             <Settings className="h-4 w-4 text-primary" />
             Configurações
@@ -448,7 +468,7 @@ function AppSettingsSection({ appScope, settingsConfig, allSettings }: {
           const hasChange = pendingChanges.has(config.key);
 
           return (
-            <div key={config.key} className="flex flex-col sm:flex-row sm:items-center gap-2 p-3 rounded-lg border bg-muted/30" data-testid={`setting-${config.key}`}>
+            <div key={config.key} className="flex flex-col sm:flex-row sm:items-center gap-2 p-3 rounded-md border bg-muted/30" data-testid={`setting-${config.key}`}>
               <div className="flex-1 min-w-0">
                 <Label className="text-sm font-medium">{config.label}</Label>
                 <p className="text-xs text-muted-foreground">{config.description}</p>
@@ -473,21 +493,20 @@ function AppSettingsSection({ appScope, settingsConfig, allSettings }: {
                       max={config.max}
                       value={currentValue}
                       onChange={(e) => handleValueChange(config.key, e.target.value)}
-                      className="w-28 h-8 text-sm"
+                      className="w-28 text-sm"
                       data-testid={`input-${config.key}`}
                     />
                     {config.unit && <span className="text-xs text-muted-foreground">{config.unit}</span>}
                   </div>
                 )}
                 <Button
-                  size="sm"
+                  size="icon"
                   variant={hasChange ? "default" : "ghost"}
                   onClick={() => handleSave(config.key)}
                   disabled={updateSettingMutation.isPending || !hasChange}
-                  className="h-8 w-8 p-0"
                   data-testid={`button-save-${config.key}`}
                 >
-                  <Save className="h-3 w-3" />
+                  <Save className="h-3.5 w-3.5" />
                 </Button>
               </div>
             </div>
@@ -610,15 +629,15 @@ export default function AdminDashboard() {
   const totals = statsByApp?.totals;
 
   const globalKpiCards = [
-    { title: "Usuários", value: totals?.users ?? 0, icon: Users },
-    { title: "Clientes", value: totals?.customers ?? 0, icon: UserCheck },
-    { title: "Motoristas", value: totals?.drivers ?? 0, icon: Truck },
-    { title: "Pedidos", value: totals?.moves ?? 0, icon: Package },
-    { title: "Receita", value: formatAdminCurrency(totals?.revenue ?? 0, "BRL"), icon: DollarSign },
-    { title: "Motoristas Online", value: totals?.driversOnline ?? 0, icon: Activity },
-    { title: "Pedidos Ativos", value: totals?.activeMoves ?? 0, icon: Truck },
-    { title: "Concluídos Hoje", value: totals?.completedToday ?? 0, icon: CheckCircle },
-    { title: "Pagamentos Falhos", value: totals?.failedPayments ?? 0, icon: AlertTriangle },
+    { title: "Usuários", value: totals?.users ?? 0, icon: Users, testId: "kpi-global-users" },
+    { title: "Clientes", value: totals?.customers ?? 0, icon: UserCheck, testId: "kpi-global-customers" },
+    { title: "Motoristas", value: totals?.drivers ?? 0, icon: Truck, testId: "kpi-global-drivers" },
+    { title: "Pedidos", value: totals?.moves ?? 0, icon: Package, testId: "kpi-global-moves" },
+    { title: "Receita", value: formatAdminCurrency(totals?.revenue ?? 0, "BRL"), icon: DollarSign, testId: "kpi-global-revenue" },
+    { title: "Motoristas Online", value: totals?.driversOnline ?? 0, icon: Activity, testId: "kpi-global-online" },
+    { title: "Pedidos Ativos", value: totals?.activeMoves ?? 0, icon: Truck, testId: "kpi-global-active" },
+    { title: "Concluídos Hoje", value: totals?.completedToday ?? 0, icon: CheckCircle, testId: "kpi-global-completed" },
+    { title: "Pagamentos Falhos", value: totals?.failedPayments ?? 0, icon: AlertTriangle, testId: "kpi-global-failed" },
   ];
 
   const quickLinks = [
@@ -630,6 +649,12 @@ export default function AdminDashboard() {
     { title: "Convites", href: "/admin/invitations", icon: UserPlus, description: "Enviar convites para novos usuários" },
     { title: "Finanças", href: "/admin/finance", icon: CreditCard, description: "Visão financeira da plataforma" },
     { title: "Relatórios", href: "/admin/reports", icon: BarChart3, description: "Análises e relatórios detalhados" },
+  ];
+
+  const exchangeRateItems = [
+    { from: "USD", to: "BRL", label: "BRL" },
+    { from: "USD", to: "EUR", label: "EUR" },
+    { from: "USD", to: "AED", label: "AED" },
   ];
 
   return (
@@ -647,28 +672,23 @@ export default function AdminDashboard() {
             </p>
           </div>
           <div className="flex items-center gap-2 flex-wrap" data-testid="exchange-rates-display">
-            <Badge variant="outline" className="flex items-center gap-1.5 text-[10px] px-2 py-1" data-testid="badge-admin-currency">
+            <Badge variant="outline" className="flex items-center gap-1.5 text-xs" data-testid="badge-admin-currency">
               <DollarSign className="h-3 w-3" />
-              USD
+              Valores em USD
               {getExchangeRateDate() && (
-                <span className="text-muted-foreground">({getExchangeRateDate()})</span>
+                <span className="text-muted-foreground ml-1">({getExchangeRateDate()})</span>
               )}
             </Badge>
-            {[
-              { from: "USD", to: "BRL", flag: "🇧🇷" },
-              { from: "USD", to: "EUR", flag: "🇪🇺" },
-              { from: "USD", to: "AED", flag: "🇦🇪" },
-            ].map(({ from, to, flag }) => {
+            {exchangeRateItems.map(({ from, to, label }) => {
               const rate = exchangeRatesData?.rates?.[to];
               return (
                 <div
                   key={to}
-                  className="flex items-center gap-1 bg-muted/40 border rounded px-2 py-1"
+                  className="flex items-center gap-1.5 bg-muted/40 border rounded-md px-2.5 py-1"
                   data-testid={`rate-${to}`}
                 >
-                  <span className="text-xs">{flag}</span>
-                  <span className="text-[11px] font-medium text-foreground">
-                    1 {from} = {rate ? rate.toFixed(2) : "..."} {to}
+                  <span className="text-xs font-medium text-foreground">
+                    1 {from} = {rate ? rate.toFixed(2) : "..."} {label}
                   </span>
                 </div>
               );
@@ -678,59 +698,42 @@ export default function AdminDashboard() {
       </div>
 
       <Tabs defaultValue="all" className="space-y-6" data-testid="admin-tabs">
-        <div className="sticky top-14 z-10 bg-background/95 backdrop-blur-sm pb-2 pt-1 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 border-b">
-          <TabsList className="grid w-full grid-cols-4 h-12" data-testid="admin-tabs-list">
+        <div className="sticky top-14 z-50 bg-background/95 backdrop-blur-sm pb-2 pt-1 -mx-4 px-4 sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8 border-b">
+          <TabsList className="grid w-full grid-cols-4" data-testid="admin-tabs-list">
             <TabsTrigger value="all" className="text-xs sm:text-sm" data-testid="tab-all-apps">
-              <Globe className="w-4 h-4 mr-1 hidden sm:inline-block" />
+              <Globe className="w-4 h-4 mr-1.5 hidden sm:inline-block" />
               Todos os Apps
             </TabsTrigger>
             <TabsTrigger value="web_app" className="text-xs sm:text-sm" data-testid="tab-web-app">
-              <Globe className="w-4 h-4 mr-1 hidden sm:inline-block" />
+              <Globe className="w-4 h-4 mr-1.5 hidden sm:inline-block" />
               Web App
             </TabsTrigger>
             <TabsTrigger value="customer_app" className="text-xs sm:text-sm" data-testid="tab-customer-app">
-              <Smartphone className="w-4 h-4 mr-1 hidden sm:inline-block" />
+              <Smartphone className="w-4 h-4 mr-1.5 hidden sm:inline-block" />
               App Cliente
             </TabsTrigger>
             <TabsTrigger value="driver_app" className="text-xs sm:text-sm" data-testid="tab-driver-app">
-              <Car className="w-4 h-4 mr-1 hidden sm:inline-block" />
+              <Car className="w-4 h-4 mr-1.5 hidden sm:inline-block" />
               App Driver
             </TabsTrigger>
           </TabsList>
         </div>
 
-        {/* ========== TODOS OS APPS ========== */}
         <TabsContent value="all" className="space-y-6" data-testid="tab-content-all">
-          {statsByAppLoading ? (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-              {globalKpiCards.map((_, i) => (
-                <Card key={i}><CardContent className="p-4"><div className="h-12 bg-muted rounded animate-pulse" /></CardContent></Card>
-              ))}
-            </div>
-          ) : (
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-              {globalKpiCards.map((kpi, i) => (
-                <Card key={i} data-testid={`kpi-global-${i}`}>
-                  <CardContent className="p-4">
-                    <div className="flex items-center justify-between mb-1">
-                      <span className="text-xs font-medium text-muted-foreground">{kpi.title}</span>
-                      <kpi.icon className="h-3.5 w-3.5 text-muted-foreground" />
-                    </div>
-                    <div className="text-xl font-bold text-foreground">{kpi.value}</div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          )}
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+            {globalKpiCards.map((kpi) => (
+              <KpiCard key={kpi.testId} {...kpi} isLoading={statsByAppLoading} />
+            ))}
+          </div>
 
           <div className="space-y-3">
-            <h2 className="text-lg font-semibold text-foreground">Navegação Rápida</h2>
+            <h2 className="text-lg font-semibold text-foreground" data-testid="text-quick-nav-title">Navegação Rápida</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               {quickLinks.map((link) => (
                 <Link key={link.href} href={link.href}>
-                  <Card className="cursor-pointer hover:shadow-md transition-shadow h-full" data-testid={`card-nav-${link.href.split("/").pop()}`}>
+                  <Card className="cursor-pointer h-full hover-elevate" data-testid={`card-nav-${link.href.split("/").pop()}`}>
                     <CardContent className="flex items-center gap-3 p-4">
-                      <div className="bg-primary/10 p-2.5 rounded-lg">
+                      <div className="bg-primary/10 p-2.5 rounded-md shrink-0">
                         <link.icon className="h-4 w-4 text-primary" />
                       </div>
                       <div className="flex-1 min-w-0">
@@ -746,22 +749,56 @@ export default function AdminDashboard() {
           </div>
 
           <div className="space-y-3">
-            <h2 className="text-lg font-semibold text-foreground">Pedidos Recentes</h2>
+            <div className="flex items-center justify-between gap-2 flex-wrap">
+              <h2 className="text-lg font-semibold text-foreground" data-testid="text-recent-shipments-title">Pedidos Recentes</h2>
+              <Link href="/admin/shipments">
+                <Button variant="outline" size="sm" data-testid="button-view-all-shipments">
+                  Ver todos
+                  <ArrowRight className="h-3.5 w-3.5 ml-1.5" />
+                </Button>
+              </Link>
+            </div>
             {shipmentsLoading ? (
-              <div className="space-y-2">{[1, 2, 3].map((i) => <Card key={i}><CardContent className="p-4"><div className="h-5 bg-muted rounded animate-pulse" /></CardContent></Card>)}</div>
+              <div className="space-y-2">
+                {[1, 2, 3].map((i) => (
+                  <Card key={i}><CardContent className="p-4"><div className="h-10 bg-muted rounded-md animate-pulse" /></CardContent></Card>
+                ))}
+              </div>
             ) : shipments && shipments.length > 0 ? (
               <div className="space-y-2">
                 {shipments.slice(0, 8).map((s: any, i: number) => (
                   <Card key={s.id ?? i} data-testid={`card-shipment-${s.id ?? i}`}>
                     <CardContent className="flex items-center justify-between gap-3 p-3">
                       <div className="flex flex-col gap-0.5 min-w-0">
-                        <span className="font-medium text-sm text-foreground">Pedido #{s.orderNumber || s.id}</span>
-                        <span className="text-xs text-muted-foreground truncate">{s.pickupAddress || "N/A"} → {s.dropoffAddress || "N/A"}</span>
+                        <span className="font-medium text-sm text-foreground" data-testid={`text-shipment-order-${s.id ?? i}`}>
+                          Pedido #{s.orderNumber || s.id}
+                        </span>
+                        <span className="text-xs text-muted-foreground truncate">
+                          {s.pickupAddress || "N/A"} → {s.dropoffAddress || "N/A"}
+                        </span>
                       </div>
-                      <div className="flex items-center gap-2 shrink-0">
-                        {s.price != null && <span className="text-sm font-medium">{formatAdminCurrency(s.price, "BRL")}</span>}
-                        <Badge variant={s.status === "completed" ? "default" : s.status === "cancelled" ? "destructive" : "secondary"} className="text-xs">
-                          {s.status}
+                      <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                        {s.createdAt && (
+                          <span className="text-xs text-muted-foreground hidden sm:block" data-testid={`text-shipment-date-${s.id ?? i}`}>
+                            {formatDate(s.createdAt)}
+                          </span>
+                        )}
+                        {s.price != null && (
+                          <span className="text-sm font-medium text-foreground" data-testid={`text-shipment-price-${s.id ?? i}`}>
+                            {formatAdminCurrency(s.price, "BRL")}
+                          </span>
+                        )}
+                        <Badge
+                          variant={s.status === "completed" ? "default" : s.status === "cancelled" ? "destructive" : "secondary"}
+                          className="text-xs"
+                          data-testid={`badge-shipment-status-${s.id ?? i}`}
+                        >
+                          {s.status === "completed" ? "Concluído" :
+                           s.status === "cancelled" ? "Cancelado" :
+                           s.status === "pending" ? "Pendente" :
+                           s.status === "accepted" ? "Aceito" :
+                           s.status === "in_progress" ? "Em andamento" :
+                           s.status}
                         </Badge>
                       </div>
                     </CardContent>
@@ -769,77 +806,79 @@ export default function AdminDashboard() {
                 ))}
               </div>
             ) : (
-              <Card><CardContent className="p-6 text-center text-muted-foreground text-sm">Nenhum pedido encontrado</CardContent></Card>
+              <Card>
+                <CardContent className="p-8 text-center text-muted-foreground" data-testid="text-no-shipments">
+                  <Package className="h-8 w-8 mx-auto mb-2 opacity-50" />
+                  <p className="text-sm">Nenhum pedido encontrado</p>
+                </CardContent>
+              </Card>
             )}
           </div>
 
           <AppSettingsSection appScope="cross_platform" settingsConfig={settingsConfig} allSettings={allSettings} />
         </TabsContent>
 
-        {/* ========== WEB APP ========== */}
         <TabsContent value="web_app" className="space-y-6" data-testid="tab-content-web-app">
-          <div className="flex items-center gap-3">
-            <Badge className="bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300" data-testid="badge-web-app">
+          <div className="flex items-center gap-3 flex-wrap">
+            <Badge variant="outline" className="text-blue-700 dark:text-blue-400 border-blue-300 dark:border-blue-700" data-testid="badge-web-app">
               <Globe className="w-3.5 h-3.5 mr-1" />
               Web App
             </Badge>
-            <h2 className="text-xl font-semibold text-foreground">Portal Principal</h2>
+            <h2 className="text-xl font-semibold text-foreground" data-testid="text-web-app-title">Portal Principal</h2>
           </div>
 
           <AppKpiCards stats={statsByApp?.web_app} isLoading={statsByAppLoading} />
 
           <div className="space-y-3">
-            <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
+            <h3 className="text-lg font-semibold text-foreground flex items-center gap-2 flex-wrap" data-testid="text-web-app-users-title">
               <Users className="w-4 h-4" />
               Usuários do Web App
             </h3>
-            <AppUserManager appSource="web_app" badgeColor="blue" />
+            <AppUserManager appSource="web_app" />
           </div>
 
           <AppSettingsSection appScope="web_app" settingsConfig={settingsConfig} allSettings={allSettings} />
         </TabsContent>
 
-        {/* ========== APP CLIENTE ========== */}
         <TabsContent value="customer_app" className="space-y-6" data-testid="tab-content-customer-app">
-          <div className="flex items-center gap-3">
-            <Badge className="bg-teal-100 text-teal-700 dark:bg-teal-900 dark:text-teal-300" data-testid="badge-customer-app">
+          <div className="flex items-center gap-3 flex-wrap">
+            <Badge variant="outline" className="text-teal-700 dark:text-teal-400 border-teal-300 dark:border-teal-700" data-testid="badge-customer-app">
               <Smartphone className="w-3.5 h-3.5 mr-1" />
               App Cliente
             </Badge>
-            <h2 className="text-xl font-semibold text-foreground">Aplicativo do Cliente</h2>
+            <h2 className="text-xl font-semibold text-foreground" data-testid="text-customer-app-title">Aplicativo do Cliente</h2>
           </div>
 
           <AppKpiCards stats={statsByApp?.customer_app} isLoading={statsByAppLoading} />
 
           <div className="space-y-3">
-            <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
+            <h3 className="text-lg font-semibold text-foreground flex items-center gap-2 flex-wrap" data-testid="text-customer-app-users-title">
               <Users className="w-4 h-4" />
               Usuários do App Cliente
             </h3>
-            <AppUserManager appSource="customer_app" badgeColor="teal" />
+            <AppUserManager appSource="customer_app" />
           </div>
 
           <AppSettingsSection appScope="customer_app" settingsConfig={settingsConfig} allSettings={allSettings} />
         </TabsContent>
 
-        {/* ========== APP DRIVER ========== */}
         <TabsContent value="driver_app" className="space-y-6" data-testid="tab-content-driver-app">
-          <div className="flex items-center gap-3">
-            <Badge className="bg-orange-100 text-orange-700 dark:bg-orange-900 dark:text-orange-300" data-testid="badge-driver-app">
+          <div className="flex items-center gap-3 flex-wrap">
+            <Badge variant="outline" className="text-orange-700 dark:text-orange-400 border-orange-300 dark:border-orange-700" data-testid="badge-driver-app">
               <Car className="w-3.5 h-3.5 mr-1" />
               App Driver
             </Badge>
-            <h2 className="text-xl font-semibold text-foreground">Aplicativo do Motorista</h2>
+            <h2 className="text-xl font-semibold text-foreground" data-testid="text-driver-app-title">Aplicativo do Motorista</h2>
           </div>
 
           <AppKpiCards stats={statsByApp?.driver_app} isLoading={statsByAppLoading} />
 
           <div className="space-y-3">
-            <h3 className="text-lg font-semibold text-foreground flex items-center gap-2">
+            <h3 className="text-lg font-semibold text-foreground flex items-center gap-2 flex-wrap" data-testid="text-driver-app-users-title">
               <Users className="w-4 h-4" />
               Usuários do App Driver
             </h3>
-            <AppUserManager appSource="driver_app" badgeColor="orange" />
+            <AppUserManager appSource="driver_app" />
           </div>
 
           <AppSettingsSection appScope="driver_app" settingsConfig={settingsConfig} allSettings={allSettings} />

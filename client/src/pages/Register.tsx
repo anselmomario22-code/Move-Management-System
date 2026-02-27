@@ -11,7 +11,7 @@ import { useTranslation } from "@/lib/i18n";
 import { getUserCountryCode } from "@/lib/currency";
 import { getRegionalConfig, applyPhoneMask, applyDocumentMask } from "@/lib/regional";
 import { Loader2, Eye, EyeOff, ArrowLeft, UserPlus, CheckCircle2, Mail, Phone, User, Lock, FileText, Globe, LogIn } from "lucide-react";
-import maavLogo from "@assets/0C9D41EE-2908-42C1-83E5-C3F852E06C45_1772201016203.png";
+import maavLogo from "@assets/0C9D41EE-2908-42C1-83E5-C3F852E06C45_1772201751517.jpeg";
 import { validatePassword, checkPasswordStrength, getPasswordRequirements } from "@/lib/password-validation";
 import { PhoneCountrySelector, getFullPhoneNumber } from "@/components/PhoneCountrySelector";
 
@@ -201,7 +201,7 @@ export default function Register() {
               <img
                 src={maavLogo}
                 alt="MAAV Logistics"
-                className="h-12 w-auto object-contain cursor-pointer hover:opacity-80 transition-opacity"
+                className="h-14 w-auto object-contain cursor-pointer hover:opacity-80 transition-opacity"
                 data-testid="img-register-logo"
               />
             </Link>
@@ -248,7 +248,7 @@ export default function Register() {
               <img
                 src={maavLogo}
                 alt="MAAV Logistics"
-                className="h-12 w-auto object-contain cursor-pointer hover:opacity-80 transition-opacity"
+                className="h-14 w-auto object-contain cursor-pointer hover:opacity-80 transition-opacity"
                 data-testid="img-register-logo"
               />
             </Link>
@@ -341,7 +341,7 @@ export default function Register() {
             <img
               src={maavLogo}
               alt="MAAV Logistics"
-              className="h-12 w-auto object-contain cursor-pointer hover:opacity-80 transition-opacity"
+              className="h-14 w-auto object-contain cursor-pointer hover:opacity-80 transition-opacity"
               data-testid="img-register-logo"
             />
           </Link>

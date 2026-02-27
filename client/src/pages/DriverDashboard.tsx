@@ -10,12 +10,14 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useToast } from "@/hooks/use-toast";
 import { Link } from "wouter";
 import {
   Briefcase, Clock, CheckCircle, Navigation, MapPin, Loader2,
   FileText, Wallet, Power, Star, TrendingUp, Calendar,
-  User, Truck, ShieldCheck, DollarSign, BarChart3, Eye
+  User, Truck, ShieldCheck, DollarSign, BarChart3, Eye,
+  Phone, Mail, Palette, Hash, Award, Target
 } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import type { MoveWithDetails } from "@shared/schema";
@@ -61,9 +63,10 @@ export default function DriverDashboard() {
   const inProgressJobIdRef = useRef<number | null>(null);
   inProgressJobIdRef.current = inProgressJob?.id ?? null;
 
-  const driverName = profile
-    ? `${(profile as any).user?.firstName || ''} ${(profile as any).user?.lastName || ''}`.trim() || t("driver.dashboard")
-    : t("driver.dashboard");
+  const driverFirstName = (profile as any)?.user?.firstName || '';
+  const driverLastName = (profile as any)?.user?.lastName || '';
+  const driverName = `${driverFirstName} ${driverLastName}`.trim() || t("driver.dashboard");
+  const driverInitials = `${driverFirstName.charAt(0)}${driverLastName.charAt(0)}`.toUpperCase() || 'M';
 
   const sendLocationUpdate = useCallback(() => {
     const jobId = inProgressJobIdRef.current;
@@ -109,9 +112,15 @@ export default function DriverDashboard() {
     return (
       <div className="max-w-7xl mx-auto px-4 py-8">
         <div className="animate-pulse space-y-6">
-          <div className="h-8 w-48 bg-muted rounded" />
+          <div className="flex items-center gap-4">
+            <div className="w-14 h-14 bg-muted rounded-full" />
+            <div className="space-y-2">
+              <div className="h-7 w-48 bg-muted rounded" />
+              <div className="h-4 w-32 bg-muted rounded" />
+            </div>
+          </div>
           <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-            {[1, 2, 3, 4, 5, 6].map(i => <div key={i} className="h-24 bg-muted rounded-md" />)}
+            {[1, 2, 3, 4, 5, 6].map(i => <div key={i} className="h-28 bg-muted rounded-md" />)}
           </div>
           <div className="h-64 bg-muted rounded-md" />
         </div>
@@ -186,20 +195,87 @@ export default function DriverDashboard() {
 
   const recentCompleted = completedJobs.slice(0, 3);
 
+  const kpiCards = [
+    {
+      id: "total-earnings",
+      icon: DollarSign,
+      iconClass: "text-green-600 dark:text-green-400",
+      bgClass: "bg-green-100 dark:bg-green-900/30",
+      label: "Ganhos Totais",
+      value: formatCurrency(stats.totalEarnings),
+      testId: "card-total-earnings",
+    },
+    {
+      id: "pending-earnings",
+      icon: Clock,
+      iconClass: "text-amber-600 dark:text-amber-400",
+      bgClass: "bg-amber-100 dark:bg-amber-900/30",
+      label: "Pendente",
+      value: formatCurrency(stats.pendingEarnings),
+      testId: "card-pending-earnings",
+    },
+    {
+      id: "completed-jobs",
+      icon: CheckCircle,
+      iconClass: "text-blue-600 dark:text-blue-400",
+      bgClass: "bg-blue-100 dark:bg-blue-900/30",
+      label: "Trabalhos Conclu\u00eddos",
+      value: String(stats.completedJobs),
+      testId: "card-completed-jobs",
+    },
+    {
+      id: "avg-rating",
+      icon: Star,
+      iconClass: "text-amber-500",
+      bgClass: "bg-amber-50 dark:bg-amber-900/20",
+      label: "Avalia\u00e7\u00e3o M\u00e9dia",
+      value: stats.avgRating > 0 ? stats.avgRating.toFixed(1) : '-',
+      testId: "card-avg-rating",
+      extra: "stars",
+    },
+    {
+      id: "month-earnings",
+      icon: TrendingUp,
+      iconClass: "text-green-600 dark:text-green-400",
+      bgClass: "bg-green-100 dark:bg-green-900/30",
+      label: "Ganhos do M\u00eas",
+      value: formatCurrency(stats.thisMonthEarnings),
+      testId: "card-month-earnings",
+    },
+    {
+      id: "month-jobs",
+      icon: BarChart3,
+      iconClass: "text-blue-600 dark:text-blue-400",
+      bgClass: "bg-blue-100 dark:bg-blue-900/30",
+      label: "Trabalhos do M\u00eas",
+      value: String(stats.thisMonthJobs),
+      testId: "card-month-jobs",
+    },
+  ];
+
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
       <RoleSwitchBanner currentRole="driver" />
 
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground" data-testid="text-page-title">
-            {driverName}
-          </h1>
-          <p className="text-muted-foreground mt-1 text-sm" data-testid="text-page-subtitle">{t("driver.manageJobs")}</p>
+        <div className="flex items-center gap-4">
+          <Avatar className="w-14 h-14 border-2 border-primary/20">
+            <AvatarFallback className="bg-primary/10 text-primary font-bold text-lg">
+              {driverInitials}
+            </AvatarFallback>
+          </Avatar>
+          <div>
+            <h1 className="text-2xl sm:text-3xl font-bold text-foreground" data-testid="text-page-title">
+              {driverName}
+            </h1>
+            <p className="text-sm text-muted-foreground mt-0.5" data-testid="text-page-subtitle">
+              {t("driver.manageJobs")}
+            </p>
+          </div>
         </div>
         <div className="flex items-center gap-3 flex-wrap">
-          <div className="flex items-center gap-2 bg-muted/50 px-4 py-2 rounded-md">
-            <Power className={`w-4 h-4 ${profile?.isAvailable ? 'text-green-500' : 'text-muted-foreground'}`} />
+          <div className="flex items-center gap-2.5 px-4 py-2 rounded-md border border-border/60 bg-card">
+            <div className={`w-2.5 h-2.5 rounded-full ${profile?.isAvailable ? 'bg-green-500 animate-pulse' : 'bg-muted-foreground/40'}`} />
             <span className="text-sm font-medium" data-testid="text-availability-status">
               {profile?.isAvailable ? t("common.online") : t("common.offline")}
             </span>
@@ -236,110 +312,59 @@ export default function DriverDashboard() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
-        <Card data-testid="card-total-earnings">
-          <CardContent className="p-4">
-            <div className="flex items-center gap-2 mb-2">
-              <DollarSign className="w-4 h-4 text-green-500" />
-              <span className="text-xs text-muted-foreground font-medium">Total Earnings</span>
-            </div>
-            <p className="text-lg font-bold text-foreground" data-testid="text-total-earnings">
-              {formatCurrency(stats.totalEarnings)}
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card data-testid="card-pending-earnings">
-          <CardContent className="p-4">
-            <div className="flex items-center gap-2 mb-2">
-              <Clock className="w-4 h-4 text-amber-500" />
-              <span className="text-xs text-muted-foreground font-medium">Pending</span>
-            </div>
-            <p className="text-lg font-bold text-foreground" data-testid="text-pending-earnings">
-              {formatCurrency(stats.pendingEarnings)}
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card data-testid="card-completed-jobs">
-          <CardContent className="p-4">
-            <div className="flex items-center gap-2 mb-2">
-              <CheckCircle className="w-4 h-4 text-blue-500" />
-              <span className="text-xs text-muted-foreground font-medium">{t("driver.completedJobs")}</span>
-            </div>
-            <p className="text-lg font-bold text-foreground" data-testid="text-completed-jobs">
-              {stats.completedJobs}
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card data-testid="card-avg-rating">
-          <CardContent className="p-4">
-            <div className="flex items-center gap-2 mb-2">
-              <Star className="w-4 h-4 text-amber-400" />
-              <span className="text-xs text-muted-foreground font-medium">Rating</span>
-            </div>
-            <div className="flex items-center gap-1.5">
-              <p className="text-lg font-bold text-foreground" data-testid="text-avg-rating">
-                {stats.avgRating > 0 ? stats.avgRating.toFixed(1) : '-'}
-              </p>
-              <div className="flex items-center gap-0.5" data-testid="stars-rating">
-                {renderStars(stats.avgRating)}
-              </div>
-            </div>
-            {stats.totalReviews > 0 && (
-              <p className="text-xs text-muted-foreground mt-0.5">({stats.totalReviews} reviews)</p>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card data-testid="card-month-earnings">
-          <CardContent className="p-4">
-            <div className="flex items-center gap-2 mb-2">
-              <TrendingUp className="w-4 h-4 text-green-500" />
-              <span className="text-xs text-muted-foreground font-medium">This Month</span>
-            </div>
-            <p className="text-lg font-bold text-foreground" data-testid="text-month-earnings">
-              {formatCurrency(stats.thisMonthEarnings)}
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card data-testid="card-month-jobs">
-          <CardContent className="p-4">
-            <div className="flex items-center gap-2 mb-2">
-              <BarChart3 className="w-4 h-4 text-blue-500" />
-              <span className="text-xs text-muted-foreground font-medium">Month Jobs</span>
-            </div>
-            <p className="text-lg font-bold text-foreground" data-testid="text-month-jobs">
-              {stats.thisMonthJobs}
-            </p>
-          </CardContent>
-        </Card>
+      <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
+        {kpiCards.map((kpi) => {
+          const Icon = kpi.icon;
+          return (
+            <Card key={kpi.id} data-testid={kpi.testId}>
+              <CardContent className="p-4">
+                <div className="flex items-center gap-2 mb-2">
+                  <div className={`p-1.5 rounded-md ${kpi.bgClass}`}>
+                    <Icon className={`w-4 h-4 ${kpi.iconClass}`} />
+                  </div>
+                </div>
+                <p className="text-xs text-muted-foreground font-medium mb-1">{kpi.label}</p>
+                <div className="flex items-center gap-1.5">
+                  <p className="text-lg font-bold text-foreground" data-testid={`text-${kpi.id}`}>
+                    {kpi.value}
+                  </p>
+                  {kpi.extra === "stars" && (
+                    <div className="flex items-center gap-0.5" data-testid="stars-rating">
+                      {renderStars(stats.avgRating)}
+                    </div>
+                  )}
+                </div>
+                {kpi.extra === "stars" && stats.totalReviews > 0 && (
+                  <p className="text-[11px] text-muted-foreground mt-0.5">({stats.totalReviews} avalia\u00e7\u00f5es)</p>
+                )}
+              </CardContent>
+            </Card>
+          );
+        })}
       </div>
 
       {inProgressJob && (
-        <Card className="border-primary/50 bg-primary/5" data-testid="card-live-tracking">
+        <Card className="border-green-500/40 bg-green-50/50 dark:bg-green-950/20" data-testid="card-live-tracking">
           <CardHeader className="pb-2">
             <div className="flex items-center justify-between gap-1">
               <CardTitle className="text-lg flex items-center gap-2">
-                <Navigation className="w-5 h-5 text-primary animate-pulse" />
+                <Navigation className="w-5 h-5 text-green-600 dark:text-green-400 animate-pulse" />
                 {t("driver.liveTracking")}
               </CardTitle>
-              <Badge className="bg-green-500 text-white">{t("driver.sharingLocation")}</Badge>
+              <Badge className="bg-green-600 text-white">{t("driver.sharingLocation")}</Badge>
             </div>
           </CardHeader>
           <CardContent>
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <div className="text-sm text-muted-foreground">
                 {lastLocation ? (
-                  <span className="flex items-center gap-1">
-                    <MapPin className="w-3 h-3" />
-                    {lastLocation.lat.toFixed(4)}, {lastLocation.lng.toFixed(4)}
+                  <span className="flex items-center gap-1.5">
+                    <MapPin className="w-3.5 h-3.5 text-green-600 dark:text-green-400" />
+                    <span className="font-mono text-xs">{lastLocation.lat.toFixed(4)}, {lastLocation.lng.toFixed(4)}</span>
                   </span>
                 ) : (
-                  <span className="flex items-center gap-1">
-                    <Loader2 className="w-3 h-3 animate-spin" />
+                  <span className="flex items-center gap-1.5">
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
                     {t("driver.gettingLocation")}
                   </span>
                 )}
@@ -404,30 +429,62 @@ export default function DriverDashboard() {
         </TabsList>
 
         <TabsContent value="overview" className="space-y-6" data-testid="content-overview">
+          <Card data-testid="card-career-stats">
+            <CardHeader className="pb-2">
+              <CardTitle className="text-base flex items-center gap-2">
+                <Award className="w-4 h-4 text-primary" />
+                Estat&iacute;sticas da Carreira
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="grid sm:grid-cols-3 gap-4">
+                <div className="p-3 bg-muted/30 rounded-md">
+                  <p className="text-xs text-muted-foreground mb-1">Membro desde</p>
+                  <p className="text-sm font-semibold" data-testid="text-member-since">
+                    {stats.memberSince ? formatDate(stats.memberSince) : '-'}
+                  </p>
+                </div>
+                <div className="p-3 bg-muted/30 rounded-md">
+                  <p className="text-xs text-muted-foreground mb-1">Total de Trabalhos</p>
+                  <p className="text-sm font-semibold" data-testid="text-total-jobs-lifetime">
+                    {stats.totalJobs}
+                  </p>
+                </div>
+                <div className="p-3 bg-muted/30 rounded-md">
+                  <p className="text-xs text-muted-foreground mb-1">Avalia&ccedil;&atilde;o M&eacute;dia</p>
+                  <div className="flex items-center gap-1.5">
+                    <p className="text-sm font-semibold">{stats.avgRating > 0 ? stats.avgRating.toFixed(1) : '-'}</p>
+                    <div className="flex gap-0.5">{renderStars(stats.avgRating)}</div>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+
           <div className="grid sm:grid-cols-3 gap-4">
             <Link href="/driver/documents">
-              <Card className="hover-elevate cursor-pointer" data-testid="link-documents">
+              <Card className="hover-elevate cursor-pointer h-full" data-testid="link-documents">
                 <CardContent className="p-4 flex items-center gap-3">
                   <div className="bg-primary/10 p-2.5 rounded-md">
                     <FileText className="w-5 h-5 text-primary" />
                   </div>
-                  <div>
+                  <div className="min-w-0 flex-1">
                     <p className="font-semibold text-sm">{t("driver.documents")}</p>
                     <p className="text-xs text-muted-foreground">{t("driver.kycVerification")}</p>
                   </div>
                   {profile?.verificationStatus === 'approved' && (
-                    <Badge className="ml-auto bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400">{t("common.verified")}</Badge>
+                    <Badge className="bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400 shrink-0">{t("common.verified")}</Badge>
                   )}
                 </CardContent>
               </Card>
             </Link>
             <Link href="/driver/earnings">
-              <Card className="hover-elevate cursor-pointer" data-testid="link-earnings">
+              <Card className="hover-elevate cursor-pointer h-full" data-testid="link-earnings">
                 <CardContent className="p-4 flex items-center gap-3">
                   <div className="bg-green-100 dark:bg-green-900/30 p-2.5 rounded-md">
                     <Wallet className="w-5 h-5 text-green-600 dark:text-green-400" />
                   </div>
-                  <div>
+                  <div className="min-w-0 flex-1">
                     <p className="font-semibold text-sm">{t("driver.earnings")}</p>
                     <p className="text-xs text-muted-foreground">
                       {formatCurrency(stats.totalEarnings)} {t("common.total")}
@@ -436,24 +493,26 @@ export default function DriverDashboard() {
                 </CardContent>
               </Card>
             </Link>
-            <Card data-testid="card-overview-completed">
-              <CardContent className="p-4 flex items-center gap-3">
-                <div className="bg-amber-100 dark:bg-amber-900/30 p-2.5 rounded-md">
-                  <CheckCircle className="w-5 h-5 text-amber-600 dark:text-amber-400" />
-                </div>
-                <div>
-                  <p className="font-semibold text-sm">{t("driver.completedJobs")}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {stats.completedJobs} {t("common.moves")}
-                  </p>
-                </div>
-              </CardContent>
-            </Card>
+            <Link href="/available-jobs">
+              <Card className="hover-elevate cursor-pointer h-full" data-testid="link-find-jobs">
+                <CardContent className="p-4 flex items-center gap-3">
+                  <div className="bg-blue-100 dark:bg-blue-900/30 p-2.5 rounded-md">
+                    <Target className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <p className="font-semibold text-sm">Encontrar Trabalhos</p>
+                    <p className="text-xs text-muted-foreground">
+                      {stats.activeJobs} {stats.activeJobs === 1 ? 'ativo' : 'ativos'}
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+            </Link>
           </div>
 
           {recentCompleted.length > 0 && (
             <div>
-              <h3 className="text-base font-semibold mb-3" data-testid="text-recent-completed-title">Recent Completed Jobs</h3>
+              <h3 className="text-base font-semibold mb-3" data-testid="text-recent-completed-title">Trabalhos Recentes Conclu&iacute;dos</h3>
               <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4">
                 {recentCompleted.map((move) => (
                   <MoveCard key={move.id} move={move} isDriverView />
@@ -462,39 +521,23 @@ export default function DriverDashboard() {
             </div>
           )}
 
-          <Card data-testid="card-career-stats">
-            <CardHeader className="pb-2">
-              <CardTitle className="text-base flex items-center gap-2">
-                <BarChart3 className="w-4 h-4 text-primary" />
-                Career Stats
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid sm:grid-cols-3 gap-4">
-                <div className="p-3 bg-muted/30 rounded-md">
-                  <p className="text-xs text-muted-foreground mb-1">Member Since</p>
-                  <p className="text-sm font-semibold" data-testid="text-member-since">
-                    {stats.memberSince
-                      ? formatDate(stats.memberSince)
-                      : '-'}
-                  </p>
-                </div>
-                <div className="p-3 bg-muted/30 rounded-md">
-                  <p className="text-xs text-muted-foreground mb-1">Total Jobs (Lifetime)</p>
-                  <p className="text-sm font-semibold" data-testid="text-total-jobs-lifetime">
-                    {stats.totalJobs}
-                  </p>
-                </div>
-                <div className="p-3 bg-muted/30 rounded-md">
-                  <p className="text-xs text-muted-foreground mb-1">Average Rating</p>
-                  <div className="flex items-center gap-1">
-                    <p className="text-sm font-semibold">{stats.avgRating > 0 ? stats.avgRating.toFixed(1) : '-'}</p>
-                    <div className="flex gap-0.5">{renderStars(stats.avgRating)}</div>
-                  </div>
-                </div>
+          {recentCompleted.length === 0 && activeJobs.length === 0 && (
+            <div className="flex flex-col items-center justify-center py-16 bg-muted/20 border-2 border-dashed border-border/60 rounded-md text-center">
+              <div className="bg-muted p-4 rounded-full mb-4">
+                <Truck className="w-8 h-8 text-muted-foreground" />
               </div>
-            </CardContent>
-          </Card>
+              <h3 className="text-lg font-bold text-foreground" data-testid="text-no-jobs-yet">Nenhum trabalho ainda</h3>
+              <p className="text-muted-foreground max-w-sm mt-2 mb-4">
+                Comece a aceitar trabalhos dispon&iacute;veis para construir seu hist&oacute;rico.
+              </p>
+              <Link href="/available-jobs">
+                <Button data-testid="button-start-working">
+                  <Briefcase className="w-4 h-4 mr-2" />
+                  {t("nav.findJobs")}
+                </Button>
+              </Link>
+            </div>
+          )}
         </TabsContent>
 
         <TabsContent value="active" className="space-y-4" data-testid="content-active">
@@ -527,14 +570,37 @@ export default function DriverDashboard() {
 
         <TabsContent value="history" className="space-y-4" data-testid="content-history">
           {historyJobs.length > 0 ? (
-            <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-              {historyJobs.map((move) => (
-                <MoveCard key={move.id} move={move} isDriverView />
-              ))}
-            </div>
+            <>
+              <div className="flex items-center justify-between gap-2 flex-wrap">
+                <p className="text-sm text-muted-foreground" data-testid="text-history-count">
+                  {historyJobs.length} {historyJobs.length === 1 ? 'trabalho' : 'trabalhos'} no hist&oacute;rico
+                </p>
+                <div className="flex items-center gap-2">
+                  <Badge variant="outline" className="bg-green-50 text-green-700 dark:bg-green-900/20 dark:text-green-400">
+                    {completedJobs.length} conclu&iacute;dos
+                  </Badge>
+                  {cancelledJobs.length > 0 && (
+                    <Badge variant="outline" className="bg-red-50 text-red-700 dark:bg-red-900/20 dark:text-red-400">
+                      {cancelledJobs.length} cancelados
+                    </Badge>
+                  )}
+                </div>
+              </div>
+              <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
+                {historyJobs.map((move) => (
+                  <MoveCard key={move.id} move={move} isDriverView />
+                ))}
+              </div>
+            </>
           ) : (
-            <div className="text-center py-12 bg-muted/20 rounded-md">
-              <p className="text-muted-foreground" data-testid="text-no-history">{t("driver.noCompletedJobs")}</p>
+            <div className="flex flex-col items-center justify-center py-16 bg-muted/20 border-2 border-dashed border-border/60 rounded-md text-center">
+              <div className="bg-muted p-4 rounded-full mb-4">
+                <CheckCircle className="w-8 h-8 text-muted-foreground" />
+              </div>
+              <h3 className="text-lg font-bold text-foreground" data-testid="text-no-history">{t("driver.noCompletedJobs")}</h3>
+              <p className="text-muted-foreground max-w-sm mt-2">
+                Seus trabalhos conclu&iacute;dos e cancelados aparecer&atilde;o aqui.
+              </p>
             </div>
           )}
         </TabsContent>
@@ -543,7 +609,12 @@ export default function DriverDashboard() {
           <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <Card data-testid="card-earnings-total">
               <CardContent className="p-4">
-                <p className="text-xs text-muted-foreground mb-1">Total Earnings</p>
+                <div className="flex items-center gap-2 mb-2">
+                  <div className="p-1.5 rounded-md bg-green-100 dark:bg-green-900/30">
+                    <DollarSign className="w-4 h-4 text-green-600 dark:text-green-400" />
+                  </div>
+                </div>
+                <p className="text-xs text-muted-foreground mb-1">Ganhos Totais</p>
                 <p className="text-xl font-bold text-foreground" data-testid="text-earnings-total">
                   {formatCurrency(stats.totalEarnings)}
                 </p>
@@ -551,7 +622,12 @@ export default function DriverDashboard() {
             </Card>
             <Card data-testid="card-earnings-pending">
               <CardContent className="p-4">
-                <p className="text-xs text-muted-foreground mb-1">Pending</p>
+                <div className="flex items-center gap-2 mb-2">
+                  <div className="p-1.5 rounded-md bg-amber-100 dark:bg-amber-900/30">
+                    <Clock className="w-4 h-4 text-amber-600 dark:text-amber-400" />
+                  </div>
+                </div>
+                <p className="text-xs text-muted-foreground mb-1">Pendente</p>
                 <p className="text-xl font-bold text-amber-600 dark:text-amber-400" data-testid="text-earnings-pending">
                   {formatCurrency(stats.pendingEarnings)}
                 </p>
@@ -559,7 +635,12 @@ export default function DriverDashboard() {
             </Card>
             <Card data-testid="card-earnings-withdrawn">
               <CardContent className="p-4">
-                <p className="text-xs text-muted-foreground mb-1">Withdrawn</p>
+                <div className="flex items-center gap-2 mb-2">
+                  <div className="p-1.5 rounded-md bg-blue-100 dark:bg-blue-900/30">
+                    <Wallet className="w-4 h-4 text-blue-600 dark:text-blue-400" />
+                  </div>
+                </div>
+                <p className="text-xs text-muted-foreground mb-1">Sacado</p>
                 <p className="text-xl font-bold text-foreground" data-testid="text-earnings-withdrawn">
                   {formatCurrency(Math.max(0, stats.totalEarnings - stats.pendingEarnings))}
                 </p>
@@ -567,11 +648,16 @@ export default function DriverDashboard() {
             </Card>
             <Card data-testid="card-earnings-month">
               <CardContent className="p-4">
-                <p className="text-xs text-muted-foreground mb-1">This Month</p>
+                <div className="flex items-center gap-2 mb-2">
+                  <div className="p-1.5 rounded-md bg-green-100 dark:bg-green-900/30">
+                    <TrendingUp className="w-4 h-4 text-green-600 dark:text-green-400" />
+                  </div>
+                </div>
+                <p className="text-xs text-muted-foreground mb-1">Este M&ecirc;s</p>
                 <p className="text-xl font-bold text-green-600 dark:text-green-400" data-testid="text-earnings-month">
                   {formatCurrency(stats.thisMonthEarnings)}
                 </p>
-                <p className="text-xs text-muted-foreground mt-0.5">{stats.thisMonthJobs} jobs</p>
+                <p className="text-xs text-muted-foreground mt-0.5">{stats.thisMonthJobs} trabalhos</p>
               </CardContent>
             </Card>
           </div>
@@ -580,21 +666,21 @@ export default function DriverDashboard() {
             <CardHeader className="pb-2">
               <CardTitle className="text-base flex items-center gap-2">
                 <DollarSign className="w-4 h-4 text-primary" />
-                Commission Info
+                Informa&ccedil;&otilde;es de Comiss&atilde;o
               </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="space-y-3">
-                <div className="flex items-center justify-between p-3 bg-muted/30 rounded-md">
-                  <span className="text-sm text-muted-foreground">Driver Share</span>
+                <div className="flex items-center justify-between p-3 bg-green-50 dark:bg-green-900/20 rounded-md border border-green-200/50 dark:border-green-800/30">
+                  <span className="text-sm text-muted-foreground">Parte do Motorista</span>
                   <span className="text-sm font-bold text-green-600 dark:text-green-400" data-testid="text-driver-share">80%</span>
                 </div>
                 <div className="flex items-center justify-between p-3 bg-muted/30 rounded-md">
-                  <span className="text-sm text-muted-foreground">Platform Fee</span>
+                  <span className="text-sm text-muted-foreground">Taxa da Plataforma</span>
                   <span className="text-sm font-bold text-foreground" data-testid="text-platform-fee">20%</span>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  You receive 80% of each completed job. The platform retains 20% as a service fee.
+                  Voc&ecirc; recebe 80% de cada trabalho conclu&iacute;do. A plataforma retém 20% como taxa de servi&ccedil;o.
                 </p>
               </div>
             </CardContent>
@@ -604,7 +690,7 @@ export default function DriverDashboard() {
             <Link href="/driver/earnings">
               <Button variant="outline" data-testid="button-view-full-earnings">
                 <Wallet className="w-4 h-4 mr-2" />
-                View Full Earnings Report
+                Ver Relat&oacute;rio Completo de Ganhos
               </Button>
             </Link>
           </div>
@@ -615,31 +701,37 @@ export default function DriverDashboard() {
             <CardHeader className="pb-2">
               <CardTitle className="text-base flex items-center gap-2">
                 <User className="w-4 h-4 text-primary" />
-                Driver Info
+                Informa&ccedil;&otilde;es do Motorista
               </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="grid sm:grid-cols-2 gap-4">
                 <div className="p-3 bg-muted/30 rounded-md">
-                  <p className="text-xs text-muted-foreground mb-1">Name</p>
+                  <p className="text-xs text-muted-foreground mb-1">Nome</p>
                   <p className="text-sm font-semibold" data-testid="text-driver-name">{driverName}</p>
                 </div>
                 <div className="p-3 bg-muted/30 rounded-md">
-                  <p className="text-xs text-muted-foreground mb-1">Phone</p>
-                  <p className="text-sm font-semibold" data-testid="text-driver-phone">
-                    {(profile as any)?.phone || (profile as any)?.user?.phone || '-'}
-                  </p>
+                  <p className="text-xs text-muted-foreground mb-1">Telefone</p>
+                  <div className="flex items-center gap-1.5">
+                    <Phone className="w-3.5 h-3.5 text-muted-foreground" />
+                    <p className="text-sm font-semibold" data-testid="text-driver-phone">
+                      {(profile as any)?.phone || (profile as any)?.user?.phone || '-'}
+                    </p>
+                  </div>
                 </div>
                 <div className="p-3 bg-muted/30 rounded-md">
                   <p className="text-xs text-muted-foreground mb-1">Email</p>
-                  <p className="text-sm font-semibold" data-testid="text-driver-email">
-                    {(profile as any)?.user?.email || '-'}
-                  </p>
+                  <div className="flex items-center gap-1.5">
+                    <Mail className="w-3.5 h-3.5 text-muted-foreground" />
+                    <p className="text-sm font-semibold" data-testid="text-driver-email">
+                      {(profile as any)?.user?.email || '-'}
+                    </p>
+                  </div>
                 </div>
                 <div className="p-3 bg-muted/30 rounded-md">
                   <p className="text-xs text-muted-foreground mb-1">Status</p>
                   <div className="flex items-center gap-1.5">
-                    <div className={`w-2 h-2 rounded-full ${profile?.isAvailable ? 'bg-green-500' : 'bg-muted-foreground'}`} />
+                    <div className={`w-2.5 h-2.5 rounded-full ${profile?.isAvailable ? 'bg-green-500' : 'bg-muted-foreground/40'}`} />
                     <p className="text-sm font-semibold" data-testid="text-driver-status">
                       {profile?.isAvailable ? t("common.online") : t("common.offline")}
                     </p>
@@ -653,34 +745,46 @@ export default function DriverDashboard() {
             <CardHeader className="pb-2">
               <CardTitle className="text-base flex items-center gap-2">
                 <Truck className="w-4 h-4 text-primary" />
-                Vehicle Info
+                Informa&ccedil;&otilde;es do Ve&iacute;culo
               </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="grid sm:grid-cols-2 gap-4">
                 <div className="p-3 bg-muted/30 rounded-md">
-                  <p className="text-xs text-muted-foreground mb-1">Vehicle Type</p>
-                  <p className="text-sm font-semibold" data-testid="text-vehicle-type">
-                    {(profile as any)?.vehicleType || '-'}
-                  </p>
+                  <p className="text-xs text-muted-foreground mb-1">Tipo de Ve&iacute;culo</p>
+                  <div className="flex items-center gap-1.5">
+                    <Truck className="w-3.5 h-3.5 text-muted-foreground" />
+                    <p className="text-sm font-semibold" data-testid="text-vehicle-type">
+                      {(profile as any)?.vehicleType || '-'}
+                    </p>
+                  </div>
                 </div>
                 <div className="p-3 bg-muted/30 rounded-md">
-                  <p className="text-xs text-muted-foreground mb-1">License Plate</p>
-                  <p className="text-sm font-semibold" data-testid="text-license-plate">
-                    {(profile as any)?.licensePlate || '-'}
-                  </p>
+                  <p className="text-xs text-muted-foreground mb-1">Placa</p>
+                  <div className="flex items-center gap-1.5">
+                    <Hash className="w-3.5 h-3.5 text-muted-foreground" />
+                    <p className="text-sm font-semibold" data-testid="text-license-plate">
+                      {(profile as any)?.licensePlate || '-'}
+                    </p>
+                  </div>
                 </div>
                 <div className="p-3 bg-muted/30 rounded-md">
-                  <p className="text-xs text-muted-foreground mb-1">Vehicle Color</p>
-                  <p className="text-sm font-semibold" data-testid="text-vehicle-color">
-                    {(profile as any)?.vehicleColor || '-'}
-                  </p>
+                  <p className="text-xs text-muted-foreground mb-1">Cor do Ve&iacute;culo</p>
+                  <div className="flex items-center gap-1.5">
+                    <Palette className="w-3.5 h-3.5 text-muted-foreground" />
+                    <p className="text-sm font-semibold" data-testid="text-vehicle-color">
+                      {(profile as any)?.vehicleColor || '-'}
+                    </p>
+                  </div>
                 </div>
                 <div className="p-3 bg-muted/30 rounded-md">
-                  <p className="text-xs text-muted-foreground mb-1">Vehicle Year</p>
-                  <p className="text-sm font-semibold" data-testid="text-vehicle-year">
-                    {(profile as any)?.vehicleYear || '-'}
-                  </p>
+                  <p className="text-xs text-muted-foreground mb-1">Ano do Ve&iacute;culo</p>
+                  <div className="flex items-center gap-1.5">
+                    <Calendar className="w-3.5 h-3.5 text-muted-foreground" />
+                    <p className="text-sm font-semibold" data-testid="text-vehicle-year">
+                      {(profile as any)?.vehicleYear || '-'}
+                    </p>
+                  </div>
                 </div>
               </div>
             </CardContent>
@@ -690,7 +794,7 @@ export default function DriverDashboard() {
             <CardHeader className="pb-2">
               <CardTitle className="text-base flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-primary" />
-                Verification Status
+                Status de Verifica&ccedil;&atilde;o
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -700,17 +804,17 @@ export default function DriverDashboard() {
                     {t("common.verified")}
                   </Badge>
                 ) : profile?.verificationStatus === 'pending' ? (
-                  <Badge variant="secondary" data-testid="badge-verification">Pending Review</Badge>
+                  <Badge variant="secondary" data-testid="badge-verification">Em An&aacute;lise</Badge>
                 ) : (
                   <Badge variant="secondary" data-testid="badge-verification">
-                    {profile?.verificationStatus || 'Not Submitted'}
+                    {profile?.verificationStatus || 'N\u00e3o Enviado'}
                   </Badge>
                 )}
               </div>
               <Link href="/driver/documents">
                 <Button variant="outline" size="sm" data-testid="button-manage-documents">
                   <FileText className="w-4 h-4 mr-2" />
-                  Manage Documents
+                  Gerenciar Documentos
                 </Button>
               </Link>
             </CardContent>
@@ -720,7 +824,7 @@ export default function DriverDashboard() {
             <Link href="/profile">
               <Button variant="outline" data-testid="button-edit-profile">
                 <User className="w-4 h-4 mr-2" />
-                Edit Full Profile
+                Editar Perfil Completo
               </Button>
             </Link>
           </div>

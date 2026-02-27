@@ -36,7 +36,7 @@ import {
   FileText,
 } from "lucide-react";
 import { useLocation, Link } from "wouter";
-import maavLogo from "@assets/0C9D41EE-2908-42C1-83E5-C3F852E06C45_1772201016203.png";
+import maavLogo from "@assets/0C9D41EE-2908-42C1-83E5-C3F852E06C45_1772201751517.jpeg";
 import {
   useTranslation,
   localeNames,
@@ -197,7 +197,7 @@ export default function Landing() {
             <img
               src={maavLogo}
               alt="MAAV Logistics"
-              className="h-12 sm:h-14 w-auto object-contain"
+              className="h-14 sm:h-16 w-auto object-contain"
               data-testid="img-landing-logo"
             />
           </div>
@@ -294,7 +294,7 @@ export default function Landing() {
                   {t("nav.loginDriver")}
                 </Button>
                 <Button
-                  className="shadow-lg shadow-accent/25 bg-accent hover:bg-accent/90 text-accent-foreground"
+                  className="shadow-lg shadow-primary/25"
                   onClick={() => setLocation("/book")}
                   data-testid="button-get-started"
                 >
@@ -335,7 +335,7 @@ export default function Landing() {
               <div className="flex flex-col sm:flex-row gap-3 pt-2">
                 <Button
                   size="lg"
-                  className="text-base rounded-xl bg-accent hover:bg-accent/90 text-accent-foreground shadow-lg shadow-accent/25"
+                  className="text-base rounded-xl shadow-lg shadow-primary/25"
                   onClick={() => handleShipNow()}
                   disabled={isLoading}
                   data-testid="button-ship-now"
@@ -357,15 +357,15 @@ export default function Landing() {
 
               <div className="flex flex-wrap items-center gap-6 pt-6 text-sm font-medium text-muted-foreground">
                 <div className="flex items-center gap-2">
-                  <Clock className="w-5 h-5 text-primary" />
+                  <Clock className="w-5 h-5 text-accent" />
                   {t("landing.24service")}
                 </div>
                 <div className="flex items-center gap-2">
-                  <ShieldCheck className="w-5 h-5 text-primary" />
+                  <ShieldCheck className="w-5 h-5 text-accent" />
                   {t("landing.verifiedDrivers")}
                 </div>
                 <div className="flex items-center gap-2">
-                  <DollarSign className="w-5 h-5 text-primary" />
+                  <DollarSign className="w-5 h-5 text-accent" />
                   {t("landing.bestPrices")}
                 </div>
               </div>

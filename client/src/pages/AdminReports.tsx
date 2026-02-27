@@ -37,7 +37,7 @@ import {
   Calendar,
   Filter,
 } from "lucide-react";
-import maavLogoPath from "@assets/0C9D41EE-2908-42C1-83E5-C3F852E06C45_1772201016203.png";
+import maavLogoPath from "@assets/0C9D41EE-2908-42C1-83E5-C3F852E06C45_1772201751517.jpeg";
 
 interface OverviewReport {
   totalMoves: number;
