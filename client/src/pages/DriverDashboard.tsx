@@ -208,12 +208,11 @@ export default function DriverDashboard() {
     {
       id: "pending-earnings",
       icon: Clock,
-      iconClass: "text-accent",
-      bgClass: "bg-accent/10",
+      iconClass: "text-primary",
+      bgClass: "bg-primary/10",
       label: "Pendente",
       value: formatCurrency(stats.pendingEarnings),
       testId: "card-pending-earnings",
-      valueClass: "text-accent",
     },
     {
       id: "completed-jobs",
@@ -229,7 +228,7 @@ export default function DriverDashboard() {
       icon: Star,
       iconClass: "text-accent",
       bgClass: "bg-accent/10",
-      label: "Avalia\u00e7\u00e3o M\u00e9dia",
+      label: "Avaliação Média",
       value: stats.avgRating > 0 ? stats.avgRating.toFixed(1) : '-',
       testId: "card-avg-rating",
       extra: "stars",
@@ -326,7 +325,7 @@ export default function DriverDashboard() {
                 </div>
                 <p className="text-xs text-muted-foreground font-medium mb-1">{kpi.label}</p>
                 <div className="flex items-center gap-1.5">
-                  <p className={`text-lg font-bold ${(kpi as any).valueClass || 'text-foreground'}`} data-testid={`text-${kpi.id}`}>
+                  <p className="text-lg font-bold text-foreground" data-testid={`text-${kpi.id}`}>
                     {kpi.value}
                   </p>
                   {kpi.extra === "stars" && (
@@ -404,26 +403,26 @@ export default function DriverDashboard() {
 
       <Tabs defaultValue="overview" className="space-y-4">
         <TabsList className="bg-muted/50 p-1 rounded-md flex-wrap">
-          <TabsTrigger value="overview" className="rounded-md gap-1.5 data-[state=active]:border-b-2 data-[state=active]:border-accent" data-testid="tab-overview">
+          <TabsTrigger value="overview" className="rounded-md gap-1.5" data-testid="tab-overview">
             <Eye className="w-4 h-4" />
             <span className="hidden sm:inline">Vis&atilde;o Geral</span>
           </TabsTrigger>
-          <TabsTrigger value="active" className="rounded-md gap-1.5 data-[state=active]:border-b-2 data-[state=active]:border-accent" data-testid="tab-active">
+          <TabsTrigger value="active" className="rounded-md gap-1.5" data-testid="tab-active">
             <Clock className="w-4 h-4" />
             <span className="hidden sm:inline">Trabalhos Ativos</span>
             {activeJobs.length > 0 && (
               <Badge variant="secondary" className="ml-1">{activeJobs.length}</Badge>
             )}
           </TabsTrigger>
-          <TabsTrigger value="history" className="rounded-md gap-1.5 data-[state=active]:border-b-2 data-[state=active]:border-accent" data-testid="tab-history">
+          <TabsTrigger value="history" className="rounded-md gap-1.5" data-testid="tab-history">
             <CheckCircle className="w-4 h-4" />
             <span className="hidden sm:inline">Hist&oacute;rico</span>
           </TabsTrigger>
-          <TabsTrigger value="earnings" className="rounded-md gap-1.5 data-[state=active]:border-b-2 data-[state=active]:border-accent" data-testid="tab-earnings">
+          <TabsTrigger value="earnings" className="rounded-md gap-1.5" data-testid="tab-earnings">
             <Wallet className="w-4 h-4" />
             <span className="hidden sm:inline">Ganhos</span>
           </TabsTrigger>
-          <TabsTrigger value="profile" className="rounded-md gap-1.5 data-[state=active]:border-b-2 data-[state=active]:border-accent" data-testid="tab-profile">
+          <TabsTrigger value="profile" className="rounded-md gap-1.5" data-testid="tab-profile">
             <User className="w-4 h-4" />
             <span className="hidden sm:inline">Meu Perfil</span>
           </TabsTrigger>
@@ -497,8 +496,8 @@ export default function DriverDashboard() {
             <Link href="/available-jobs">
               <Card className="hover-elevate cursor-pointer h-full hover:border-accent/30" data-testid="link-find-jobs">
                 <CardContent className="p-4 flex items-center gap-3">
-                  <div className="bg-accent/10 p-2.5 rounded-md">
-                    <Target className="w-5 h-5 text-accent" />
+                  <div className="bg-primary/10 p-2.5 rounded-md">
+                    <Target className="w-5 h-5 text-primary" />
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="font-semibold text-sm">Encontrar Trabalhos</p>
@@ -624,12 +623,12 @@ export default function DriverDashboard() {
             <Card data-testid="card-earnings-pending">
               <CardContent className="p-4">
                 <div className="flex items-center gap-2 mb-2">
-                  <div className="p-1.5 rounded-md bg-accent/10">
-                    <Clock className="w-4 h-4 text-accent" />
+                  <div className="p-1.5 rounded-md bg-primary/10">
+                    <Clock className="w-4 h-4 text-primary" />
                   </div>
                 </div>
                 <p className="text-xs text-muted-foreground mb-1">Pendente</p>
-                <p className="text-xl font-bold text-accent" data-testid="text-earnings-pending">
+                <p className="text-xl font-bold text-foreground" data-testid="text-earnings-pending">
                   {formatCurrency(stats.pendingEarnings)}
                 </p>
               </CardContent>

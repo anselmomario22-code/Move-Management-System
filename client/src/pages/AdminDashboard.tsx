@@ -85,13 +85,12 @@ interface SettingConfig {
   appScope: "cross_platform" | "web_app" | "customer_app" | "driver_app";
 }
 
-function KpiCard({ title, value, icon: Icon, testId, isLoading, accentVariant }: {
+function KpiCard({ title, value, icon: Icon, testId, isLoading }: {
   title: string;
   value: string | number;
   icon: typeof Users;
   testId: string;
   isLoading?: boolean;
-  accentVariant?: boolean;
 }) {
   if (isLoading) {
     return (
@@ -107,8 +106,8 @@ function KpiCard({ title, value, icon: Icon, testId, isLoading, accentVariant }:
       <CardContent className="p-4">
         <div className="flex items-center justify-between gap-2 mb-2">
           <span className="text-xs font-medium text-muted-foreground uppercase tracking-wide">{title}</span>
-          <div className={`p-1.5 rounded-md ${accentVariant ? "bg-accent/10" : "bg-primary/10"}`}>
-            <Icon className={`h-3.5 w-3.5 ${accentVariant ? "text-accent" : "text-primary"}`} />
+          <div className="p-1.5 rounded-md bg-primary/10">
+            <Icon className="h-3.5 w-3.5 text-primary" />
           </div>
         </div>
         <div className="text-2xl font-bold text-foreground">{value}</div>
@@ -119,11 +118,11 @@ function KpiCard({ title, value, icon: Icon, testId, isLoading, accentVariant }:
 
 function AppKpiCards({ stats, isLoading }: { stats?: AppStats; isLoading: boolean }) {
   const cards = [
-    { title: "Usuários", value: stats?.users ?? 0, icon: Users, testId: "kpi-app-users", accentVariant: false },
-    { title: "Clientes", value: stats?.customers ?? 0, icon: UserCheck, testId: "kpi-app-customers", accentVariant: true },
-    { title: "Motoristas", value: stats?.drivers ?? 0, icon: Truck, testId: "kpi-app-drivers", accentVariant: false },
-    { title: "Pedidos", value: stats?.moves ?? 0, icon: Package, testId: "kpi-app-moves", accentVariant: true },
-    { title: "Receita", value: formatAdminCurrency(stats?.revenue ?? 0, "BRL"), icon: DollarSign, testId: "kpi-app-revenue", accentVariant: false },
+    { title: "Usuários", value: stats?.users ?? 0, icon: Users, testId: "kpi-app-users" },
+    { title: "Clientes", value: stats?.customers ?? 0, icon: UserCheck, testId: "kpi-app-customers" },
+    { title: "Motoristas", value: stats?.drivers ?? 0, icon: Truck, testId: "kpi-app-drivers" },
+    { title: "Pedidos", value: stats?.moves ?? 0, icon: Package, testId: "kpi-app-moves" },
+    { title: "Receita", value: formatAdminCurrency(stats?.revenue ?? 0, "BRL"), icon: DollarSign, testId: "kpi-app-revenue" },
   ];
 
   return (
@@ -630,15 +629,15 @@ export default function AdminDashboard() {
   const totals = statsByApp?.totals;
 
   const globalKpiCards = [
-    { title: "Usuários", value: totals?.users ?? 0, icon: Users, testId: "kpi-global-users", accentVariant: false },
-    { title: "Clientes", value: totals?.customers ?? 0, icon: UserCheck, testId: "kpi-global-customers", accentVariant: true },
-    { title: "Motoristas", value: totals?.drivers ?? 0, icon: Truck, testId: "kpi-global-drivers", accentVariant: false },
-    { title: "Pedidos", value: totals?.moves ?? 0, icon: Package, testId: "kpi-global-moves", accentVariant: true },
-    { title: "Receita", value: formatAdminCurrency(totals?.revenue ?? 0, "BRL"), icon: DollarSign, testId: "kpi-global-revenue", accentVariant: false },
-    { title: "Motoristas Online", value: totals?.driversOnline ?? 0, icon: Activity, testId: "kpi-global-online", accentVariant: true },
-    { title: "Pedidos Ativos", value: totals?.activeMoves ?? 0, icon: Truck, testId: "kpi-global-active", accentVariant: false },
-    { title: "Concluídos Hoje", value: totals?.completedToday ?? 0, icon: CheckCircle, testId: "kpi-global-completed", accentVariant: true },
-    { title: "Pagamentos Falhos", value: totals?.failedPayments ?? 0, icon: AlertTriangle, testId: "kpi-global-failed", accentVariant: false },
+    { title: "Usuários", value: totals?.users ?? 0, icon: Users, testId: "kpi-global-users" },
+    { title: "Clientes", value: totals?.customers ?? 0, icon: UserCheck, testId: "kpi-global-customers" },
+    { title: "Motoristas", value: totals?.drivers ?? 0, icon: Truck, testId: "kpi-global-drivers" },
+    { title: "Pedidos", value: totals?.moves ?? 0, icon: Package, testId: "kpi-global-moves" },
+    { title: "Receita", value: formatAdminCurrency(totals?.revenue ?? 0, "BRL"), icon: DollarSign, testId: "kpi-global-revenue" },
+    { title: "Motoristas Online", value: totals?.driversOnline ?? 0, icon: Activity, testId: "kpi-global-online" },
+    { title: "Pedidos Ativos", value: totals?.activeMoves ?? 0, icon: Truck, testId: "kpi-global-active" },
+    { title: "Concluídos Hoje", value: totals?.completedToday ?? 0, icon: CheckCircle, testId: "kpi-global-completed" },
+    { title: "Pagamentos Falhos", value: totals?.failedPayments ?? 0, icon: AlertTriangle, testId: "kpi-global-failed" },
   ];
 
   const quickLinks = [
@@ -734,8 +733,8 @@ export default function AdminDashboard() {
                 <Link key={link.href} href={link.href}>
                   <Card className="cursor-pointer h-full hover-elevate hover:border-accent/30" data-testid={`card-nav-${link.href.split("/").pop()}`}>
                     <CardContent className="flex items-center gap-3 p-4">
-                      <div className={`p-2.5 rounded-md shrink-0 ${idx % 2 === 0 ? "bg-primary/10" : "bg-accent/10"}`}>
-                        <link.icon className={`h-4 w-4 ${idx % 2 === 0 ? "text-primary" : "text-accent"}`} />
+                      <div className="p-2.5 rounded-md shrink-0 bg-primary/10">
+                        <link.icon className="h-4 w-4 text-primary" />
                       </div>
                       <div className="flex-1 min-w-0">
                         <p className="font-medium text-sm text-foreground">{link.title}</p>

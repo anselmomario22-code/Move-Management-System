@@ -382,14 +382,14 @@ export default function Landing() {
                       {t("landing.avgMatchTime")}
                     </div>
                   </div>
-                  <div className="text-center p-4 bg-accent/5 rounded-2xl">
-                    <div className="text-3xl font-bold text-accent">30%</div>
+                  <div className="text-center p-4 bg-primary/5 rounded-2xl">
+                    <div className="text-3xl font-bold text-primary">30%</div>
                     <div className="text-sm text-muted-foreground">
                       {t("landing.saveVsMarket")}
                     </div>
                   </div>
-                  <div className="text-center p-4 bg-accent/5 rounded-2xl">
-                    <div className="text-3xl font-bold text-accent">24/7</div>
+                  <div className="text-center p-4 bg-primary/5 rounded-2xl">
+                    <div className="text-3xl font-bold text-primary">24/7</div>
                     <div className="text-sm text-muted-foreground">
                       {t("landing.alwaysAvailable")}
                     </div>
@@ -429,7 +429,6 @@ export default function Landing() {
                 desc: t("landing.serviceCargoDesc"),
                 testId: "card-service-cargo",
                 serviceType: "cargo",
-                accent: false,
               },
               {
                 icon: Package,
@@ -437,7 +436,6 @@ export default function Landing() {
                 desc: t("landing.servicePackagesDesc"),
                 testId: "card-service-packages",
                 serviceType: "packages",
-                accent: true,
               },
               {
                 icon: Home,
@@ -445,7 +443,6 @@ export default function Landing() {
                 desc: t("landing.serviceMoversDesc"),
                 testId: "card-service-movers",
                 serviceType: "moving",
-                accent: false,
               },
             ].map((service) => (
               <Card
@@ -454,8 +451,8 @@ export default function Landing() {
                 onClick={() => handleShipNow(service.serviceType)}
                 data-testid={service.testId}
               >
-                <div className={`w-14 h-14 mb-4 rounded-2xl flex items-center justify-center ${service.accent ? 'bg-accent/10' : 'bg-primary/10'}`}>
-                  <service.icon className={`w-7 h-7 ${service.accent ? 'text-accent' : 'text-primary'}`} />
+                <div className="w-14 h-14 mb-4 rounded-2xl flex items-center justify-center bg-primary/10">
+                  <service.icon className="w-7 h-7 text-primary" />
                 </div>
                 <h3 className="font-bold text-lg mb-2">{service.title}</h3>
                 <p className="text-sm text-muted-foreground leading-relaxed">
@@ -563,8 +560,8 @@ export default function Landing() {
                 key={i}
                 className="p-6 text-center hover:shadow-lg transition-shadow"
               >
-                <div className={`w-14 h-14 mx-auto mb-4 rounded-2xl flex items-center justify-center ${i % 2 === 0 ? 'bg-primary/10' : 'bg-accent/10'}`}>
-                  <feature.icon className={`w-7 h-7 ${i % 2 === 0 ? 'text-primary' : 'text-accent'}`} />
+                <div className="w-14 h-14 mx-auto mb-4 rounded-2xl flex items-center justify-center bg-primary/10">
+                  <feature.icon className="w-7 h-7 text-primary" />
                 </div>
                 <h3 className="font-bold text-lg mb-2">{feature.title}</h3>
                 <p className="text-sm text-muted-foreground">{feature.desc}</p>
