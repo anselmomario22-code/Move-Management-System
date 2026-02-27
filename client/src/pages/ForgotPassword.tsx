@@ -8,7 +8,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useTranslation } from "@/lib/i18n";
 import { validatePassword, getPasswordRequirements, checkPasswordStrength } from "@/lib/password-validation";
 import { Loader2, Eye, EyeOff, ArrowLeft, Mail, KeyRound, Check, X } from "lucide-react";
-import maavLogo from "@assets/0C9D41EE-2908-42C1-83E5-C3F852E06C45_1772201751517.jpeg";
+import maavLogo from "@assets/maav-logo-transparent.png";
 
 export default function ForgotPassword() {
   const [, setLocation] = useLocation();
