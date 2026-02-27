@@ -37,7 +37,7 @@ import {
   Calendar,
   Filter,
 } from "lucide-react";
-import maavLogoPath from "@assets/maav-logo-transparent.png";
+import maavLogoPath from "@assets/MAAV_LOGISTICS_no_background_1772204002049.png";
 
 interface OverviewReport {
   totalMoves: number;

@@ -9,7 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import { useTranslation } from "@/lib/i18n";
 import { Loader2, Eye, EyeOff, ArrowLeft, Truck } from "lucide-react";
-import maavLogo from "@assets/maav-logo-transparent.png";
+import maavLogo from "@assets/MAAV_LOGISTICS_no_background_1772204002049.png";
 
 export default function DriverLogin() {
   const [, setLocation] = useLocation();

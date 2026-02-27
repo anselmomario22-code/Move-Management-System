@@ -14,7 +14,7 @@ import { getUserCountryCode } from "@/lib/currency";
 import { getRegionalConfig, applyPhoneMask, applyDocumentMask } from "@/lib/regional";
 import { PhoneCountrySelector, getFullPhoneNumber } from "@/components/PhoneCountrySelector";
 import { Loader2, Eye, EyeOff, ArrowLeft, Truck, CheckCircle2, Mail, Phone, User, Lock, FileText, Camera, Upload, Car, LogIn } from "lucide-react";
-import maavLogo from "@assets/maav-logo-transparent.png";
+import maavLogo from "@assets/MAAV_LOGISTICS_no_background_1772204002049.png";
 import { validatePassword, checkPasswordStrength, getPasswordRequirements } from "@/lib/password-validation";
 
 async function uploadFilePublic(file: File): Promise<string> {

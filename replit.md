@@ -9,7 +9,7 @@ MAAV is a full-stack logistics and cargo marketplace operating in Brazil, connec
 Preferred communication style: Simple, everyday language.
 
 ### Brand Identity
-- **Logo**: MAAV Logistics logo at `attached_assets/maav-logo-transparent.png` (transparent background PNG)
+- **Logo**: MAAV Logistics logo at `attached_assets/MAAV_LOGISTICS_no_background_1772204002049.png` (transparent background PNG)
 - **Primary Color**: Navy Blue (HSL: 215 45% 28%) - used for buttons, links, accents — corporate, serious tone
 - **Accent Color**: Subtle Orange (HSL: 25 85% 55%) - used for highlights, CTAs, accent elements — evokes efficiency and reliability like major transport companies
 - **Dark Navy**: Used in logo text for "MAAV"

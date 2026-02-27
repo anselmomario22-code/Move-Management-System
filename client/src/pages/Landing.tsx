@@ -36,7 +36,7 @@ import {
   FileText,
 } from "lucide-react";
 import { useLocation, Link } from "wouter";
-import maavLogo from "@assets/maav-logo-transparent.png";
+import maavLogo from "@assets/MAAV_LOGISTICS_no_background_1772204002049.png";
 import {
   useTranslation,
   localeNames,
