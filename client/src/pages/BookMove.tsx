@@ -1046,7 +1046,7 @@ export default function BookMove() {
                 {step === 1 && (
                   <div className="space-y-5 animate-in fade-in duration-300">
                     <div className="flex items-center gap-2 text-lg font-semibold border-b pb-2">
-                      <MapPin className="w-5 h-5 text-accent" />
+                      <MapPin className="w-5 h-5 text-primary" />
                       {t("booking.pickupDropoff")}
                     </div>
 
@@ -1651,7 +1651,7 @@ export default function BookMove() {
                   <div className="space-y-6 animate-in fade-in duration-300">
                     {showLoginInBooking ? (
                       <>
-                        <div className="bg-gradient-to-br from-primary/10 to-accent/10 p-6 rounded-2xl border border-primary/20">
+                        <div className="bg-gradient-to-br from-primary/10 to-primary/5 p-6 rounded-2xl border border-primary/20">
                           <h3 className="text-lg font-bold mb-2" data-testid="text-login-title">{t("booking.loginToAccount")}</h3>
                           <p className="text-sm text-muted-foreground">
                             {t("booking.loginToAccountDesc")}
@@ -1750,7 +1750,7 @@ export default function BookMove() {
                       </Button>
                     </div>
 
-                    <div className="bg-gradient-to-br from-primary/10 to-accent/10 p-6 rounded-2xl border border-primary/20">
+                    <div className="bg-gradient-to-br from-primary/10 to-primary/5 p-6 rounded-2xl border border-primary/20">
                       <h3 className="text-lg font-bold mb-2" data-testid="text-guest-data-title">{t("guest.createAccount")}</h3>
                       <p className="text-sm text-muted-foreground">
                         {t("guest.createAccountDesc")}

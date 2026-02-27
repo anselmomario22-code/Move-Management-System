@@ -105,12 +105,11 @@
   }
 
   .accent-highlight {
-    @apply text-accent font-semibold;
+    @apply text-primary font-semibold;
   }
 
   .brand-divider {
-    @apply h-0.5 w-full rounded-full;
-    background: linear-gradient(to right, hsl(var(--primary)), hsl(var(--accent)));
+    @apply h-0.5 w-full rounded-full bg-primary;
   }
 }
 

@@ -463,7 +463,7 @@ export default function DriverDashboard() {
 
           <div className="grid sm:grid-cols-3 gap-4">
             <Link href="/driver/documents">
-              <Card className="hover-elevate cursor-pointer h-full hover:border-accent/30" data-testid="link-documents">
+              <Card className="hover-elevate cursor-pointer h-full hover:border-primary/30" data-testid="link-documents">
                 <CardContent className="p-4 flex items-center gap-3">
                   <div className="bg-primary/10 p-2.5 rounded-md">
                     <FileText className="w-5 h-5 text-primary" />
@@ -479,7 +479,7 @@ export default function DriverDashboard() {
               </Card>
             </Link>
             <Link href="/driver/earnings">
-              <Card className="hover-elevate cursor-pointer h-full hover:border-accent/30" data-testid="link-earnings">
+              <Card className="hover-elevate cursor-pointer h-full hover:border-primary/30" data-testid="link-earnings">
                 <CardContent className="p-4 flex items-center gap-3">
                   <div className="bg-green-100 dark:bg-green-900/30 p-2.5 rounded-md">
                     <Wallet className="w-5 h-5 text-green-600 dark:text-green-400" />
@@ -494,7 +494,7 @@ export default function DriverDashboard() {
               </Card>
             </Link>
             <Link href="/available-jobs">
-              <Card className="hover-elevate cursor-pointer h-full hover:border-accent/30" data-testid="link-find-jobs">
+              <Card className="hover-elevate cursor-pointer h-full hover:border-primary/30" data-testid="link-find-jobs">
                 <CardContent className="p-4 flex items-center gap-3">
                   <div className="bg-primary/10 p-2.5 rounded-md">
                     <Target className="w-5 h-5 text-primary" />
@@ -671,9 +671,9 @@ export default function DriverDashboard() {
             </CardHeader>
             <CardContent>
               <div className="space-y-3">
-                <div className="flex items-center justify-between p-3 bg-accent/5 rounded-md border border-accent/20">
+                <div className="flex items-center justify-between p-3 bg-primary/5 rounded-md border border-primary/20">
                   <span className="text-sm text-muted-foreground">Parte do Motorista</span>
-                  <span className="text-sm font-bold text-accent" data-testid="text-driver-share">80%</span>
+                  <span className="text-sm font-semibold text-primary" data-testid="text-driver-share">80%</span>
                 </div>
                 <div className="flex items-center justify-between p-3 bg-muted/30 rounded-md">
                   <span className="text-sm text-muted-foreground">Taxa da Plataforma</span>

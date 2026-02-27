@@ -421,7 +421,7 @@ export default function DriverRegister() {
           </div>
         </div>
 
-        <Card className="p-6 border-t-4 border-t-accent">
+        <Card className="p-6 border-t-4 border-t-primary">
           <form onSubmit={handleRegister} className="space-y-4">
             <div className="space-y-1">
               <p className="text-sm font-medium text-muted-foreground flex items-center gap-1.5">

@@ -72,7 +72,7 @@ export function Navigation() {
                           href={link.href}
                           className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
                             active
-                              ? "bg-primary/10 text-primary border-b-2 border-accent"
+                              ? "bg-primary/10 text-primary border-b-2 border-primary"
                               : "text-muted-foreground hover:text-foreground hover:bg-muted"
                           }`}
                           data-testid={`nav-admin-${link.href.split("/").pop()}`}

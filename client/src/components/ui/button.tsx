@@ -11,7 +11,7 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          "bg-primary text-primary-foreground border border-primary-border",
+          "bg-primary text-primary-foreground border border-primary-border transition-colors duration-150 active:bg-accent active:border-accent",
         destructive:
           "bg-destructive text-destructive-foreground border border-destructive-border",
         outline:

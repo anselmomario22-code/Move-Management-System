@@ -424,7 +424,7 @@ export default function CustomerDashboard() {
                 </CardContent>
               </Card>
 
-              <Card className="hover:border-accent/30">
+              <Card className="hover:border-primary/30">
                 <CardHeader>
                   <CardTitle className="text-lg font-semibold">Ações Rápidas</CardTitle>
                 </CardHeader>

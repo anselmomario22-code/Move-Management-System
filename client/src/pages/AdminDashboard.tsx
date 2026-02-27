@@ -450,7 +450,7 @@ function AppSettingsSection({ appScope, settingsConfig, allSettings }: {
       <CardHeader className="pb-3">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <CardTitle className="flex items-center gap-2 text-base">
-            <Settings className="h-4 w-4 text-accent" />
+            <Settings className="h-4 w-4 text-primary" />
             Configurações
           </CardTitle>
           {pendingChanges.size > 0 && (
@@ -731,7 +731,7 @@ export default function AdminDashboard() {
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               {quickLinks.map((link, idx) => (
                 <Link key={link.href} href={link.href}>
-                  <Card className="cursor-pointer h-full hover-elevate hover:border-accent/30" data-testid={`card-nav-${link.href.split("/").pop()}`}>
+                  <Card className="cursor-pointer h-full hover-elevate hover:border-primary/30" data-testid={`card-nav-${link.href.split("/").pop()}`}>
                     <CardContent className="flex items-center gap-3 p-4">
                       <div className="p-2.5 rounded-md shrink-0 bg-primary/10">
                         <link.icon className="h-4 w-4 text-primary" />

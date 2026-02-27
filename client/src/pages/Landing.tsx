@@ -191,7 +191,7 @@ export default function Landing() {
 
   return (
     <div className="min-h-screen bg-background font-body selection:bg-primary/20">
-      <div className="relative overflow-hidden bg-gradient-to-br from-primary/5 via-background to-accent/10">
+      <div className="relative overflow-hidden bg-gradient-to-br from-primary/5 via-background to-primary/5">
         <header className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex justify-between items-center">
           <div className="flex items-center">
             <img
@@ -308,7 +308,7 @@ export default function Landing() {
         <main className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-20 lg:pt-20 lg:pb-32">
           <div className="grid lg:grid-cols-2 gap-12 items-center">
             <div className="space-y-6">
-              <div className="inline-flex items-center gap-2 bg-accent/10 text-accent px-4 py-2 rounded-full text-sm font-semibold">
+              <div className="inline-flex items-center gap-2 bg-primary/10 text-primary px-4 py-2 rounded-full text-sm font-semibold">
                 <Zap className="w-4 h-4" />
                 {t("landing.tagline")}
               </div>
@@ -357,22 +357,22 @@ export default function Landing() {
 
               <div className="flex flex-wrap items-center gap-6 pt-6 text-sm font-medium text-muted-foreground">
                 <div className="flex items-center gap-2">
-                  <Clock className="w-5 h-5 text-accent" />
+                  <Clock className="w-5 h-5 text-primary" />
                   {t("landing.24service")}
                 </div>
                 <div className="flex items-center gap-2">
-                  <ShieldCheck className="w-5 h-5 text-accent" />
+                  <ShieldCheck className="w-5 h-5 text-primary" />
                   {t("landing.verifiedDrivers")}
                 </div>
                 <div className="flex items-center gap-2">
-                  <DollarSign className="w-5 h-5 text-accent" />
+                  <DollarSign className="w-5 h-5 text-primary" />
                   {t("landing.bestPrices")}
                 </div>
               </div>
             </div>
 
             <div className="relative hidden lg:block">
-              <div className="absolute inset-0 bg-gradient-to-tr from-primary/20 to-accent/20 rounded-full blur-3xl -z-10 opacity-60" />
+              <div className="absolute inset-0 bg-gradient-to-tr from-primary/20 to-primary/10 rounded-full blur-3xl -z-10 opacity-60" />
 
               <Card className="p-8 bg-white/80 dark:bg-card/80 backdrop-blur-sm">
                 <div className="grid grid-cols-2 gap-6">
@@ -571,7 +571,7 @@ export default function Landing() {
         </div>
       </section>
 
-      <section className="py-16 bg-primary border-t-4 border-accent" data-testid="section-cta">
+      <section className="py-16 bg-primary border-t-4 border-primary" data-testid="section-cta">
         <div className="max-w-4xl mx-auto px-4 text-center">
           <h2
             className="text-3xl font-display font-bold text-white mb-4"
@@ -608,8 +608,8 @@ export default function Landing() {
       <section className="py-16 bg-muted/30" data-testid="section-quote-request">
         <div className="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-8">
-            <div className="w-14 h-14 mx-auto mb-4 bg-accent/10 rounded-2xl flex items-center justify-center">
-              <FileText className="w-7 h-7 text-accent" />
+            <div className="w-14 h-14 mx-auto mb-4 bg-primary/10 rounded-2xl flex items-center justify-center">
+              <FileText className="w-7 h-7 text-primary" />
             </div>
             <h2 className="text-3xl font-display font-bold mb-3" data-testid="text-quote-title">
               {t("landing.quoteTitle")}

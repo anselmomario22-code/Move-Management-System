@@ -167,7 +167,7 @@ export default function ForgotPassword() {
         </div>
 
         {step === "email" ? (
-          <Card className="p-6 border-t-4 border-t-accent">
+          <Card className="p-6 border-t-4 border-t-primary">
             <form onSubmit={handleRequestCode} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="forgot-email">{t("login.email")}</Label>
@@ -205,7 +205,7 @@ export default function ForgotPassword() {
             </form>
           </Card>
         ) : (
-          <Card className="p-6 border-t-4 border-t-accent">
+          <Card className="p-6 border-t-4 border-t-primary">
             <form onSubmit={handleResetPassword} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="reset-code">{t("forgotPassword.codeLabel")}</Label>

@@ -97,7 +97,7 @@ export function MoveCard({ move, isDriverView, onAction, actionLabel, actionVari
   const breakdown = move.priceBreakdown as any;
 
   return (
-    <Card className="group overflow-hidden border-border/60 shadow-sm hover:shadow-md hover:border-accent/30 transition-all duration-300" data-testid={`move-card-${move.id}`}>
+    <Card className="group overflow-hidden border-border/60 shadow-sm hover:shadow-md hover:border-primary/30 transition-all duration-300" data-testid={`move-card-${move.id}`}>
       <CardHeader className="p-4 sm:p-5 bg-muted/20 border-b border-border/50 flex flex-row justify-between items-start space-y-0 gap-2">
         <div className="space-y-1.5">
           <div className="flex items-center gap-1.5 flex-wrap">

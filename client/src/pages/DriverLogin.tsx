@@ -90,7 +90,7 @@ export default function DriverLogin() {
   };
 
   return (
-    <div className="min-h-screen bg-gradient-to-br from-primary/5 via-background to-accent/30 flex items-center justify-center p-4">
+    <div className="min-h-screen bg-gradient-to-br from-primary/5 via-background to-primary/10 flex items-center justify-center p-4">
       <div className="w-full max-w-md space-y-6">
         <div className="flex flex-col items-center gap-4">
           <Link href="/">
@@ -114,7 +114,7 @@ export default function DriverLogin() {
           </div>
         </div>
 
-        <Card className="p-6 border-t-4 border-t-accent">
+        <Card className="p-6 border-t-4 border-t-primary">
           <form onSubmit={handleLogin} className="space-y-4">
             <div className="space-y-2">
               <Label htmlFor="email">{t("login.email")}</Label>
@@ -175,7 +175,7 @@ export default function DriverLogin() {
 
             <div className="text-center">
               <Link href="/forgot-password">
-                <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-accent" data-testid="link-driver-forgot-password">
+                <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-primary" data-testid="link-driver-forgot-password">
                   {t("forgotPassword.link")}
                 </Button>
               </Link>
@@ -184,7 +184,7 @@ export default function DriverLogin() {
 
         </Card>
 
-        <Card className="p-6 border-accent/20 bg-accent/5">
+        <Card className="p-6 border-primary/20 bg-primary/5">
           <div className="text-center space-y-3">
             <p className="text-base font-semibold text-foreground">
               {t("driverLogin.noAccount")}
