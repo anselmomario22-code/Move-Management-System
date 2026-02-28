@@ -1,0 +1,19 @@
+Todas as senhas que forem criados em todos os aplicativos, independente de onde será,  deverão ser de forma a ter 8 caracteres, letra maiúscula, letra minúscula, conter número e um caracter especial. 
+Fazer com que o cadastro inicial do motorista para abrir uma conta seja simples e rápido.
+Após o motorista se cadastras, enviar um e-mail de confirmação no idioma que ele está utilizando, confirmando que ele criou a conta dele.
+Assim que ele se logar, o motorista precisa passar pelo processo de cadastro para envio dos documentos obrigatórios. 
+Ele precisa preencher todos as informações pessoais obrigatórias, como:
+- Nome Completo
+- Endereço Completo
+- Telefone para contato
+- E-mail para contato
+- CPF, Emirates ID e outros documentos ( Essa opção deverá ser reconhecida pela localização da conexão do usuário ), cada país tem seu formato e seu documento pessoal.
+- Tipo de Veículo que ele quer cadastrar e todas as informações sobre o veículo dele, pois nessa opção que ele irá pertencer a uma classe de veículos.
+- A placa do veículo deverá ser no formato de cada país de acordo com a localidade de sua conexão, pois cada país tem seu formato. 
+- Envio de documentos obrigatórios para validação do motorista, como: Documento do veículo, Habilitação de Motorista, Foto do Perfil. Nesse campo eu gostaria de colocar uma validação do motorista como um vídeo muito pequeno para validar que o motorista é realmente uma pessoa e não um robô. Pode ser ele falando o nome dele, ou qualquer tipo que você ache interessante colocar.
+Adicionar também qualquer tipo de segurança que você ache necessário para validar o motorista junto a MAAV.
+Todos os formatos de preenchimento de documentos devem ser conforme o país de onde ele está se conectando, caso ele preencha qualquer tipo de documento de forma errada, informar ao motorista e não deixar que ele prossiga o cadastro até corrigir.
+Após ele enviar a solicitação, aprensentar uma tela dizendo que todos os documentos serão revisados pela MAAV e a aprovação será entre 24 a 48 horas.
+Enviar também um e-mail de confirmação para o motorista que está se cadastrando informando que a MAAV estará revisando os documentos e irá aprovar. Fazer esse e-mail com uma linguagem de fácil entendimento porém de forma profissional. Esse e-mail deverá seguir o mesmo idioma que ele escolheu para usar o aplicativo.
+Assim que o motorista enviar a solicitação dele, automaticamente deverá seguir uma informação para o e-mail cadastro@maavlog.com.br informando aos funcionários da MAAV que existe um cadastro a ser aprovado. Assim que a equipe da MAAV aprovar o cadastro do motorista um novo e-mail deverá ser enviado para o motorista informando que o cadastro foi aprovado e ele pode iniciar as atividades com a MAAV. Essa aprovação de motoristas deverá ser no painel de Admin, pelo administrador.
+Favor analisar esse processo e verificar se é válido realizar isso em nosso sistema. Este mesmo processo irá ser feito no App do Driver, pois o motorista pode se cadastrar tanto pelo Web App e tanto pelo App Driver. precisa ser exatamente o mesmo processo.
