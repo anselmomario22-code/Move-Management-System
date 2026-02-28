@@ -20,6 +20,9 @@ export interface RegionalConfig {
   driverLicenseLabel: string;
   driverLicensePlaceholder: string;
   vehicleRegistrationLabel: string;
+  licensePlateLabel: string;
+  licensePlatePlaceholder: string;
+  licensePlateMask?: string;
   businessDocType?: string;
   businessDocLabel?: string;
   businessDocPlaceholder?: string;
@@ -48,6 +51,9 @@ const REGIONAL_CONFIGS: Record<string, RegionalConfig> = {
     driverLicenseLabel: "CNH",
     driverLicensePlaceholder: "00000000000",
     vehicleRegistrationLabel: "CRLV",
+    licensePlateLabel: "Placa do Veículo",
+    licensePlatePlaceholder: "ABC1D23",
+    licensePlateMask: "AAA9A99",
     businessDocType: "CNPJ",
     businessDocLabel: "CNPJ",
     businessDocPlaceholder: "00.000.000/0001-00",
@@ -72,6 +78,8 @@ const REGIONAL_CONFIGS: Record<string, RegionalConfig> = {
     driverLicenseLabel: "Driver's License",
     driverLicensePlaceholder: "License number",
     vehicleRegistrationLabel: "Vehicle Registration",
+    licensePlateLabel: "License Plate",
+    licensePlatePlaceholder: "ABC1234",
     businessDocType: "EIN",
     businessDocLabel: "EIN (Tax ID)",
     businessDocPlaceholder: "XX-XXXXXXX",
@@ -96,6 +104,8 @@ const REGIONAL_CONFIGS: Record<string, RegionalConfig> = {
     driverLicenseLabel: "Driving License",
     driverLicensePlaceholder: "License number",
     vehicleRegistrationLabel: "Vehicle Registration (Mulkiya)",
+    licensePlateLabel: "License Plate",
+    licensePlatePlaceholder: "D 12345",
     businessDocType: "Trade License",
     businessDocLabel: "Trade License No.",
     businessDocPlaceholder: "License number",
@@ -120,6 +130,8 @@ const REGIONAL_CONFIGS: Record<string, RegionalConfig> = {
     driverLicenseLabel: "Driving License",
     driverLicensePlaceholder: "License number",
     vehicleRegistrationLabel: "Istimara (Vehicle Registration)",
+    licensePlateLabel: "License Plate",
+    licensePlatePlaceholder: "123 ABC",
     businessDocType: "CR Number",
     businessDocLabel: "Commercial Registration",
     businessDocPlaceholder: "XXXXXXXXXX",
@@ -144,6 +156,8 @@ const REGIONAL_CONFIGS: Record<string, RegionalConfig> = {
     driverLicenseLabel: "Driving License",
     driverLicensePlaceholder: "License number",
     vehicleRegistrationLabel: "Vehicle Registration",
+    licensePlateLabel: "License Plate",
+    licensePlatePlaceholder: "123456",
   },
   KW: {
     countryCode: "KW",
@@ -165,6 +179,8 @@ const REGIONAL_CONFIGS: Record<string, RegionalConfig> = {
     driverLicenseLabel: "Driving License",
     driverLicensePlaceholder: "License number",
     vehicleRegistrationLabel: "Vehicle Registration",
+    licensePlateLabel: "License Plate",
+    licensePlatePlaceholder: "123456",
   },
   BH: {
     countryCode: "BH",
@@ -186,6 +202,8 @@ const REGIONAL_CONFIGS: Record<string, RegionalConfig> = {
     driverLicenseLabel: "Driving License",
     driverLicensePlaceholder: "License number",
     vehicleRegistrationLabel: "Vehicle Registration",
+    licensePlateLabel: "License Plate",
+    licensePlatePlaceholder: "123456",
   },
   OM: {
     countryCode: "OM",
@@ -207,6 +225,8 @@ const REGIONAL_CONFIGS: Record<string, RegionalConfig> = {
     driverLicenseLabel: "Driving License",
     driverLicensePlaceholder: "License number",
     vehicleRegistrationLabel: "Vehicle Registration",
+    licensePlateLabel: "License Plate",
+    licensePlatePlaceholder: "12345",
   },
   MX: {
     countryCode: "MX",
@@ -228,6 +248,8 @@ const REGIONAL_CONFIGS: Record<string, RegionalConfig> = {
     driverLicenseLabel: "Licencia de Conducir",
     driverLicensePlaceholder: "N\u00FAmero de licencia",
     vehicleRegistrationLabel: "Tarjeta de Circulaci\u00F3n",
+    licensePlateLabel: "Placa del Veh\u00EDculo",
+    licensePlatePlaceholder: "ABC-123-A",
     businessDocType: "RFC",
     businessDocLabel: "RFC",
     businessDocPlaceholder: "XXXX000000XXX",
@@ -252,6 +274,8 @@ const REGIONAL_CONFIGS: Record<string, RegionalConfig> = {
     driverLicenseLabel: "Licencia de Conducir",
     driverLicensePlaceholder: "N\u00FAmero de licencia",
     vehicleRegistrationLabel: "C\u00E9dula Verde",
+    licensePlateLabel: "Patente",
+    licensePlatePlaceholder: "AB 123 CD",
     businessDocType: "CUIT",
     businessDocLabel: "CUIT",
     businessDocPlaceholder: "XX-XXXXXXXX-X",
@@ -276,6 +300,8 @@ const REGIONAL_CONFIGS: Record<string, RegionalConfig> = {
     driverLicenseLabel: "Licencia de Conducci\u00F3n",
     driverLicensePlaceholder: "N\u00FAmero de licencia",
     vehicleRegistrationLabel: "Tarjeta de Propiedad",
+    licensePlateLabel: "Placa del Veh\u00EDculo",
+    licensePlatePlaceholder: "ABC 123",
     businessDocType: "NIT",
     businessDocLabel: "NIT",
     businessDocPlaceholder: "000.000.000-0",
@@ -300,6 +326,8 @@ const REGIONAL_CONFIGS: Record<string, RegionalConfig> = {
     driverLicenseLabel: "Licencia de Conducir",
     driverLicensePlaceholder: "N\u00FAmero de licencia",
     vehicleRegistrationLabel: "Padr\u00F3n del Veh\u00EDculo",
+    licensePlateLabel: "Placa Patente",
+    licensePlatePlaceholder: "BBCC12",
     businessDocType: "RUT Empresa",
     businessDocLabel: "RUT Empresa",
     businessDocPlaceholder: "00.000.000-0",
@@ -324,6 +352,8 @@ const REGIONAL_CONFIGS: Record<string, RegionalConfig> = {
     driverLicenseLabel: "Brevete",
     driverLicensePlaceholder: "N\u00FAmero de brevete",
     vehicleRegistrationLabel: "Tarjeta de Propiedad",
+    licensePlateLabel: "Placa del Veh\u00EDculo",
+    licensePlatePlaceholder: "ABC-123",
   },
   EG: {
     countryCode: "EG",
@@ -345,6 +375,8 @@ const REGIONAL_CONFIGS: Record<string, RegionalConfig> = {
     driverLicenseLabel: "Driving License",
     driverLicensePlaceholder: "License number",
     vehicleRegistrationLabel: "Vehicle License",
+    licensePlateLabel: "License Plate",
+    licensePlatePlaceholder: "123 ABC",
   },
   JO: {
     countryCode: "JO",
@@ -366,6 +398,8 @@ const REGIONAL_CONFIGS: Record<string, RegionalConfig> = {
     driverLicenseLabel: "Driving License",
     driverLicensePlaceholder: "License number",
     vehicleRegistrationLabel: "Vehicle Registration",
+    licensePlateLabel: "License Plate",
+    licensePlatePlaceholder: "12-34567",
   },
   LB: {
     countryCode: "LB",
@@ -387,6 +421,8 @@ const REGIONAL_CONFIGS: Record<string, RegionalConfig> = {
     driverLicenseLabel: "Driving License",
     driverLicensePlaceholder: "License number",
     vehicleRegistrationLabel: "Vehicle Registration",
+    licensePlateLabel: "License Plate",
+    licensePlatePlaceholder: "123456",
   },
   GB: {
     countryCode: "GB",
@@ -408,6 +444,8 @@ const REGIONAL_CONFIGS: Record<string, RegionalConfig> = {
     driverLicenseLabel: "Driving Licence",
     driverLicensePlaceholder: "Licence number",
     vehicleRegistrationLabel: "V5C Registration Certificate",
+    licensePlateLabel: "Number Plate",
+    licensePlatePlaceholder: "AB12 CDE",
   },
   PT: {
     countryCode: "PT",
@@ -429,6 +467,8 @@ const REGIONAL_CONFIGS: Record<string, RegionalConfig> = {
     driverLicenseLabel: "Carta de Condu\u00E7\u00E3o",
     driverLicensePlaceholder: "N\u00FAmero da carta",
     vehicleRegistrationLabel: "Registo do Ve\u00EDculo",
+    licensePlateLabel: "Matr\u00EDcula",
+    licensePlatePlaceholder: "AA-00-AA",
     businessDocType: "NIPC",
     businessDocLabel: "NIPC",
     businessDocPlaceholder: "000000000",
@@ -455,6 +495,8 @@ const DEFAULT_CONFIG: RegionalConfig = {
   driverLicenseLabel: "Driver's License",
   driverLicensePlaceholder: "License number",
   vehicleRegistrationLabel: "Vehicle Registration",
+  licensePlateLabel: "License Plate",
+  licensePlatePlaceholder: "ABC1234",
 };
 
 export function getRegionalConfig(countryCode?: string | null): RegionalConfig {
@@ -605,4 +647,59 @@ export function validatePhone(phone: string, config: RegionalConfig): { valid: b
 
   if (digits.length >= 7 && digits.length <= 15) return { valid: true, message: '' };
   return { valid: false, message: 'Phone number must have 7-15 digits' };
+}
+
+export function validateLicensePlate(plate: string, config: RegionalConfig): { valid: boolean; message: string } {
+  const cleaned = plate.trim().toUpperCase();
+
+  if (!cleaned || cleaned.length === 0) {
+    return { valid: false, message: '' };
+  }
+
+  if (config.countryCode === "BR") {
+    const mercosul = /^[A-Z]{3}[0-9][A-Z][0-9]{2}$/;
+    const old = /^[A-Z]{3}-?[0-9]{4}$/;
+    if (mercosul.test(cleaned) || old.test(cleaned)) {
+      return { valid: true, message: '' };
+    }
+    return { valid: false, message: 'Formato: ABC1D23 (Mercosul) ou ABC-1234' };
+  }
+
+  if (config.countryCode === "US") {
+    const us = /^[A-Z0-9]{2,8}$/;
+    if (us.test(cleaned.replace(/[\s-]/g, ''))) {
+      return { valid: true, message: '' };
+    }
+    return { valid: false, message: 'Format: 2-8 alphanumeric characters' };
+  }
+
+  if (config.countryCode === "AE") {
+    const ae = /^[A-Z]{1,2}\s?\d{1,5}$/;
+    if (ae.test(cleaned)) {
+      return { valid: true, message: '' };
+    }
+    return { valid: false, message: 'Format: D 12345 (1-2 letters + 1-5 numbers)' };
+  }
+
+  if (config.countryCode === "GB") {
+    const uk = /^[A-Z]{2}[0-9]{2}\s?[A-Z]{3}$/;
+    if (uk.test(cleaned)) {
+      return { valid: true, message: '' };
+    }
+    return { valid: false, message: 'Format: AB12 CDE' };
+  }
+
+  if (config.countryCode === "SA") {
+    const sa = /^[0-9]{3}\s?[A-Z\u0600-\u06FF]{3}$/;
+    if (sa.test(cleaned)) {
+      return { valid: true, message: '' };
+    }
+    return { valid: false, message: 'Format: 123 ABC (3 numbers + 3 letters)' };
+  }
+
+  const generic = /^[A-Z0-9\s\-]{3,10}$/;
+  if (generic.test(cleaned)) {
+    return { valid: true, message: '' };
+  }
+  return { valid: false, message: 'License plate must be 3-10 alphanumeric characters' };
 }

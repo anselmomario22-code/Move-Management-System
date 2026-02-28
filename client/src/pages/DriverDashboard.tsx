@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { useToast } from "@/hooks/use-toast";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import {
   Briefcase, Clock, CheckCircle, Navigation, MapPin, Loader2,
   FileText, Wallet, Power, Star, TrendingUp, Calendar,
@@ -46,14 +46,89 @@ export default function DriverDashboard() {
   const updateStatus = useUpdateMoveStatus();
   const { toast } = useToast();
   const { t } = useTranslation();
+  const [, setLocation] = useLocation();
   const [showProofModal, setShowProofModal] = useState<number | null>(null);
   const [isTracking, setIsTracking] = useState(false);
   const [lastLocation, setLastLocation] = useState<{ lat: number; lng: number } | null>(null);
   const locationUpdateInFlight = useRef(false);
 
+  const { data: onboardingStatus } = useQuery<{
+    hasDriverProfile: boolean;
+    onboardingCompleted: boolean;
+    verificationStatus: string | null;
+    verificationNotes?: string;
+  }>({
+    queryKey: ['/api/driver/onboarding-status'],
+  });
+
+  useEffect(() => {
+    if (onboardingStatus && onboardingStatus.hasDriverProfile && !onboardingStatus.onboardingCompleted) {
+      setLocation('/driver-onboarding');
+    }
+  }, [onboardingStatus, setLocation]);
+
   const { data: driverStats } = useQuery<DriverStats>({
     queryKey: ['/api/dashboard/driver-stats'],
   });
+
+  if (onboardingStatus?.hasDriverProfile && !onboardingStatus?.onboardingCompleted) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (onboardingStatus?.hasDriverProfile && onboardingStatus?.onboardingCompleted && onboardingStatus?.verificationStatus === 'pending') {
+    return (
+      <div className="container max-w-lg mx-auto px-4 py-16 text-center">
+        <Card className="p-8">
+          <div className="w-16 h-16 bg-primary/10 rounded-full flex items-center justify-center mx-auto mb-4">
+            <Clock className="w-8 h-8 text-primary" />
+          </div>
+          <h2 className="text-2xl font-bold text-primary mb-4" data-testid="text-pending-title">
+            {t("driver.pendingApproval") || "Cadastro em análise"}
+          </h2>
+          <p className="text-muted-foreground mb-2" data-testid="text-pending-message">
+            Seus documentos estão sendo analisados pela equipe MAAV.
+          </p>
+          <p className="text-muted-foreground">
+            A aprovação será realizada em até <strong>24 a 48 horas</strong>.
+          </p>
+          <p className="text-sm text-muted-foreground/70 mt-4">
+            Você receberá um e-mail assim que seu cadastro for aprovado.
+          </p>
+        </Card>
+      </div>
+    );
+  }
+
+  if (onboardingStatus?.hasDriverProfile && onboardingStatus?.verificationStatus === 'rejected') {
+    return (
+      <div className="container max-w-lg mx-auto px-4 py-16 text-center">
+        <Card className="p-8">
+          <div className="w-16 h-16 bg-destructive/10 rounded-full flex items-center justify-center mx-auto mb-4">
+            <FileText className="w-8 h-8 text-destructive" />
+          </div>
+          <h2 className="text-2xl font-bold text-destructive mb-4" data-testid="text-rejected-title">
+            Cadastro não aprovado
+          </h2>
+          <p className="text-muted-foreground mb-2">
+            Infelizmente seu cadastro não foi aprovado neste momento.
+          </p>
+          {onboardingStatus.verificationNotes && (
+            <div className="bg-destructive/5 border border-destructive/20 rounded-lg p-4 my-4 text-left">
+              <p className="text-sm font-semibold text-destructive mb-1">Motivo:</p>
+              <p className="text-sm text-muted-foreground">{onboardingStatus.verificationNotes}</p>
+            </div>
+          )}
+          <Button onClick={() => setLocation('/driver-onboarding')} className="mt-4" data-testid="button-resubmit">
+            Corrigir e reenviar documentos
+          </Button>
+        </Card>
+      </div>
+    );
+  }
 
   const activeJobs = moves?.filter(m => ['accepted', 'in_progress'].includes(m.status)) || [];
   const completedJobs = moves?.filter(m => m.status === 'completed') || [];

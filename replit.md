@@ -28,7 +28,7 @@ The MAAV platform is built as a monorepo with a clear separation between fronten
 - **Internationalization (i18n)**: Custom hook-based system supporting EN, PT-BR, AR (with RTL), and ES.
 - **Build Tool**: Vite for fast development and HMR.
 - **UI/UX**: Dynamic landing page hero, detailed address fields with regional adaptation, phone auto-formatting and country selection, DD/MM/YYYY date formatting globally. Profile photo upload functionality. Password strength indicator on registration forms. Custom MAAV-branded vehicle illustrations in orange (matching brand accent color).
-- **User Flows**: Includes pages for customer dashboard, driver dashboard, booking, available jobs, driver earnings, document management, live move tracking, and a multi-step driver registration process.
+- **User Flows**: Includes pages for customer dashboard, driver dashboard, booking, available jobs, driver earnings, document management, live move tracking, and a 2-phase driver registration process (Phase 1: quick account creation with name/email/password; Phase 2: post-login 5-step onboarding wizard with personal info, address, vehicle, documents/video selfie, review+submit). Driver onboarding route: `/driver-onboarding`. Unapproved drivers are redirected from dashboard to onboarding or pending/rejected screens.
 
 ### Backend Architecture
 - **Framework**: Express.js with TypeScript

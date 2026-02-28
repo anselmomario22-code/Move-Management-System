@@ -1,33 +1,17 @@
-import { useState, useEffect, useMemo, useRef } from "react";
+import { useState, useEffect } from "react";
 import { useLocation, Link } from "wouter";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
-import { useVehicleTypes } from "@/hooks/use-vehicle-types";
-import { useTranslation, tVehicleName } from "@/lib/i18n";
+import { useTranslation } from "@/lib/i18n";
 import { getUserCountryCode } from "@/lib/currency";
-import { getRegionalConfig, applyPhoneMask, applyDocumentMask, validatePhone } from "@/lib/regional";
-import { PhoneCountrySelector, getFullPhoneNumber } from "@/components/PhoneCountrySelector";
-import { Loader2, Eye, EyeOff, ArrowLeft, Truck, CheckCircle2, Mail, Phone, User, Lock, FileText, Camera, Upload, Car, LogIn, AlertCircle } from "lucide-react";
+import { Loader2, Eye, EyeOff, ArrowLeft, Truck, CheckCircle2, Mail, User, Lock, LogIn, AlertCircle } from "lucide-react";
 import maavLogo from "@assets/MAAV_LOGISTICS_no_background_1772204117048.png";
 import { validatePassword, checkPasswordStrength, getPasswordRequirements } from "@/lib/password-validation";
-
-async function uploadFilePublic(file: File): Promise<string> {
-  const formData = new FormData();
-  formData.append("file", file);
-  const res = await fetch("/api/upload-public", {
-    method: "POST",
-    body: formData,
-  });
-  if (!res.ok) throw new Error("Upload failed");
-  const data = await res.json();
-  return data.url;
-}
 
 export default function DriverRegister() {
   const [, setLocation] = useLocation();
@@ -35,12 +19,9 @@ export default function DriverRegister() {
   const { toast } = useToast();
   const { t } = useTranslation();
   const { user } = useAuth();
-  const { data: vehicleTypes } = useVehicleTypes();
 
   const countryCode = getUserCountryCode();
-  const regional = useMemo(() => getRegionalConfig(countryCode), [countryCode]);
 
-  const [phoneCountry, setPhoneCountry] = useState(countryCode || "BR");
   const [step, setStep] = useState<"register" | "verify" | "success">("register");
 
   useEffect(() => {
@@ -48,54 +29,17 @@ export default function DriverRegister() {
       setLocation("/driver");
     }
   }, [user, setLocation, step]);
+
   const [firstName, setFirstName] = useState("");
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
-  const [phone, setPhone] = useState("");
-  const [driverDocument, setDriverDocument] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [vehicleTypeId, setVehicleTypeId] = useState("");
-  const [driverLicenseUrl, setDriverLicenseUrl] = useState("");
-  const [profilePhotoUrl, setProfilePhotoUrl] = useState("");
-  const [vehicleRegistrationUrl, setVehicleRegistrationUrl] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [verificationCode, setVerificationCode] = useState("");
   const [isVerifying, setIsVerifying] = useState(false);
   const [isResending, setIsResending] = useState(false);
-  const [uploading, setUploading] = useState<Record<string, boolean>>({});
-  const [uploadedNames, setUploadedNames] = useState<Record<string, string>>({});
-
-  const licenseInputRef = useRef<HTMLInputElement>(null);
-  const licenseCameraRef = useRef<HTMLInputElement>(null);
-  const photoInputRef = useRef<HTMLInputElement>(null);
-  const photoCameraRef = useRef<HTMLInputElement>(null);
-  const vehicleDocInputRef = useRef<HTMLInputElement>(null);
-  const vehicleDocCameraRef = useRef<HTMLInputElement>(null);
-
-  const handleFileUpload = async (
-    field: "driverLicenseUrl" | "profilePhotoUrl" | "vehicleRegistrationUrl",
-    file: File,
-  ) => {
-    setUploading((prev) => ({ ...prev, [field]: true }));
-    try {
-      const url = await uploadFilePublic(file);
-      if (field === "driverLicenseUrl") setDriverLicenseUrl(url);
-      else if (field === "profilePhotoUrl") setProfilePhotoUrl(url);
-      else setVehicleRegistrationUrl(url);
-      setUploadedNames((prev) => ({ ...prev, [field]: file.name }));
-      toast({ title: t("driverRegister.uploadPhoto") });
-    } catch {
-      toast({
-        title: t("common.error"),
-        description: t("common.tryAgain"),
-        variant: "destructive",
-      });
-    } finally {
-      setUploading((prev) => ({ ...prev, [field]: false }));
-    }
-  };
 
   const [formSubmitted, setFormSubmitted] = useState(false);
   const [emailError, setEmailError] = useState("");
@@ -114,7 +58,7 @@ export default function DriverRegister() {
     e.preventDefault();
     setFormSubmitted(true);
 
-    if (!firstName || !lastName || !email || !phone || !password || !vehicleTypeId || !driverLicenseUrl || !profilePhotoUrl || !vehicleRegistrationUrl) {
+    if (!firstName || !lastName || !email || !password) {
       toast({
         title: t("register.requiredFields"),
         description: t("register.fillAllFields"),
@@ -124,17 +68,6 @@ export default function DriverRegister() {
     }
 
     if (!validateEmailField(email)) return;
-
-    const phoneConfig = getRegionalConfig(phoneCountry);
-    const phoneValidation = validatePhone(phone, phoneConfig);
-    if (!phoneValidation.valid) {
-      toast({
-        title: t("register.error"),
-        description: phoneValidation.message,
-        variant: "destructive",
-      });
-      return;
-    }
 
     if (password !== confirmPassword) {
       toast({
@@ -165,12 +98,6 @@ export default function DriverRegister() {
           lastName,
           email,
           password,
-          phone: getFullPhoneNumber(phone, phoneCountry),
-          cpf: driverDocument,
-          vehicleTypeId: parseInt(vehicleTypeId),
-          driverLicenseUrl,
-          vehicleRegistrationUrl,
-          profilePhotoUrl,
           countryCode,
         }),
       });
@@ -305,11 +232,11 @@ export default function DriverRegister() {
               <h1 className="text-2xl font-bold text-foreground" data-testid="text-registration-complete">
                 {t("register.driverRegistrationComplete")}
               </h1>
-              <p className="text-sm text-muted-foreground">
-                {t("register.driverRegistrationCompleteDesc")}
+              <p className="text-sm text-muted-foreground" data-testid="text-registration-complete-desc">
+                Conta criada! Faça login para completar seu cadastro
               </p>
               <div className="w-full space-y-3 pt-2">
-                <Link href="/login">
+                <Link href="/login-driver">
                   <Button className="w-full" size="lg" data-testid="button-login-now">
                     <LogIn className="w-4 h-4 mr-2" />
                     {t("register.loginNow")}
@@ -512,36 +439,6 @@ export default function DriverRegister() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="phone">
-                {t("register.phone")}
-              </Label>
-              <PhoneCountrySelector
-                selectedCountry={phoneCountry}
-                onCountryChange={setPhoneCountry}
-                phone={phone}
-                onPhoneChange={setPhone}
-                data-testid="input-driver-phone"
-                showValidation={formSubmitted}
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="driverDocument">{regional.documentLabel}</Label>
-              <div className="relative">
-                <FileText className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <Input
-                  id="driverDocument"
-                  type="text"
-                  placeholder={regional.documentPlaceholder}
-                  value={driverDocument}
-                  onChange={(e) => setDriverDocument(applyDocumentMask(e.target.value, regional))}
-                  data-testid="input-driver-document"
-                  className="pl-9"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-2">
               <Label htmlFor="password">{t("register.password")}</Label>
               <div className="relative">
                 <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
@@ -597,225 +494,6 @@ export default function DriverRegister() {
                   autoComplete="new-password"
                   className="pl-9"
                 />
-              </div>
-            </div>
-
-            <div className="pt-2 space-y-1">
-              <p className="text-sm font-medium text-muted-foreground flex items-center gap-1.5">
-                <Car className="w-3.5 h-3.5" />
-                {t("driverRegister.vehicleType")}
-              </p>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="vehicleType">{t("driverRegister.vehicleType")}</Label>
-              <Select value={vehicleTypeId} onValueChange={setVehicleTypeId}>
-                <SelectTrigger data-testid="select-driver-vehicle-type">
-                  <SelectValue placeholder={t("driverRegister.selectVehicle")} />
-                </SelectTrigger>
-                <SelectContent>
-                  {vehicleTypes?.map((vt: any) => (
-                    <SelectItem key={vt.id} value={String(vt.id)}>
-                      {tVehicleName(vt.type)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="pt-2 space-y-1">
-              <p className="text-sm font-medium text-muted-foreground flex items-center gap-1.5">
-                <FileText className="w-3.5 h-3.5" />
-                {t("driverRegister.documents")}
-              </p>
-            </div>
-
-            <input
-              ref={licenseInputRef}
-              type="file"
-              accept="image/*,.pdf"
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) handleFileUpload("driverLicenseUrl", file);
-              }}
-            />
-            <input
-              ref={licenseCameraRef}
-              type="file"
-              accept="image/*"
-              capture="environment"
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) handleFileUpload("driverLicenseUrl", file);
-              }}
-            />
-            <input
-              ref={photoInputRef}
-              type="file"
-              accept="image/*,.pdf"
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) handleFileUpload("profilePhotoUrl", file);
-              }}
-            />
-            <input
-              ref={photoCameraRef}
-              type="file"
-              accept="image/*"
-              capture="user"
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) handleFileUpload("profilePhotoUrl", file);
-              }}
-            />
-            <input
-              ref={vehicleDocInputRef}
-              type="file"
-              accept="image/*,.pdf"
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) handleFileUpload("vehicleRegistrationUrl", file);
-              }}
-            />
-            <input
-              ref={vehicleDocCameraRef}
-              type="file"
-              accept="image/*"
-              capture="environment"
-              className="hidden"
-              onChange={(e) => {
-                const file = e.target.files?.[0];
-                if (file) handleFileUpload("vehicleRegistrationUrl", file);
-              }}
-            />
-
-            <div className="space-y-3">
-              <div className="space-y-2">
-                <Label>{t("driverRegister.driverLicense")}</Label>
-                {driverLicenseUrl ? (
-                  <div className="flex items-center gap-2 p-2 rounded-md bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-800">
-                    <CheckCircle2 className="w-4 h-4 text-green-500 shrink-0" />
-                    <span className="text-sm text-green-700 dark:text-green-400 truncate">
-                      {uploadedNames.driverLicenseUrl || t("driverRegister.driverLicense")}
-                    </span>
-                  </div>
-                ) : (
-                  <div className="flex gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="flex-1 justify-center gap-2"
-                      onClick={() => licenseInputRef.current?.click()}
-                      disabled={uploading.driverLicenseUrl}
-                      data-testid="button-upload-license"
-                    >
-                      {uploading.driverLicenseUrl ? (
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                      ) : (
-                        <Upload className="w-4 h-4" />
-                      )}
-                      {t("driverRegister.chooseFile")}
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="justify-center gap-2"
-                      onClick={() => licenseCameraRef.current?.click()}
-                      disabled={uploading.driverLicenseUrl}
-                      data-testid="button-camera-license"
-                    >
-                      <Camera className="w-4 h-4" />
-                      {t("driverRegister.takePhoto")}
-                    </Button>
-                  </div>
-                )}
-              </div>
-
-              <div className="space-y-2">
-                <Label>{t("driverRegister.personalPhoto")}</Label>
-                {profilePhotoUrl ? (
-                  <div className="flex items-center gap-2 p-2 rounded-md bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-800">
-                    <CheckCircle2 className="w-4 h-4 text-green-500 shrink-0" />
-                    <span className="text-sm text-green-700 dark:text-green-400 truncate">
-                      {uploadedNames.profilePhotoUrl || t("driverRegister.personalPhoto")}
-                    </span>
-                  </div>
-                ) : (
-                  <div className="flex gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="flex-1 justify-center gap-2"
-                      onClick={() => photoInputRef.current?.click()}
-                      disabled={uploading.profilePhotoUrl}
-                      data-testid="button-upload-photo"
-                    >
-                      {uploading.profilePhotoUrl ? (
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                      ) : (
-                        <Upload className="w-4 h-4" />
-                      )}
-                      {t("driverRegister.chooseFile")}
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="justify-center gap-2"
-                      onClick={() => photoCameraRef.current?.click()}
-                      disabled={uploading.profilePhotoUrl}
-                      data-testid="button-camera-photo"
-                    >
-                      <Camera className="w-4 h-4" />
-                      {t("driverRegister.takePhoto")}
-                    </Button>
-                  </div>
-                )}
-              </div>
-
-              <div className="space-y-2">
-                <Label>{t("driverRegister.vehicleDoc")}</Label>
-                {vehicleRegistrationUrl ? (
-                  <div className="flex items-center gap-2 p-2 rounded-md bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-800">
-                    <CheckCircle2 className="w-4 h-4 text-green-500 shrink-0" />
-                    <span className="text-sm text-green-700 dark:text-green-400 truncate">
-                      {uploadedNames.vehicleRegistrationUrl || t("driverRegister.vehicleDoc")}
-                    </span>
-                  </div>
-                ) : (
-                  <div className="flex gap-2">
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="flex-1 justify-center gap-2"
-                      onClick={() => vehicleDocInputRef.current?.click()}
-                      disabled={uploading.vehicleRegistrationUrl}
-                      data-testid="button-upload-vehicle-doc"
-                    >
-                      {uploading.vehicleRegistrationUrl ? (
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                      ) : (
-                        <Upload className="w-4 h-4" />
-                      )}
-                      {t("driverRegister.chooseFile")}
-                    </Button>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="justify-center gap-2"
-                      onClick={() => vehicleDocCameraRef.current?.click()}
-                      disabled={uploading.vehicleRegistrationUrl}
-                      data-testid="button-camera-vehicle-doc"
-                    >
-                      <Camera className="w-4 h-4" />
-                      {t("driverRegister.takePhoto")}
-                    </Button>
-                  </div>
-                )}
               </div>
             </div>
 

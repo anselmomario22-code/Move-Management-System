@@ -31,6 +31,7 @@ import Register from "@/pages/Register";
 import ForgotPassword from "@/pages/ForgotPassword";
 import DriverLogin from "@/pages/DriverLogin";
 import DriverRegister from "@/pages/DriverRegister";
+import DriverOnboarding from "@/pages/DriverOnboarding";
 import ProfileSettings from "@/pages/ProfileSettings";
 import NotFound from "@/pages/not-found";
 import { useAuth } from "@/hooks/use-auth";
@@ -72,6 +73,11 @@ function Router() {
         <Route path="/forgot-password" component={ForgotPassword} />
         <Route path="/login-driver" component={DriverLogin} />
         <Route path="/register-driver" component={DriverRegister} />
+        <Route path="/driver-onboarding">
+          <AuthWrapper>
+            <DriverOnboarding />
+          </AuthWrapper>
+        </Route>
         <Route path="/admin/login" component={AdminLogin} />
         
         <Route path="/profile">

@@ -16,7 +16,7 @@ import { randomUUID } from "crypto";
 import bcrypt from "bcryptjs";
 import cors from "cors";
 import jwt from "jsonwebtoken";
-import { sendVerificationEmail, sendWelcomeEmail, sendQuoteRequestEmail, sendPasswordResetEmail, getEmailLanguage } from "./email";
+import { sendVerificationEmail, sendWelcomeEmail, sendQuoteRequestEmail, sendPasswordResetEmail, getEmailLanguage, sendDriverAccountCreatedEmail, sendDriverDocumentsSubmittedEmail, sendDriverApprovedEmail, sendDriverRejectedEmail, sendNewDriverNotificationToAdmin } from "./email";
 import { t } from "./i18n";
 import * as paymentService from "./services/payment";
 
@@ -58,12 +58,12 @@ const uploadStorage = multer.diskStorage({
 
 const upload = multer({ 
   storage: uploadStorage, 
-  limits: { fileSize: 5 * 1024 * 1024 },
+  limits: { fileSize: 25 * 1024 * 1024 },
   fileFilter: (_req, file, cb) => {
-    if (file.mimetype.startsWith('image/') || file.mimetype === 'application/pdf') {
+    if (file.mimetype.startsWith('image/') || file.mimetype === 'application/pdf' || file.mimetype.startsWith('video/')) {
       cb(null, true);
     } else {
-      cb(new Error('Only image and PDF files are allowed'));
+      cb(new Error('Only image, PDF, and video files are allowed'));
     }
   }
 });
@@ -1041,6 +1041,11 @@ export async function registerRoutes(
 
       sendWelcomeEmail(email, user.firstName || "", getRequestLanguage(req), countryCode).catch(() => {});
 
+      const driverProfile = await storage.getProfileByRole(user.id, 'driver');
+      if (driverProfile) {
+        sendDriverAccountCreatedEmail(email, user.firstName || "", getRequestLanguage(req), countryCode).catch(() => {});
+      }
+
       const sessionUser = {
         claims: { sub: user.id },
         auth_type: 'password',
@@ -1146,7 +1151,7 @@ export async function registerRoutes(
           .regex(/[a-z]/, "Senha deve conter pelo menos uma letra minúscula")
           .regex(/[0-9]/, "Senha deve conter pelo menos um número")
           .regex(/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?`~]/, "Senha deve conter pelo menos um caractere especial"),
-        phone: z.string().min(8, "Telefone é obrigatório"),
+        phone: z.string().optional(),
         cpf: z.string().optional(),
         vehicleTypeId: z.number().optional(),
         driverLicenseUrl: z.string().optional(),
@@ -1178,7 +1183,7 @@ export async function registerRoutes(
             }
             await storage.createProfile(existingByEmail.id, {
               role: 'driver',
-              phone: input.phone,
+              phone: input.phone || undefined,
               activeRole: 'driver',
               cpf: input.cpf || undefined,
               vehicleTypeId: input.vehicleTypeId || null,
@@ -1186,7 +1191,7 @@ export async function registerRoutes(
               vehicleRegistrationUrl: input.vehicleRegistrationUrl || null,
               profilePhotoUrl: input.profilePhotoUrl || null,
               verificationStatus: 'pending',
-              driverApplicationDate: new Date(),
+              onboardingCompleted: false,
               preferredLanguage: getRequestLanguage(req) || undefined,
               registeredFrom: 'driver_app',
             });
@@ -1218,7 +1223,7 @@ export async function registerRoutes(
         if (!existingProfile) {
           await storage.createProfile(existingByEmail.id, {
             role: 'driver',
-            phone: input.phone,
+            phone: input.phone || undefined,
             activeRole: 'driver',
             cpf: input.cpf || undefined,
             vehicleTypeId: input.vehicleTypeId || null,
@@ -1226,18 +1231,19 @@ export async function registerRoutes(
             vehicleRegistrationUrl: input.vehicleRegistrationUrl || null,
             profilePhotoUrl: input.profilePhotoUrl || null,
             verificationStatus: 'pending',
-            driverApplicationDate: new Date(),
+            onboardingCompleted: false,
             preferredLanguage: getRequestLanguage(req) || undefined,
             registeredFrom: 'driver_app',
           });
         } else {
           await db.update(profiles).set({
-            phone: input.phone,
+            ...(input.phone ? { phone: input.phone } : {}),
             ...(input.cpf ? { cpf: input.cpf } : {}),
             vehicleTypeId: input.vehicleTypeId || null,
             driverLicenseUrl: input.driverLicenseUrl || null,
             vehicleRegistrationUrl: input.vehicleRegistrationUrl || null,
             profilePhotoUrl: input.profilePhotoUrl || null,
+            onboardingCompleted: false,
             preferredLanguage: getRequestLanguage(req) || undefined,
             registeredFrom: 'driver_app',
           }).where(eq(profiles.userId, existingByEmail.id));
@@ -1270,7 +1276,7 @@ export async function registerRoutes(
 
       await storage.createProfile(newUser.id, {
         role: 'driver',
-        phone: input.phone,
+        phone: input.phone || undefined,
         activeRole: 'driver',
         cpf: input.cpf || undefined,
         vehicleTypeId: input.vehicleTypeId || null,
@@ -1278,7 +1284,7 @@ export async function registerRoutes(
         vehicleRegistrationUrl: input.vehicleRegistrationUrl || null,
         profilePhotoUrl: input.profilePhotoUrl || null,
         verificationStatus: 'pending',
-        driverApplicationDate: new Date(),
+        onboardingCompleted: false,
         preferredLanguage: getRequestLanguage(req) || undefined,
         registeredFrom: 'driver_app',
       });
@@ -1297,6 +1303,115 @@ export async function registerRoutes(
       }
       console.error("Driver registration error:", err);
       res.status(500).json({ message: t("auth.driverCreateError", req) });
+    }
+  });
+
+  app.get("/api/driver/onboarding-status", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const driverProfile = await storage.getProfileByRole(userId, 'driver');
+      if (!driverProfile) {
+        return res.json({ hasDriverProfile: false, onboardingCompleted: false, verificationStatus: null });
+      }
+      res.json({
+        hasDriverProfile: true,
+        onboardingCompleted: driverProfile.onboardingCompleted || false,
+        verificationStatus: driverProfile.verificationStatus,
+        verificationNotes: driverProfile.verificationNotes,
+      });
+    } catch (error) {
+      console.error("Error fetching onboarding status:", error);
+      res.status(500).json({ message: "Internal server error" });
+    }
+  });
+
+  app.post("/api/driver/complete-onboarding", isAuthenticated, async (req: any, res) => {
+    try {
+      const userId = req.user.claims.sub;
+      const driverProfile = await storage.getProfileByRole(userId, 'driver');
+      if (!driverProfile) {
+        return res.status(404).json({ message: "Driver profile not found. Please register as a driver first." });
+      }
+
+      const onboardingSchema = z.object({
+        phone: z.string().min(8, "Phone is required"),
+        cpf: z.string().optional(),
+        dateOfBirth: z.string().optional(),
+        streetAddress: z.string().min(1, "Address is required"),
+        addressNumber: z.string().min(1, "Address number is required"),
+        neighborhood: z.string().min(1, "Neighborhood is required"),
+        city: z.string().min(1, "City is required"),
+        state: z.string().min(1, "State is required"),
+        zipCode: z.string().min(1, "Postal code is required"),
+        countryCode: z.string().optional(),
+        vehicleTypeId: z.number().min(1, "Vehicle type is required"),
+        licensePlate: z.string().min(2, "License plate is required"),
+        vehicleModel: z.string().min(1, "Vehicle model is required"),
+        vehicleYear: z.string().min(4, "Vehicle year is required"),
+        vehicleColor: z.string().min(1, "Vehicle color is required"),
+        driverLicenseUrl: z.string().min(1, "Driver license is required"),
+        vehicleRegistrationUrl: z.string().min(1, "Vehicle registration is required"),
+        profilePhotoUrl: z.string().min(1, "Profile photo is required"),
+        verificationVideoUrl: z.string().optional(),
+        driverLicenseNumber: z.string().optional(),
+        driverLicenseExpiry: z.string().optional(),
+        emergencyContactName: z.string().optional(),
+        emergencyContactPhone: z.string().optional(),
+      });
+
+      const input = onboardingSchema.parse(req.body);
+
+      await storage.updateProfileById(driverProfile.id, {
+        phone: input.phone,
+        cpf: input.cpf || undefined,
+        dateOfBirth: input.dateOfBirth || undefined,
+        streetAddress: input.streetAddress,
+        addressNumber: input.addressNumber,
+        neighborhood: input.neighborhood,
+        city: input.city,
+        state: input.state,
+        zipCode: input.zipCode,
+        address: `${input.streetAddress}, ${input.addressNumber} - ${input.neighborhood}, ${input.city} - ${input.state}, ${input.zipCode}`,
+        countryCode: input.countryCode || undefined,
+        vehicleTypeId: input.vehicleTypeId,
+        licensePlate: input.licensePlate,
+        vehicleModel: input.vehicleModel,
+        vehicleYear: input.vehicleYear,
+        vehicleColor: input.vehicleColor,
+        driverLicenseUrl: input.driverLicenseUrl,
+        vehicleRegistrationUrl: input.vehicleRegistrationUrl,
+        profilePhotoUrl: input.profilePhotoUrl,
+        verificationVideoUrl: input.verificationVideoUrl || undefined,
+        driverLicenseNumber: input.driverLicenseNumber || undefined,
+        driverLicenseExpiry: input.driverLicenseExpiry || undefined,
+        emergencyContactName: input.emergencyContactName || undefined,
+        emergencyContactPhone: input.emergencyContactPhone || undefined,
+        onboardingCompleted: true,
+        verificationStatus: 'pending',
+        driverApplicationDate: new Date(),
+      });
+
+      if (input.profilePhotoUrl) {
+        await storage.syncProfilePhoto(userId, input.profilePhotoUrl);
+      }
+
+      const user = await db.query.users.findFirst({
+        where: (u, { eq: eq2 }) => eq2(u.id, userId)
+      });
+
+      if (user) {
+        const lang = getRequestLanguage(req) || driverProfile.preferredLanguage || undefined;
+        sendDriverDocumentsSubmittedEmail(user.email, user.firstName || 'Driver', lang, input.countryCode).catch(() => {});
+        sendNewDriverNotificationToAdmin(`${user.firstName || ''} ${user.lastName || ''}`.trim(), user.email).catch(() => {});
+      }
+
+      res.json({ success: true, message: "Documents submitted successfully. Our team will review within 24-48 hours." });
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      console.error("Onboarding completion error:", err);
+      res.status(500).json({ message: "Failed to complete onboarding" });
     }
   });
 
@@ -1491,7 +1606,11 @@ export async function registerRoutes(
       const { email, code, newPassword } = z.object({
         email: z.string().email(),
         code: z.string().length(6),
-        newPassword: z.string().min(8),
+        newPassword: z.string().min(8, "Senha deve ter pelo menos 8 caracteres")
+          .regex(/[A-Z]/, "Senha deve conter pelo menos uma letra maiúscula")
+          .regex(/[a-z]/, "Senha deve conter pelo menos uma letra minúscula")
+          .regex(/[0-9]/, "Senha deve conter pelo menos um número")
+          .regex(/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?`~]/, "Senha deve conter pelo menos um caractere especial"),
       }).parse(req.body);
 
       const user = await db.query.users.findFirst({
@@ -3081,6 +3200,21 @@ export async function registerRoutes(
       details: { updates } as any,
     });
 
+    if (driver.userId && (updates.verificationStatus === 'approved' || updates.verificationStatus === 'rejected')) {
+      const driverUser = await db.query.users.findFirst({
+        where: (u, { eq: eq2 }) => eq2(u.id, driver.userId)
+      });
+      if (driverUser) {
+        const lang = driver.preferredLanguage || undefined;
+        const cc = driver.countryCode || undefined;
+        if (updates.verificationStatus === 'approved') {
+          sendDriverApprovedEmail(driverUser.email, driverUser.firstName || 'Driver', lang, cc).catch(() => {});
+        } else if (updates.verificationStatus === 'rejected') {
+          sendDriverRejectedEmail(driverUser.email, driverUser.firstName || 'Driver', updates.verificationNotes || '', lang, cc).catch(() => {});
+        }
+      }
+    }
+
     res.json(updated);
   });
 
@@ -4142,7 +4276,11 @@ export async function registerRoutes(
         countryCode: z.string().default("+55"),
         documentNumber: z.string().optional(),
         country: z.string().default("Brasil"),
-        password: z.string().min(8),
+        password: z.string().min(8, "Senha deve ter pelo menos 8 caracteres")
+          .regex(/[A-Z]/, "Senha deve conter pelo menos uma letra maiúscula")
+          .regex(/[a-z]/, "Senha deve conter pelo menos uma letra minúscula")
+          .regex(/[0-9]/, "Senha deve conter pelo menos um número")
+          .regex(/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?`~]/, "Senha deve conter pelo menos um caractere especial"),
       }).parse(req.body);
 
       const existingUser = await db.select().from(users).where(eq(users.email, input.email.toLowerCase())).limit(1);

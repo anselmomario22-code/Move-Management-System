@@ -12,7 +12,7 @@ const transporter = nodemailer.createTransport({
   },
 });
 
-const FROM_EMAIL = process.env.SMTP_USER || "noreply@maavlog.com.br";
+const FROM_EMAIL = "noreply@maavlog.com.br";
 const APP_NAME = process.env.SMTP_FROM || "MAAV Logistics";
 
 export type EmailLang = "pt" | "es" | "en" | "ar";
@@ -62,6 +62,27 @@ interface EmailStringSet {
   resetCodeLabel: string;
   resetExpiry: string;
   resetFooter: string;
+  driverAccountCreatedSubject: string;
+  driverAccountCreatedGreeting: (name: string) => string;
+  driverAccountCreatedBody: string;
+  driverAccountCreatedBody2: string;
+  driverAccountCreatedFooter: string;
+  driverDocumentsSubmittedSubject: string;
+  driverDocumentsSubmittedGreeting: (name: string) => string;
+  driverDocumentsSubmittedBody: string;
+  driverDocumentsSubmittedBody2: string;
+  driverDocumentsSubmittedFooter: string;
+  driverApprovedSubject: string;
+  driverApprovedGreeting: (name: string) => string;
+  driverApprovedBody: string;
+  driverApprovedBody2: string;
+  driverApprovedFooter: string;
+  driverRejectedSubject: string;
+  driverRejectedGreeting: (name: string) => string;
+  driverRejectedBody: string;
+  driverRejectedNotesLabel: string;
+  driverRejectedBody2: string;
+  driverRejectedFooter: string;
 }
 
 const emailStrings: Record<EmailLang, EmailStringSet> = {
@@ -83,6 +104,27 @@ const emailStrings: Record<EmailLang, EmailStringSet> = {
     resetCodeLabel: "Seu código de recuperação:",
     resetExpiry: "Este código é válido por 15 minutos. Se você não solicitou esta redefinição, ignore este email.",
     resetFooter: "Seu parceiro logístico",
+    driverAccountCreatedSubject: "Sua conta de motorista foi criada!",
+    driverAccountCreatedGreeting: (name) => `Olá, ${name}!`,
+    driverAccountCreatedBody: "Sua conta de motorista na MAAV Logistics foi criada com sucesso! Para começar a trabalhar conosco, faça login e complete seu cadastro enviando seus documentos e informações do veículo.",
+    driverAccountCreatedBody2: "O processo é rápido e simples. Após o envio, nossa equipe analisará seus documentos e você receberá a confirmação em até 48 horas.",
+    driverAccountCreatedFooter: "Seu parceiro logístico",
+    driverDocumentsSubmittedSubject: "Documentos recebidos - Em análise",
+    driverDocumentsSubmittedGreeting: (name) => `${name}, recebemos seus documentos!`,
+    driverDocumentsSubmittedBody: "Obrigado por enviar seus documentos e informações do veículo. Nossa equipe já está analisando seu cadastro para garantir a segurança e qualidade da plataforma MAAV.",
+    driverDocumentsSubmittedBody2: "A aprovação será realizada em até 24 a 48 horas úteis. Você receberá um e-mail assim que seu cadastro for aprovado.",
+    driverDocumentsSubmittedFooter: "Seu parceiro logístico",
+    driverApprovedSubject: "Cadastro aprovado - Bem-vindo à MAAV!",
+    driverApprovedGreeting: (name) => `Parabéns, ${name}!`,
+    driverApprovedBody: "Seu cadastro como motorista foi aprovado pela equipe MAAV! Você já pode fazer login na plataforma e começar a aceitar corridas e entregas.",
+    driverApprovedBody2: "Estamos felizes em ter você como parte da nossa equipe. Boas entregas!",
+    driverApprovedFooter: "Seu parceiro logístico",
+    driverRejectedSubject: "Atualização sobre seu cadastro",
+    driverRejectedGreeting: (name) => `Olá, ${name}.`,
+    driverRejectedBody: "Após análise dos seus documentos, não foi possível aprovar seu cadastro como motorista neste momento.",
+    driverRejectedNotesLabel: "Motivo:",
+    driverRejectedBody2: "Você pode corrigir as informações e enviar novamente pelo aplicativo. Se tiver dúvidas, entre em contato conosco.",
+    driverRejectedFooter: "Seu parceiro logístico",
   },
   es: {
     verificationSubject: "Confirma tu correo electrónico",
@@ -102,6 +144,27 @@ const emailStrings: Record<EmailLang, EmailStringSet> = {
     resetCodeLabel: "Tu código de recuperación:",
     resetExpiry: "Este código es válido por 15 minutos. Si no solicitaste este restablecimiento, ignora este correo.",
     resetFooter: "Tu socio logístico",
+    driverAccountCreatedSubject: "¡Tu cuenta de conductor fue creada!",
+    driverAccountCreatedGreeting: (name) => `¡Hola, ${name}!`,
+    driverAccountCreatedBody: "Tu cuenta de conductor en MAAV Logistics fue creada exitosamente. Para empezar a trabajar con nosotros, inicia sesión y completa tu registro enviando tus documentos e información del vehículo.",
+    driverAccountCreatedBody2: "El proceso es rápido y sencillo. Después del envío, nuestro equipo analizará tus documentos y recibirás la confirmación en hasta 48 horas.",
+    driverAccountCreatedFooter: "Tu socio logístico",
+    driverDocumentsSubmittedSubject: "Documentos recibidos - En revisión",
+    driverDocumentsSubmittedGreeting: (name) => `${name}, ¡recibimos tus documentos!`,
+    driverDocumentsSubmittedBody: "Gracias por enviar tus documentos e información del vehículo. Nuestro equipo ya está revisando tu registro para garantizar la seguridad y calidad de la plataforma MAAV.",
+    driverDocumentsSubmittedBody2: "La aprobación se realizará en un plazo de 24 a 48 horas hábiles. Recibirás un correo electrónico cuando tu registro sea aprobado.",
+    driverDocumentsSubmittedFooter: "Tu socio logístico",
+    driverApprovedSubject: "¡Registro aprobado - Bienvenido a MAAV!",
+    driverApprovedGreeting: (name) => `¡Felicidades, ${name}!`,
+    driverApprovedBody: "Tu registro como conductor fue aprobado por el equipo MAAV. Ya puedes iniciar sesión en la plataforma y empezar a aceptar viajes y entregas.",
+    driverApprovedBody2: "Estamos felices de tenerte como parte de nuestro equipo. ¡Buenas entregas!",
+    driverApprovedFooter: "Tu socio logístico",
+    driverRejectedSubject: "Actualización sobre tu registro",
+    driverRejectedGreeting: (name) => `Hola, ${name}.`,
+    driverRejectedBody: "Después de revisar tus documentos, no fue posible aprobar tu registro como conductor en este momento.",
+    driverRejectedNotesLabel: "Motivo:",
+    driverRejectedBody2: "Puedes corregir la información y enviarla nuevamente a través de la aplicación. Si tienes dudas, contáctanos.",
+    driverRejectedFooter: "Tu socio logístico",
   },
   ar: {
     verificationSubject: "تأكيد بريدك الإلكتروني",
@@ -121,6 +184,27 @@ const emailStrings: Record<EmailLang, EmailStringSet> = {
     resetCodeLabel: "رمز الاسترداد الخاص بك:",
     resetExpiry: "هذا الرمز صالح لمدة 15 دقيقة. إذا لم تطلب إعادة التعيين هذه، يرجى تجاهل هذا البريد الإلكتروني.",
     resetFooter: "شريكك اللوجستي",
+    driverAccountCreatedSubject: "!تم إنشاء حساب السائق الخاص بك",
+    driverAccountCreatedGreeting: (name) => `!${name} ،مرحباً`,
+    driverAccountCreatedBody: "تم إنشاء حساب السائق الخاص بك في MAAV Logistics بنجاح! للبدء في العمل معنا، قم بتسجيل الدخول وأكمل تسجيلك بإرسال مستنداتك ومعلومات المركبة.",
+    driverAccountCreatedBody2: "العملية سريعة وبسيطة. بعد الإرسال، سيقوم فريقنا بمراجعة مستنداتك وستتلقى التأكيد خلال 48 ساعة.",
+    driverAccountCreatedFooter: "شريكك اللوجستي",
+    driverDocumentsSubmittedSubject: "تم استلام المستندات - قيد المراجعة",
+    driverDocumentsSubmittedGreeting: (name) => `!${name}، تم استلام مستنداتك`,
+    driverDocumentsSubmittedBody: "شكراً لإرسال مستنداتك ومعلومات المركبة. فريقنا يراجع تسجيلك الآن لضمان أمان وجودة منصة MAAV.",
+    driverDocumentsSubmittedBody2: "ستتم الموافقة خلال 24 إلى 48 ساعة عمل. ستتلقى بريداً إلكترونياً عند الموافقة على تسجيلك.",
+    driverDocumentsSubmittedFooter: "شريكك اللوجستي",
+    driverApprovedSubject: "!تمت الموافقة على التسجيل - مرحباً بك في MAAV",
+    driverApprovedGreeting: (name) => `!${name} ،تهانينا`,
+    driverApprovedBody: "تمت الموافقة على تسجيلك كسائق من قبل فريق MAAV! يمكنك الآن تسجيل الدخول إلى المنصة والبدء في قبول الرحلات والتوصيلات.",
+    driverApprovedBody2: "نحن سعداء بانضمامك إلى فريقنا. توصيلات موفقة!",
+    driverApprovedFooter: "شريكك اللوجستي",
+    driverRejectedSubject: "تحديث بشأن تسجيلك",
+    driverRejectedGreeting: (name) => `.${name} ،مرحباً`,
+    driverRejectedBody: "بعد مراجعة مستنداتك، لم نتمكن من الموافقة على تسجيلك كسائق في الوقت الحالي.",
+    driverRejectedNotesLabel: "السبب:",
+    driverRejectedBody2: "يمكنك تصحيح المعلومات وإعادة إرسالها عبر التطبيق. إذا كانت لديك أسئلة، تواصل معنا.",
+    driverRejectedFooter: "شريكك اللوجستي",
   },
   en: {
     verificationSubject: "Confirm your email",
@@ -140,6 +224,27 @@ const emailStrings: Record<EmailLang, EmailStringSet> = {
     resetCodeLabel: "Your recovery code:",
     resetExpiry: "This code is valid for 15 minutes. If you did not request this reset, please ignore this email.",
     resetFooter: "Your logistics partner",
+    driverAccountCreatedSubject: "Your driver account has been created!",
+    driverAccountCreatedGreeting: (name) => `Hello, ${name}!`,
+    driverAccountCreatedBody: "Your driver account on MAAV Logistics has been created successfully! To start working with us, log in and complete your registration by submitting your documents and vehicle information.",
+    driverAccountCreatedBody2: "The process is quick and simple. After submission, our team will review your documents and you'll receive confirmation within 48 hours.",
+    driverAccountCreatedFooter: "Your logistics partner",
+    driverDocumentsSubmittedSubject: "Documents received - Under review",
+    driverDocumentsSubmittedGreeting: (name) => `${name}, we received your documents!`,
+    driverDocumentsSubmittedBody: "Thank you for submitting your documents and vehicle information. Our team is already reviewing your registration to ensure the safety and quality of the MAAV platform.",
+    driverDocumentsSubmittedBody2: "Approval will be completed within 24 to 48 business hours. You will receive an email once your registration is approved.",
+    driverDocumentsSubmittedFooter: "Your logistics partner",
+    driverApprovedSubject: "Registration approved - Welcome to MAAV!",
+    driverApprovedGreeting: (name) => `Congratulations, ${name}!`,
+    driverApprovedBody: "Your driver registration has been approved by the MAAV team! You can now log in to the platform and start accepting rides and deliveries.",
+    driverApprovedBody2: "We're happy to have you as part of our team. Happy deliveries!",
+    driverApprovedFooter: "Your logistics partner",
+    driverRejectedSubject: "Update on your registration",
+    driverRejectedGreeting: (name) => `Hello, ${name}.`,
+    driverRejectedBody: "After reviewing your documents, we were unable to approve your driver registration at this time.",
+    driverRejectedNotesLabel: "Reason:",
+    driverRejectedBody2: "You can correct the information and resubmit through the app. If you have any questions, please contact us.",
+    driverRejectedFooter: "Your logistics partner",
   },
 };
 
@@ -149,9 +254,9 @@ function getDirection(lang: EmailLang): string {
 
 function emailHeader() {
   return `
-    <div style="text-align: center; padding: 20px 0; border-bottom: 2px solid #2bb5a0;">
-      <h1 style="color: #333; margin: 0; font-size: 28px;">MAAV</h1>
-      <p style="color: #2bb5a0; margin: 4px 0 0; font-size: 14px;">Part of Your Business</p>
+    <div style="text-align: center; padding: 20px 0; border-bottom: 2px solid #2d4a7a;">
+      <h1 style="color: #2d4a7a; margin: 0; font-size: 28px;">MAAV</h1>
+      <p style="color: #c47a30; margin: 4px 0 0; font-size: 14px;">Part of Your Business</p>
     </div>`;
 }
 
@@ -198,9 +303,9 @@ export async function sendVerificationEmail(
               ${s.verificationBody}
             </p>
             
-            <div style="background: #f0faf8; border: 2px solid #2bb5a0; border-radius: 12px; padding: 24px; text-align: center; margin: 24px 0;">
+            <div style="background: #eef2f7; border: 2px solid #2d4a7a; border-radius: 12px; padding: 24px; text-align: center; margin: 24px 0;">
               <p style="color: #666; font-size: 14px; margin: 0 0 8px;">${s.verificationCodeLabel}</p>
-              <p style="font-size: 36px; font-weight: bold; letter-spacing: 8px; color: #2bb5a0; margin: 0; font-family: monospace;">
+              <p style="font-size: 36px; font-weight: bold; letter-spacing: 8px; color: #2d4a7a; margin: 0; font-family: monospace;">
                 ${verificationCode}
               </p>
             </div>
@@ -379,9 +484,9 @@ export async function sendPasswordResetEmail(
               ${s.resetBody}
             </p>
             
-            <div style="background: #f0faf8; border: 2px solid #2bb5a0; border-radius: 12px; padding: 24px; text-align: center; margin: 24px 0;">
+            <div style="background: #eef2f7; border: 2px solid #2d4a7a; border-radius: 12px; padding: 24px; text-align: center; margin: 24px 0;">
               <p style="color: #666; font-size: 14px; margin: 0 0 8px;">${s.resetCodeLabel}</p>
-              <p style="font-size: 36px; font-weight: bold; letter-spacing: 8px; color: #2bb5a0; margin: 0; font-family: monospace;">
+              <p style="font-size: 36px; font-weight: bold; letter-spacing: 8px; color: #2d4a7a; margin: 0; font-family: monospace;">
                 ${resetCode}
               </p>
             </div>
@@ -398,6 +503,212 @@ export async function sendPasswordResetEmail(
     return true;
   } catch (error) {
     console.error(`[email] Failed to send password reset email to ${to}:`, error);
+    return false;
+  }
+}
+
+export async function sendDriverAccountCreatedEmail(
+  to: string,
+  firstName: string,
+  preferredLanguage?: string,
+  countryCode?: string,
+): Promise<boolean> {
+  if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {
+    console.log(`[email] SMTP not configured. Skipping driver account created email for ${to}`);
+    return false;
+  }
+
+  const lang = resolveEmailLanguage(preferredLanguage, countryCode);
+  const s = emailStrings[lang];
+
+  try {
+    await transporter.sendMail({
+      from: `"${APP_NAME}" <${FROM_EMAIL}>`,
+      to,
+      subject: `${APP_NAME} - ${s.driverAccountCreatedSubject}`,
+      html: wrapEmailHtml(`
+          ${emailHeader()}
+          <div style="padding: 30px 0;">
+            <h2 style="color: #333; font-size: 20px;">${s.driverAccountCreatedGreeting(firstName)}</h2>
+            <p style="color: #555; font-size: 16px; line-height: 1.6;">${s.driverAccountCreatedBody}</p>
+            <p style="color: #555; font-size: 16px; line-height: 1.6;">${s.driverAccountCreatedBody2}</p>
+          </div>
+          ${emailFooter(s.driverAccountCreatedFooter)}
+      `, lang),
+    });
+    console.log(`[email] Driver account created email sent to ${to} (lang: ${lang})`);
+    return true;
+  } catch (error) {
+    console.error(`[email] Failed to send driver account created email to ${to}:`, error);
+    return false;
+  }
+}
+
+export async function sendDriverDocumentsSubmittedEmail(
+  to: string,
+  firstName: string,
+  preferredLanguage?: string,
+  countryCode?: string,
+): Promise<boolean> {
+  if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {
+    console.log(`[email] SMTP not configured. Skipping driver documents submitted email for ${to}`);
+    return false;
+  }
+
+  const lang = resolveEmailLanguage(preferredLanguage, countryCode);
+  const s = emailStrings[lang];
+
+  try {
+    await transporter.sendMail({
+      from: `"${APP_NAME}" <${FROM_EMAIL}>`,
+      to,
+      subject: `${APP_NAME} - ${s.driverDocumentsSubmittedSubject}`,
+      html: wrapEmailHtml(`
+          ${emailHeader()}
+          <div style="padding: 30px 0;">
+            <h2 style="color: #333; font-size: 20px;">${s.driverDocumentsSubmittedGreeting(firstName)}</h2>
+            <p style="color: #555; font-size: 16px; line-height: 1.6;">${s.driverDocumentsSubmittedBody}</p>
+            <div style="background: #eef2f7; border-left: 4px solid #2d4a7a; border-radius: 4px; padding: 16px; margin: 20px 0;">
+              <p style="color: #2d4a7a; font-size: 15px; font-weight: bold; margin: 0;">⏱ 24-48h</p>
+            </div>
+            <p style="color: #555; font-size: 16px; line-height: 1.6;">${s.driverDocumentsSubmittedBody2}</p>
+          </div>
+          ${emailFooter(s.driverDocumentsSubmittedFooter)}
+      `, lang),
+    });
+    console.log(`[email] Driver documents submitted email sent to ${to} (lang: ${lang})`);
+    return true;
+  } catch (error) {
+    console.error(`[email] Failed to send driver documents submitted email to ${to}:`, error);
+    return false;
+  }
+}
+
+export async function sendDriverApprovedEmail(
+  to: string,
+  firstName: string,
+  preferredLanguage?: string,
+  countryCode?: string,
+): Promise<boolean> {
+  if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {
+    console.log(`[email] SMTP not configured. Skipping driver approved email for ${to}`);
+    return false;
+  }
+
+  const lang = resolveEmailLanguage(preferredLanguage, countryCode);
+  const s = emailStrings[lang];
+
+  try {
+    await transporter.sendMail({
+      from: `"${APP_NAME}" <${FROM_EMAIL}>`,
+      to,
+      subject: `${APP_NAME} - ${s.driverApprovedSubject}`,
+      html: wrapEmailHtml(`
+          ${emailHeader()}
+          <div style="padding: 30px 0;">
+            <h2 style="color: #333; font-size: 20px;">${s.driverApprovedGreeting(firstName)}</h2>
+            <p style="color: #555; font-size: 16px; line-height: 1.6;">${s.driverApprovedBody}</p>
+            <div style="text-align: center; margin: 24px 0;">
+              <span style="display: inline-block; background: #2d4a7a; color: white; padding: 12px 32px; border-radius: 8px; font-size: 16px; font-weight: bold;">✓</span>
+            </div>
+            <p style="color: #555; font-size: 16px; line-height: 1.6;">${s.driverApprovedBody2}</p>
+          </div>
+          ${emailFooter(s.driverApprovedFooter)}
+      `, lang),
+    });
+    console.log(`[email] Driver approved email sent to ${to} (lang: ${lang})`);
+    return true;
+  } catch (error) {
+    console.error(`[email] Failed to send driver approved email to ${to}:`, error);
+    return false;
+  }
+}
+
+export async function sendDriverRejectedEmail(
+  to: string,
+  firstName: string,
+  notes: string,
+  preferredLanguage?: string,
+  countryCode?: string,
+): Promise<boolean> {
+  if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {
+    console.log(`[email] SMTP not configured. Skipping driver rejected email for ${to}`);
+    return false;
+  }
+
+  const lang = resolveEmailLanguage(preferredLanguage, countryCode);
+  const s = emailStrings[lang];
+
+  try {
+    await transporter.sendMail({
+      from: `"${APP_NAME}" <${FROM_EMAIL}>`,
+      to,
+      subject: `${APP_NAME} - ${s.driverRejectedSubject}`,
+      html: wrapEmailHtml(`
+          ${emailHeader()}
+          <div style="padding: 30px 0;">
+            <h2 style="color: #333; font-size: 20px;">${s.driverRejectedGreeting(firstName)}</h2>
+            <p style="color: #555; font-size: 16px; line-height: 1.6;">${s.driverRejectedBody}</p>
+            ${notes ? `
+            <div style="background: #fef2f2; border-left: 4px solid #dc2626; border-radius: 4px; padding: 16px; margin: 20px 0;">
+              <p style="color: #333; font-size: 14px; font-weight: bold; margin: 0 0 8px;">${s.driverRejectedNotesLabel}</p>
+              <p style="color: #555; font-size: 14px; margin: 0;">${notes}</p>
+            </div>` : ''}
+            <p style="color: #555; font-size: 16px; line-height: 1.6;">${s.driverRejectedBody2}</p>
+          </div>
+          ${emailFooter(s.driverRejectedFooter)}
+      `, lang),
+    });
+    console.log(`[email] Driver rejected email sent to ${to} (lang: ${lang})`);
+    return true;
+  } catch (error) {
+    console.error(`[email] Failed to send driver rejected email to ${to}:`, error);
+    return false;
+  }
+}
+
+export async function sendNewDriverNotificationToAdmin(
+  driverName: string,
+  driverEmail: string,
+): Promise<boolean> {
+  if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {
+    console.log(`[email] SMTP not configured. Skipping admin notification for new driver ${driverName} (${driverEmail})`);
+    return false;
+  }
+
+  try {
+    await transporter.sendMail({
+      from: `"${APP_NAME}" <${FROM_EMAIL}>`,
+      to: "cadastro@maavlog.com.br",
+      subject: `${APP_NAME} - Novo cadastro de motorista pendente`,
+      html: wrapEmailHtml(`
+          ${emailHeader()}
+          <div style="padding: 30px 0;">
+            <h2 style="color: #333; font-size: 20px;">Novo motorista aguardando aprovação</h2>
+            <p style="color: #555; font-size: 16px; line-height: 1.6;">
+              Um novo motorista enviou seus documentos e está aguardando aprovação na plataforma MAAV.
+            </p>
+            <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
+              <tr style="border-bottom: 1px solid #eee;">
+                <td style="padding: 12px 8px; font-weight: bold; color: #333; width: 30%;">Nome</td>
+                <td style="padding: 12px 8px; color: #555;">${driverName}</td>
+              </tr>
+              <tr style="border-bottom: 1px solid #eee; background: #f9f9f9;">
+                <td style="padding: 12px 8px; font-weight: bold; color: #333;">E-mail</td>
+                <td style="padding: 12px 8px; color: #555;"><a href="mailto:${driverEmail}" style="color: #2d4a7a;">${driverEmail}</a></td>
+              </tr>
+            </table>
+            <p style="color: #555; font-size: 14px;">
+              Acesse o painel administrativo para revisar e aprovar este cadastro.
+            </p>
+          </div>
+          ${emailFooter("Seu parceiro logístico")}
+      `, "pt"),
+    });
+    console.log(`[email] New driver notification sent to cadastro@maavlog.com.br for ${driverName}`);
+    return true;
+  } catch (error) {
+    console.error(`[email] Failed to send new driver notification:`, error);
     return false;
   }
 }
