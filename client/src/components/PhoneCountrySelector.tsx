@@ -1,6 +1,6 @@
 import { useState, useRef, useEffect, useMemo } from "react";
-import { ChevronDown, Search } from "lucide-react";
-import { getRegionalConfig, applyPhoneMask } from "@/lib/regional";
+import { ChevronDown, Search, AlertCircle } from "lucide-react";
+import { getRegionalConfig, applyPhoneMask, validatePhone } from "@/lib/regional";
 
 interface CountryInfo {
   code: string;
@@ -285,6 +285,11 @@ export function parsePhoneNumber(fullPhone: string): { countryCode: string; loca
   return { countryCode: "BR", localNumber: digits };
 }
 
+export function validatePhoneForCountry(phone: string, countryCode: string): { valid: boolean; message: string } {
+  const config = getRegionalConfig(countryCode);
+  return validatePhone(phone, config);
+}
+
 interface PhoneCountrySelectorProps {
   selectedCountry: string;
   onCountryChange: (countryCode: string) => void;
@@ -292,6 +297,7 @@ interface PhoneCountrySelectorProps {
   onPhoneChange: (phone: string) => void;
   "data-testid"?: string;
   className?: string;
+  showValidation?: boolean;
 }
 
 export function PhoneCountrySelector({
@@ -301,13 +307,20 @@ export function PhoneCountrySelector({
   onPhoneChange,
   "data-testid": testId,
   className = "",
+  showValidation = false,
 }: PhoneCountrySelectorProps) {
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const [search, setSearch] = useState("");
+  const [touched, setTouched] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
   const config = getRegionalConfig(selectedCountry);
   const selectedInfo = getCountryInfo(selectedCountry);
+
+  const phoneDigits = phone.replace(/\D/g, '');
+  const validation = (touched || showValidation) && phoneDigits.length > 0
+    ? validatePhone(phone, config)
+    : { valid: true, message: '' };
 
   useEffect(() => {
     function handleClickOutside(e: MouseEvent) {
@@ -375,7 +388,7 @@ export function PhoneCountrySelector({
   const maxLen = config.phoneMaxLength || 15;
 
   return (
-    <div className={`flex gap-1 ${className}`} ref={dropdownRef}>
+    <div className={`flex flex-wrap gap-1 ${className}`} ref={dropdownRef}>
       <div className="relative">
         <button
           type="button"
@@ -452,11 +465,20 @@ export function PhoneCountrySelector({
         type="tel"
         value={phone}
         onChange={(e) => handlePhoneInput(e.target.value)}
+        onBlur={() => setTouched(true)}
         placeholder={config.phonePlaceholder}
         maxLength={maxLen}
-        className="flex h-9 w-full rounded-md border border-input bg-background px-3 py-1 text-sm shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+        className={`flex h-9 w-full rounded-md border bg-background px-3 py-1 text-sm shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring ${
+          !validation.valid && validation.message ? 'border-destructive focus-visible:ring-destructive' : 'border-input'
+        }`}
         data-testid={testId || "input-phone"}
       />
+      {!validation.valid && validation.message && (
+        <div className="col-span-full flex items-center gap-1 text-xs text-destructive mt-1" data-testid="phone-validation-error">
+          <AlertCircle className="w-3 h-3 shrink-0" />
+          <span>{validation.message}</span>
+        </div>
+      )}
     </div>
   );
 }

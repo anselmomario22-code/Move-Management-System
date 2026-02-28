@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { useToast } from "@/hooks/use-toast";
 import { useTranslation } from "@/lib/i18n";
 import { validatePassword, getPasswordRequirements, checkPasswordStrength } from "@/lib/password-validation";
-import { Loader2, Eye, EyeOff, ArrowLeft, Mail, KeyRound, Check, X } from "lucide-react";
+import { Loader2, Eye, EyeOff, ArrowLeft, Mail, KeyRound, Check, X, AlertCircle } from "lucide-react";
 import maavLogo from "@assets/MAAV_LOGISTICS_no_background_1772204117048.png";
 
 export default function ForgotPassword() {
@@ -22,6 +22,17 @@ export default function ForgotPassword() {
   const [confirmPassword, setConfirmPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [emailError, setEmailError] = useState("");
+
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  const validateEmail = (value: string) => {
+    if (value && !emailRegex.test(value)) {
+      setEmailError("E-mail inválido - deve conter @");
+      return false;
+    }
+    setEmailError("");
+    return true;
+  };
 
   const passwordStrength = checkPasswordStrength(newPassword);
   const requirements = getPasswordRequirements(t);
@@ -37,6 +48,8 @@ export default function ForgotPassword() {
       });
       return;
     }
+
+    if (!validateEmail(email)) return;
 
     setIsLoading(true);
     try {
@@ -177,14 +190,21 @@ export default function ForgotPassword() {
                     type="email"
                     placeholder={t("login.emailPlaceholder")}
                     value={email}
-                    onChange={(e) => setEmail(e.target.value)}
+                    onChange={(e) => { setEmail(e.target.value); if (emailError) setEmailError(""); }}
+                    onBlur={() => validateEmail(email)}
                     data-testid="input-forgot-email"
                     autoComplete="email"
                     autoFocus
-                    className="pl-10"
+                    className={`pl-10${emailError ? " border-destructive" : ""}`}
                   />
                   <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 </div>
+                {emailError && (
+                  <div className="flex items-center gap-1 text-xs text-destructive mt-1">
+                    <AlertCircle className="w-3 h-3 shrink-0" />
+                    <span>{emailError}</span>
+                  </div>
+                )}
               </div>
 
               <Button

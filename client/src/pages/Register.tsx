@@ -9,8 +9,8 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import { useTranslation } from "@/lib/i18n";
 import { getUserCountryCode } from "@/lib/currency";
-import { getRegionalConfig, applyPhoneMask, applyDocumentMask } from "@/lib/regional";
-import { Loader2, Eye, EyeOff, ArrowLeft, UserPlus, CheckCircle2, Mail, Phone, User, Lock, FileText, Globe, LogIn } from "lucide-react";
+import { getRegionalConfig, applyPhoneMask, applyDocumentMask, validatePhone } from "@/lib/regional";
+import { Loader2, Eye, EyeOff, ArrowLeft, UserPlus, CheckCircle2, Mail, Phone, User, Lock, FileText, Globe, LogIn, AlertCircle } from "lucide-react";
 import maavLogo from "@assets/MAAV_LOGISTICS_no_background_1772204117048.png";
 import { validatePassword, checkPasswordStrength, getPasswordRequirements } from "@/lib/password-validation";
 import { PhoneCountrySelector, getFullPhoneNumber } from "@/components/PhoneCountrySelector";
@@ -45,14 +45,40 @@ export default function Register() {
   const [verificationCode, setVerificationCode] = useState("");
   const [isVerifying, setIsVerifying] = useState(false);
   const [isResending, setIsResending] = useState(false);
+  const [formSubmitted, setFormSubmitted] = useState(false);
+  const [emailError, setEmailError] = useState("");
+
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  const validateEmailField = (value: string) => {
+    if (value && !emailRegex.test(value)) {
+      setEmailError("E-mail inválido - deve conter @");
+      return false;
+    }
+    setEmailError("");
+    return true;
+  };
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
+    setFormSubmitted(true);
 
     if (!firstName || !lastName || !email || !phone || !password) {
       toast({
         title: t("register.requiredFields"),
         description: t("register.fillAllFields"),
+        variant: "destructive",
+      });
+      return;
+    }
+
+    if (!validateEmailField(email)) return;
+
+    const phoneConfig = getRegionalConfig(phoneCountry);
+    const phoneValidation = validatePhone(phone, phoneConfig);
+    if (!phoneValidation.valid) {
+      toast({
+        title: t("register.error"),
+        description: phoneValidation.message,
         variant: "destructive",
       });
       return;
@@ -399,12 +425,19 @@ export default function Register() {
                   type="email"
                   placeholder={t("register.emailPlaceholder")}
                   value={email}
-                  onChange={(e) => setEmail(e.target.value)}
+                  onChange={(e) => { setEmail(e.target.value); if (emailError) setEmailError(""); }}
+                  onBlur={() => validateEmailField(email)}
                   data-testid="input-register-email"
                   autoComplete="email"
-                  className="pl-9"
+                  className={`pl-9${emailError ? " border-destructive" : ""}`}
                 />
               </div>
+              {emailError && (
+                <div className="flex items-center gap-1 text-xs text-destructive mt-1">
+                  <AlertCircle className="w-3 h-3 shrink-0" />
+                  <span>{emailError}</span>
+                </div>
+              )}
             </div>
 
             <div className="space-y-2">
@@ -417,6 +450,7 @@ export default function Register() {
                 phone={phone}
                 onPhoneChange={setPhone}
                 data-testid="input-register-phone"
+                showValidation={formSubmitted}
               />
             </div>
 

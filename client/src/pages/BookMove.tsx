@@ -16,7 +16,7 @@ import { DateInput } from "@/components/DateInput";
 import { formatDate } from "@/lib/date-format";
 import { GoogleMap, DirectionsRenderer } from "@react-google-maps/api";
 import { useGoogleMaps } from "@/hooks/use-google-maps";
-import { ArrowLeft, ArrowDown, ArrowRight, MapPin, Calendar as CalendarIcon, Package, Bike, Car, Truck, Check, Loader2, LogIn, CreditCard, QrCode, Copy, CheckCircle2, Mail, Lock, Eye, EyeOff, LayoutDashboard, CircleDot, Flag, Smartphone, Wallet, FileText, Ruler, Weight, Sparkles, Navigation, Clock, Camera, ImagePlus, X, User, AlertTriangle, Banknote, Building2, Globe } from "lucide-react";
+import { ArrowLeft, ArrowDown, ArrowRight, MapPin, Calendar as CalendarIcon, Package, Bike, Car, Truck, Check, Loader2, LogIn, CreditCard, QrCode, Copy, CheckCircle2, Mail, Lock, Eye, EyeOff, LayoutDashboard, CircleDot, Flag, Smartphone, Wallet, FileText, Ruler, Weight, Sparkles, Navigation, Clock, Camera, ImagePlus, X, User, AlertTriangle, Banknote, Building2, Globe, AlertCircle } from "lucide-react";
 import { SiApplepay, SiGooglepay } from "react-icons/si";
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogAction, AlertDialogCancel } from "@/components/ui/alert-dialog";
 import { z } from "zod";
@@ -239,6 +239,15 @@ export default function BookMove() {
   const [showLoginPassword, setShowLoginPassword] = useState(false);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
 
+  const [loginEmailError, setLoginEmailError] = useState("");
+  const [receiverEmailError, setReceiverEmailError] = useState("");
+  const [guestEmailError, setGuestEmailError] = useState("");
+
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  const validateEmailValue = (value: string) => {
+    return !value || emailRegex.test(value);
+  };
+
   const [selectedPaymentMethod, setSelectedPaymentMethod] = useState<PaymentMethod | null>(null);
   const [pixCode, setPixCode] = useState<string | null>(null);
   const [boletoData, setBoletoData] = useState<{ barcode?: string; digitableLine?: string; dueDate?: string } | null>(null);
@@ -252,6 +261,7 @@ export default function BookMove() {
   const [suggestedVehicleId, setSuggestedVehicleId] = useState<number | null>(null);
   const [showCargoWarning, setShowCargoWarning] = useState(false);
   const [showHelperWarning, setShowHelperWarning] = useState(false);
+  const [showSameAddressWarning, setShowSameAddressWarning] = useState(false);
   const [cargoWarningDetails, setCargoWarningDetails] = useState<string[]>([]);
   const [pendingNextStep, setPendingNextStep] = useState(false);
   const [directionsResult, setDirectionsResult] = useState<google.maps.DirectionsResult | null>(null);
@@ -454,6 +464,10 @@ export default function BookMove() {
     if (!data.guestEmail || !data.guestEmail.includes('@')) {
       errors.push(t("validation.emailRequired"));
       form.setError("guestEmail", { message: t("validation.emailRequired") });
+    } else if (!validateEmailValue(data.guestEmail)) {
+      errors.push("E-mail inválido - deve conter @");
+      form.setError("guestEmail", { message: "E-mail inválido - deve conter @" });
+      setGuestEmailError("E-mail inválido - deve conter @");
     }
     if (!data.guestPhone || data.guestPhone.length < 8) {
       errors.push(t("validation.phoneRequired"));
@@ -553,6 +567,11 @@ export default function BookMove() {
         description: t("login.fillEmailPassword"),
         variant: "destructive",
       });
+      return;
+    }
+
+    if (loginEmail && !validateEmailValue(loginEmail)) {
+      setLoginEmailError("E-mail inválido - deve conter @");
       return;
     }
 
@@ -911,6 +930,21 @@ export default function BookMove() {
     }
     if (step === 1) {
       isValid = await form.trigger(["pickupAddress", "dropoffAddress"]);
+      if (isValid) {
+        const pAddr = (form.getValues("pickupAddress") || "").trim().toLowerCase();
+        const dAddr = (form.getValues("dropoffAddress") || "").trim().toLowerCase();
+        const pLat = form.getValues("pickupLat");
+        const pLng = form.getValues("pickupLng");
+        const dLat = form.getValues("dropoffLat");
+        const dLng = form.getValues("dropoffLng");
+        const textMatch = pAddr === dAddr && pAddr.length > 0;
+        const coordMatch = pLat !== undefined && pLng !== undefined && dLat !== undefined && dLng !== undefined &&
+          Math.abs(pLat - dLat) < 0.0001 && Math.abs(pLng - dLng) < 0.0001;
+        if (textMatch || coordMatch) {
+          setShowSameAddressWarning(true);
+          return;
+        }
+      }
     }
 
     if (step === 2 && isValid) {
@@ -1199,8 +1233,22 @@ export default function BookMove() {
                           <FormItem>
                             <FormLabel className="text-xs">{t("booking.receiverEmail")}</FormLabel>
                             <FormControl>
-                              <Input data-testid="input-receiver-email" type="email" placeholder={t("booking.receiverEmailPlaceholder")} {...field} />
+                              <Input
+                                data-testid="input-receiver-email"
+                                type="email"
+                                placeholder={t("booking.receiverEmailPlaceholder")}
+                                {...field}
+                                onChange={(e) => { field.onChange(e); if (receiverEmailError) setReceiverEmailError(""); }}
+                                onBlur={() => { field.onBlur(); if (field.value && !validateEmailValue(field.value)) setReceiverEmailError("E-mail inválido - deve conter @"); else setReceiverEmailError(""); }}
+                                className={receiverEmailError ? "border-destructive" : ""}
+                              />
                             </FormControl>
+                            {receiverEmailError && (
+                              <div className="flex items-center gap-1 text-xs text-destructive mt-1">
+                                <AlertCircle className="w-3 h-3 shrink-0" />
+                                <span>{receiverEmailError}</span>
+                              </div>
+                            )}
                             <FormMessage />
                           </FormItem>
                         )}
@@ -1255,6 +1303,7 @@ export default function BookMove() {
                             <span>{t("booking.estimatedTime")}</span>
                           </div>
                         </div>
+                        <p className="text-xs text-muted-foreground/70 italic mt-1" data-testid="text-traffic-disclaimer">* Tempo estimado sem considerar o trânsito local</p>
                       </div>
                     )}
 
@@ -1666,9 +1715,17 @@ export default function BookMove() {
                               type="email"
                               placeholder={t("guest.emailPlaceholder")}
                               value={loginEmail}
-                              onChange={(e) => setLoginEmail(e.target.value)}
+                              onChange={(e) => { setLoginEmail(e.target.value); if (loginEmailError) setLoginEmailError(""); }}
+                              onBlur={() => { if (loginEmail && !validateEmailValue(loginEmail)) setLoginEmailError("E-mail inválido - deve conter @"); else setLoginEmailError(""); }}
                               data-testid="input-booking-login-email"
+                              className={loginEmailError ? "border-destructive" : ""}
                             />
+                            {loginEmailError && (
+                              <div className="flex items-center gap-1 text-xs text-destructive mt-1">
+                                <AlertCircle className="w-3 h-3 shrink-0" />
+                                <span>{loginEmailError}</span>
+                              </div>
+                            )}
                           </div>
 
                           <div className="space-y-2">
@@ -1794,8 +1851,22 @@ export default function BookMove() {
                         <FormItem>
                           <FormLabel>{t("guest.email")}</FormLabel>
                           <FormControl>
-                            <Input type="email" placeholder={t("guest.emailPlaceholder")} {...field} data-testid="input-guest-email" />
+                            <Input
+                              type="email"
+                              placeholder={t("guest.emailPlaceholder")}
+                              {...field}
+                              onChange={(e) => { field.onChange(e); if (guestEmailError) setGuestEmailError(""); }}
+                              onBlur={() => { field.onBlur(); if (field.value && !validateEmailValue(field.value)) setGuestEmailError("E-mail inválido - deve conter @"); else setGuestEmailError(""); }}
+                              data-testid="input-guest-email"
+                              className={guestEmailError ? "border-destructive" : ""}
+                            />
                           </FormControl>
+                          {guestEmailError && (
+                            <div className="flex items-center gap-1 text-xs text-destructive mt-1">
+                              <AlertCircle className="w-3 h-3 shrink-0" />
+                              <span>{guestEmailError}</span>
+                            </div>
+                          )}
                           <FormMessage />
                         </FormItem>
                       )}
@@ -2642,6 +2713,34 @@ export default function BookMove() {
           </CardContent>
         </Card>
       </div>
+
+      <AlertDialog open={showSameAddressWarning} onOpenChange={setShowSameAddressWarning}>
+        <AlertDialogContent data-testid="dialog-same-address-warning">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <AlertTriangle className="w-5 h-5 text-destructive" />
+              Endereços iguais
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              O endereço de coleta e o endereço de entrega são iguais. Deseja continuar mesmo assim?
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel onClick={() => setShowSameAddressWarning(false)} data-testid="button-same-address-cancel">
+              Não, alterar endereço
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                setShowSameAddressWarning(false);
+                proceedToNextStep();
+              }}
+              data-testid="button-same-address-continue"
+            >
+              Sim, continuar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog open={showCargoWarning} onOpenChange={setShowCargoWarning}>
         <AlertDialogContent data-testid="dialog-cargo-warning">

@@ -529,3 +529,80 @@ export function getPhoneWithCode(phone: string, config: RegionalConfig): string 
 export function getAllRegionalConfigs(): Record<string, RegionalConfig> {
   return REGIONAL_CONFIGS;
 }
+
+export function validatePhone(phone: string, config: RegionalConfig): { valid: boolean; message: string } {
+  const digits = phone.replace(/\D/g, '');
+  
+  if (!digits || digits.length === 0) {
+    return { valid: false, message: '' };
+  }
+
+  if (config.countryCode === "BR") {
+    if (digits.length === 10) return { valid: true, message: '' };
+    if (digits.length === 11) return { valid: true, message: '' };
+    return { valid: false, message: 'Formato: (XX) XXXX-XXXX ou (XX) XXXXX-XXXX' };
+  }
+
+  if (config.countryCode === "US" || config.countryCode === "CA") {
+    if (digits.length === 10) return { valid: true, message: '' };
+    return { valid: false, message: 'Format: (XXX) XXX-XXXX (10 digits)' };
+  }
+
+  if (config.countryCode === "AE") {
+    if (digits.length >= 7 && digits.length <= 9) return { valid: true, message: '' };
+    return { valid: false, message: 'Format: XX XXX XXXX (7-9 digits)' };
+  }
+
+  if (config.countryCode === "SA") {
+    if (digits.length >= 7 && digits.length <= 9) return { valid: true, message: '' };
+    return { valid: false, message: 'Format: 5X XXX XXXX (7-9 digits)' };
+  }
+
+  if (config.countryCode === "GB") {
+    if (digits.length >= 10 && digits.length <= 11) return { valid: true, message: '' };
+    return { valid: false, message: 'Format: 7XXX XXXXXX (10-11 digits)' };
+  }
+
+  if (config.countryCode === "PT") {
+    if (digits.length === 9) return { valid: true, message: '' };
+    return { valid: false, message: 'Formato: 9XX XXX XXX (9 dígitos)' };
+  }
+
+  if (config.countryCode === "MX") {
+    if (digits.length === 10) return { valid: true, message: '' };
+    return { valid: false, message: 'Formato: (XX) XXXX-XXXX (10 dígitos)' };
+  }
+
+  if (config.countryCode === "AR") {
+    if (digits.length >= 10 && digits.length <= 11) return { valid: true, message: '' };
+    return { valid: false, message: 'Formato: 11 1234-5678 (10-11 dígitos)' };
+  }
+
+  if (config.countryCode === "CO") {
+    if (digits.length === 10) return { valid: true, message: '' };
+    return { valid: false, message: 'Formato: 300 123 4567 (10 dígitos)' };
+  }
+
+  if (config.countryCode === "CL") {
+    if (digits.length === 9) return { valid: true, message: '' };
+    return { valid: false, message: 'Formato: 9 1234 5678 (9 dígitos)' };
+  }
+
+  if (config.countryCode === "PE") {
+    if (digits.length === 9) return { valid: true, message: '' };
+    return { valid: false, message: 'Formato: 999 999 999 (9 dígitos)' };
+  }
+
+  if (["QA", "KW", "BH", "OM"].includes(config.countryCode)) {
+    if (digits.length >= 7 && digits.length <= 8) return { valid: true, message: '' };
+    return { valid: false, message: 'Format: XXXX XXXX (7-8 digits)' };
+  }
+
+  if (["EG", "JO", "LB"].includes(config.countryCode)) {
+    if (digits.length >= 8 && digits.length <= 10) return { valid: true, message: '' };
+    return { valid: false, message: 'Format: XX XXX XXXX (8-10 digits)' };
+  }
+
+  if (digits.length >= 7 && digits.length <= 15) return { valid: true, message: '' };
+  return { valid: false, message: 'Phone number must have 7-15 digits' };
+}
