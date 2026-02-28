@@ -234,7 +234,10 @@ export default function DriverOnboarding() {
 
   const startCamera = async () => {
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "user" }, audio: true });
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "user", width: { ideal: 320 }, height: { ideal: 240 }, frameRate: { ideal: 12, max: 15 } },
+        audio: { sampleRate: 16000, channelCount: 1, echoCancellation: true }
+      });
       streamRef.current = stream;
       if (videoRef.current) {
         videoRef.current.srcObject = stream;
@@ -249,7 +252,14 @@ export default function DriverOnboarding() {
   const startRecording = () => {
     if (!streamRef.current) return;
     chunksRef.current = [];
-    const recorder = new MediaRecorder(streamRef.current, { mimeType: "video/webm" });
+    const mimeType = MediaRecorder.isTypeSupported("video/webm;codecs=vp8,opus")
+      ? "video/webm;codecs=vp8,opus"
+      : "video/webm";
+    const recorder = new MediaRecorder(streamRef.current, {
+      mimeType,
+      videoBitsPerSecond: 150_000,
+      audioBitsPerSecond: 32_000,
+    });
     recorder.ondataavailable = (e) => {
       if (e.data.size > 0) chunksRef.current.push(e.data);
     };
@@ -273,7 +283,7 @@ export default function DriverOnboarding() {
     mediaRecorderRef.current = recorder;
     recorder.start();
     setIsRecording(true);
-    setRecordingTime(15);
+    setRecordingTime(10);
 
     timerRef.current = setInterval(() => {
       setRecordingTime((prev) => {
@@ -816,7 +826,7 @@ export default function DriverOnboarding() {
           <span className="text-sm font-medium">Vídeo de Verificação *</span>
         </div>
         <p className="text-xs text-muted-foreground mb-3">
-          Grave um vídeo curto dizendo seu nome completo claramente (máx. 15 segundos).
+          Grave um vídeo curto dizendo seu nome completo claramente (máx. 10 segundos).
         </p>
 
         {formData.verificationVideoUrl ? (
