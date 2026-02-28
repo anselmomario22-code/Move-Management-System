@@ -107,7 +107,7 @@ export default function Register() {
     try {
       const res = await fetch("/api/auth/register", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "X-Language": localStorage.getItem("language") || navigator.language || "en" },
+        headers: { "Content-Type": "application/json", "X-Language": localStorage.getItem("maav-locale") || navigator.language || "en" },
         body: JSON.stringify({ firstName, lastName, email, phone: getFullPhoneNumber(phone, phoneCountry), password, countryCode, cpf: document }),
       });
 
@@ -155,7 +155,7 @@ export default function Register() {
     try {
       const res = await fetch("/api/auth/verify-email", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "X-Language": localStorage.getItem("language") || navigator.language || "en" },
+        headers: { "Content-Type": "application/json", "X-Language": localStorage.getItem("maav-locale") || navigator.language || "en" },
         credentials: "include",
         body: JSON.stringify({ email, code: verificationCode, countryCode }),
       });
@@ -191,7 +191,7 @@ export default function Register() {
     try {
       const res = await fetch("/api/auth/resend-code", {
         method: "POST",
-        headers: { "Content-Type": "application/json", "X-Language": localStorage.getItem("language") || navigator.language || "en" },
+        headers: { "Content-Type": "application/json", "X-Language": localStorage.getItem("maav-locale") || navigator.language || "en" },
         body: JSON.stringify({ email, countryCode }),
       });
 

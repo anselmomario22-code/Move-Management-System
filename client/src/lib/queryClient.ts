@@ -3,7 +3,7 @@ import { getUserCurrencyCode } from "@/lib/currency";
 
 function getLanguageHeader(): string {
   try {
-    return localStorage.getItem("language") || navigator.language || "en";
+    return localStorage.getItem("maav-locale") || navigator.language || "en";
   } catch {
     return "en";
   }

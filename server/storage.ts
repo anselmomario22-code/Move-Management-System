@@ -798,7 +798,7 @@ export class DatabaseStorage implements IStorage {
     const [reviewsResult] = await db.select({ 
       count: sql<number>`count(*)`,
       avg: sql<number>`coalesce(avg(rating), 0)` 
-    }).from(reviews).where(eq(reviews.driverId, profileId));
+    }).from(reviews).where(eq(reviews.targetId, profileId));
 
     return {
       totalJobs: Number(totalResult?.count || 0),

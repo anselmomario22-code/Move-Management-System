@@ -69,6 +69,7 @@ export default function DriverDashboard() {
 
   const { data: driverStats } = useQuery<DriverStats>({
     queryKey: ['/api/dashboard/driver-stats'],
+    enabled: !onboardingStatus || (onboardingStatus.onboardingCompleted && onboardingStatus.verificationStatus === 'approved'),
   });
 
   if (onboardingStatus?.hasDriverProfile && !onboardingStatus?.onboardingCompleted) {

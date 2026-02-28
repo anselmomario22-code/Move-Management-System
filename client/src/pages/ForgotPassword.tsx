@@ -57,7 +57,7 @@ export default function ForgotPassword() {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "X-Language": localStorage.getItem("language") || navigator.language || "en",
+          "X-Language": localStorage.getItem("maav-locale") || navigator.language || "en",
         },
         body: JSON.stringify({
           email,
@@ -121,7 +121,7 @@ export default function ForgotPassword() {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "X-Language": localStorage.getItem("language") || navigator.language || "en",
+          "X-Language": localStorage.getItem("maav-locale") || navigator.language || "en",
         },
         body: JSON.stringify({ email, code, newPassword }),
       });
