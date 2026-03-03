@@ -164,6 +164,8 @@ export default function BookMove() {
   const regional = useMemo(() => getRegionalConfig(countryCode), [countryCode]);
 
   const [guestPhoneCountry, setGuestPhoneCountry] = useState(countryCode || "BR");
+  const [guestWhatsappCountry, setGuestWhatsappCountry] = useState(countryCode || "BR");
+  const [receiverPhoneCountry, setReceiverPhoneCountry] = useState(countryCode || "BR");
   const [startedAsGuest, setStartedAsGuest] = useState(!user);
   const isGuestFlow = startedAsGuest;
 
@@ -465,9 +467,9 @@ export default function BookMove() {
       errors.push(t("validation.emailRequired"));
       form.setError("guestEmail", { message: t("validation.emailRequired") });
     } else if (!validateEmailValue(data.guestEmail)) {
-      errors.push("E-mail inválido - deve conter @");
-      form.setError("guestEmail", { message: "E-mail inválido - deve conter @" });
-      setGuestEmailError("E-mail inválido - deve conter @");
+      errors.push(t("validation.emailInvalid"));
+      form.setError("guestEmail", { message: t("validation.emailInvalid") });
+      setGuestEmailError(t("validation.emailInvalid"));
     }
     if (!data.guestPhone || data.guestPhone.length < 8) {
       errors.push(t("validation.phoneRequired"));
@@ -631,7 +633,7 @@ export default function BookMove() {
         lastName: data.guestLastName,
         email: data.guestEmail,
         phone: getFullPhoneNumber(data.guestPhone || "", guestPhoneCountry),
-        whatsapp: getFullPhoneNumber(data.guestWhatsapp || data.guestPhone || "", guestPhoneCountry),
+        whatsapp: getFullPhoneNumber(data.guestWhatsapp || data.guestPhone || "", data.guestWhatsapp ? guestWhatsappCountry : guestPhoneCountry),
         vehicleTypeId: data.vehicleTypeId,
         pickupAddress: data.pickupAddress,
         pickupDetails: data.pickupDetails || null,
@@ -1219,7 +1221,13 @@ export default function BookMove() {
                             <FormItem>
                               <FormLabel className="text-xs">{t("booking.receiverPhone")}</FormLabel>
                               <FormControl>
-                                <Input data-testid="input-receiver-phone" placeholder={t("booking.receiverPhonePlaceholder")} {...field} />
+                                <PhoneCountrySelector
+                                  selectedCountry={receiverPhoneCountry}
+                                  onCountryChange={setReceiverPhoneCountry}
+                                  phone={field.value || ""}
+                                  onPhoneChange={field.onChange}
+                                  data-testid="input-receiver-phone"
+                                />
                               </FormControl>
                               <FormMessage />
                             </FormItem>
@@ -1904,8 +1912,8 @@ export default function BookMove() {
                           </FormLabel>
                           <FormControl>
                             <PhoneCountrySelector
-                              selectedCountry={guestPhoneCountry}
-                              onCountryChange={setGuestPhoneCountry}
+                              selectedCountry={guestWhatsappCountry}
+                              onCountryChange={setGuestWhatsappCountry}
                               phone={field.value || ""}
                               onPhoneChange={field.onChange}
                               data-testid="input-guest-whatsapp"

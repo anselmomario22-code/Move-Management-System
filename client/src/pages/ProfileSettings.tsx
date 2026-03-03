@@ -270,6 +270,7 @@ export default function ProfileSettings() {
   const [companyEmail, setCompanyEmail] = useState("");
   const [phoneCountry, setPhoneCountry] = useState("BR");
   const [companyPhoneCountry, setCompanyPhoneCountry] = useState("BR");
+  const [emergencyPhoneCountry, setEmergencyPhoneCountry] = useState("BR");
 
   const [vehicleTypeId, setVehicleTypeId] = useState("");
   const [licensePlate, setLicensePlate] = useState("");
@@ -362,7 +363,13 @@ export default function ProfileSettings() {
       setVehicleYear(profile.vehicleYear || "");
       setVehicleColor(profile.vehicleColor || "");
       setEmergencyContactName(profile.emergencyContactName || "");
-      setEmergencyContactPhone(profile.emergencyContactPhone || "");
+      if (profile.emergencyContactPhone) {
+        const parsedEmergency = parsePhoneNumber(profile.emergencyContactPhone);
+        setEmergencyContactPhone(parsedEmergency.phone);
+        setEmergencyPhoneCountry(parsedEmergency.countryCode);
+      } else {
+        setEmergencyContactPhone("");
+      }
       setDriverCity(profile.city || "");
       setDriverState(profile.state || "");
       setDriverAddress(profile.address || "");
@@ -410,7 +417,7 @@ export default function ProfileSettings() {
       const profileData: Record<string, any> = { phone: getFullPhoneNumber(phone, phoneCountry), bio };
       if (isDriverMode) {
         profileData.emergencyContactName = emergencyContactName;
-        profileData.emergencyContactPhone = emergencyContactPhone;
+        profileData.emergencyContactPhone = emergencyContactPhone.trim() ? getFullPhoneNumber(emergencyContactPhone, emergencyPhoneCountry) : "";
         profileData.cpf = driverCpf;
         profileData.dateOfBirth = driverDob;
         profileData.address = driverAddress;
@@ -911,7 +918,13 @@ export default function ProfileSettings() {
                 </div>
                 <div className="space-y-2">
                   <Label>{t("profile.emergencyPhone")}</Label>
-                  <Input value={emergencyContactPhone} onChange={(e) => setEmergencyContactPhone(e.target.value)} placeholder={t("profile.emergencyPhonePlaceholder")} data-testid="input-emergency-phone" />
+                  <PhoneCountrySelector
+                    selectedCountry={emergencyPhoneCountry}
+                    onCountryChange={setEmergencyPhoneCountry}
+                    phone={emergencyContactPhone}
+                    onPhoneChange={setEmergencyContactPhone}
+                    data-testid="input-emergency-phone"
+                  />
                 </div>
               </div>
             </div>

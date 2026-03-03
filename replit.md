@@ -47,8 +47,11 @@ The MAAV platform is built as a monorepo with a clear separation between fronten
 - **Financial System**: Database tables for `financial_transactions` and `withdrawal_requests` with full CRUD. Supports deposit, withdrawal, transfer, commission, refund, and adjustment transaction types.
 - **Report Generation**: Ultra Admin can generate Overview, Moves, Drivers, and Financial reports with online preview and PDF download using jsPDF with MAAV branding (logo, company info, page numbers).
 
+### Language Auto-Detection
+The i18n system (`client/src/lib/i18n.ts`) auto-detects the user's language based on: (1) stored preference in `localStorage` key `maav-locale`, (2) IP-detected country from cached currency data (`localStorage` key `maav_detected_currency`), (3) `navigator.language` fallback. Country-to-language mapping covers BR→pt-BR, AE→en, SA→ar, ES/MX/AR→es, etc. The `updateLocaleFromDetectedCountry()` function is called after currency detection resolves via `onCurrencyDetected()` callback. All phone fields across the platform use `PhoneCountrySelector` with independent country state variables (profile phone, emergency phone, company phone, admin edit phone, WhatsApp, receiver phone).
+
 ### Currency Detection
-IP-based currency detection via an external service, with fallbacks to timezone and browser language, and client-side caching.
+IP-based currency detection via an external service, with fallbacks to timezone and browser language, and client-side caching. Exports `onCurrencyDetected(callback)` to notify when IP detection completes.
 
 ### Admin Currency (USD)
 All admin-facing pages display financial values in US Dollar (USD) regardless of the user's local currency. Exchange rates are fetched from ExchangeRate API (based on daily rates), cached for 6 hours on both server (`server/services/exchangeRate.ts`) and client side. The `formatAdminCurrency()` function in `client/src/lib/currency.ts` converts cents from the source currency to USD for display. A "Valores em USD" badge with the rate date is shown on the admin dashboard. Customer and driver-facing pages continue using local currency detection.

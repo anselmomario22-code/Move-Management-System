@@ -958,6 +958,7 @@ const translations = {
     "validation.lastNameRequired": "Last name is required",
     "validation.lastNameMinChars": "Last name is required (minimum 2 characters)",
     "validation.emailRequired": "Valid email is required",
+    "validation.emailInvalid": "Invalid email - must contain @",
     "validation.phoneRequired": "Phone is required",
     "validation.phoneMinDigits": "Phone is required (minimum 8 digits)",
     "validation.passwordRequired": "Password is required",
@@ -2538,6 +2539,7 @@ const translations = {
     "validation.lastNameRequired": "Sobrenome é obrigatório",
     "validation.lastNameMinChars": "Sobrenome é obrigatório (mínimo 2 caracteres)",
     "validation.emailRequired": "Email válido é obrigatório",
+    "validation.emailInvalid": "E-mail inválido - deve conter @",
     "validation.phoneRequired": "Telefone é obrigatório",
     "validation.phoneMinDigits": "Telefone é obrigatório (mínimo 8 dígitos)",
     "validation.passwordRequired": "Senha é obrigatória",
@@ -4118,6 +4120,7 @@ const translations = {
     "validation.lastNameRequired": "اسم العائلة مطلوب",
     "validation.lastNameMinChars": "اسم العائلة مطلوب (حرفان كحد أدنى)",
     "validation.emailRequired": "بريد إلكتروني صالح مطلوب",
+    "validation.emailInvalid": "بريد إلكتروني غير صالح - يجب أن يحتوي على @",
     "validation.phoneRequired": "الهاتف مطلوب",
     "validation.phoneMinDigits": "الهاتف مطلوب (8 أرقام كحد أدنى)",
     "validation.passwordRequired": "كلمة المرور مطلوبة",
@@ -5698,6 +5701,7 @@ const translations = {
     "validation.lastNameRequired": "El apellido es obligatorio",
     "validation.lastNameMinChars": "El apellido es obligatorio (mínimo 2 caracteres)",
     "validation.emailRequired": "Se requiere un email válido",
+    "validation.emailInvalid": "Email inválido - debe contener @",
     "validation.phoneRequired": "El teléfono es obligatorio",
     "validation.phoneMinDigits": "El teléfono es obligatorio (mínimo 8 dígitos)",
     "validation.passwordRequired": "La contraseña es obligatoria",
@@ -6333,10 +6337,26 @@ const STORAGE_KEY = 'maav-locale';
 
 const RTL_LOCALES: Locale[] = ['ar'];
 
+const COUNTRY_LANGUAGE_MAP: Record<string, Locale> = {
+  BR: 'pt-BR', PT: 'pt-BR',
+  AE: 'en', SA: 'ar', QA: 'ar', KW: 'ar', BH: 'ar', OM: 'ar', JO: 'ar', LB: 'ar', IQ: 'ar', EG: 'ar', MA: 'ar', DZ: 'ar', TN: 'ar', LY: 'ar', SY: 'ar', YE: 'ar', PS: 'ar', SD: 'ar',
+  ES: 'es', MX: 'es', AR: 'es', CO: 'es', CL: 'es', PE: 'es', VE: 'es', EC: 'es', GT: 'es', CU: 'es', BO: 'es', DO: 'es', HN: 'es', PY: 'es', SV: 'es', NI: 'es', CR: 'es', PA: 'es', UY: 'es',
+};
+
 function getDefaultLocale(): Locale {
   const stored = localStorage.getItem(STORAGE_KEY);
   if (stored && stored in translations) return stored as Locale;
-  
+
+  try {
+    const cachedCurrency = localStorage.getItem('maav_detected_currency');
+    if (cachedCurrency) {
+      const parsed = JSON.parse(cachedCurrency);
+      if (parsed?.country && COUNTRY_LANGUAGE_MAP[parsed.country]) {
+        return COUNTRY_LANGUAGE_MAP[parsed.country];
+      }
+    }
+  } catch {}
+
   const browserLang = navigator.language;
   if (browserLang.startsWith('pt')) return 'pt-BR';
   if (browserLang.startsWith('ar')) return 'ar';
@@ -6371,6 +6391,25 @@ export function setLocale(locale: Locale) {
 
 export function getLocale(): Locale {
   return currentLocale;
+}
+
+export function updateLocaleFromDetectedCountry(): void {
+  const stored = localStorage.getItem(STORAGE_KEY);
+  if (stored) return;
+  try {
+    const cachedCurrency = localStorage.getItem('maav_detected_currency');
+    if (cachedCurrency) {
+      const parsed = JSON.parse(cachedCurrency);
+      if (parsed?.country && COUNTRY_LANGUAGE_MAP[parsed.country]) {
+        const newLocale = COUNTRY_LANGUAGE_MAP[parsed.country];
+        if (newLocale !== currentLocale) {
+          currentLocale = newLocale;
+          applyDirection(newLocale);
+          listeners.forEach(fn => fn());
+        }
+      }
+    }
+  } catch {}
 }
 
 export function t(key: TranslationKey): string {

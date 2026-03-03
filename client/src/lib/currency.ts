@@ -203,6 +203,12 @@ export function detectUserCurrency(): CurrencyInfo {
   return activeCurrency;
 }
 
+export function onCurrencyDetected(callback: () => void): void {
+  if (ipFetchPromise) {
+    ipFetchPromise.then(() => callback()).catch(() => {});
+  }
+}
+
 export function refreshCurrencyDetection(): void {
   localStorage.removeItem(CACHE_KEY);
   activeCurrency = null;

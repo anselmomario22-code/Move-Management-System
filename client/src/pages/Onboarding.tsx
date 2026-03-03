@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -13,6 +14,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { User, Truck } from "lucide-react";
 import { tVehicleName, useTranslation } from "@/lib/i18n";
 import { useToast } from "@/hooks/use-toast";
+import { PhoneCountrySelector, getFullPhoneNumber } from "@/components/PhoneCountrySelector";
+import { getUserCountryCode } from "@/lib/currency";
 
 const onboardingSchema = (phoneMsg: string) => z.object({
   role: z.enum(["customer", "driver"]),
@@ -30,6 +33,7 @@ export default function Onboarding() {
   const { data: vehicleTypes, isLoading: loadingVehicles } = useVehicleTypes();
   const { toast } = useToast();
   const { t } = useTranslation();
+  const [phoneCountry, setPhoneCountry] = useState(getUserCountryCode() || "BR");
 
   const schema = onboardingSchema(t("onboarding.validPhone"));
 
@@ -49,7 +53,7 @@ export default function Onboarding() {
   const onSubmit = (data: OnboardingForm) => {
     const submitData: Record<string, any> = {
       role: data.role,
-      phone: data.phone,
+      phone: getFullPhoneNumber(data.phone, phoneCountry),
     };
     if (data.bio) submitData.bio = data.bio;
     if (data.role === "driver") {
@@ -136,7 +140,13 @@ export default function Onboarding() {
                   <FormItem>
                     <FormLabel>{t("onboarding.phoneNumber")}</FormLabel>
                     <FormControl>
-                      <Input data-testid="input-phone" placeholder="+1 (555) 000-0000" className="h-11" {...field} />
+                      <PhoneCountrySelector
+                        selectedCountry={phoneCountry}
+                        onCountryChange={setPhoneCountry}
+                        phone={field.value || ""}
+                        onPhoneChange={field.onChange}
+                        data-testid="input-phone"
+                      />
                     </FormControl>
                     <FormMessage />
                   </FormItem>

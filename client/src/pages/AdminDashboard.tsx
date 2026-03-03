@@ -18,6 +18,8 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Link } from "wouter";
+import { PhoneCountrySelector, parsePhoneNumber, getFullPhoneNumber } from "@/components/PhoneCountrySelector";
+import { getUserCountryCode } from "@/lib/currency";
 import { RoleSwitchBanner } from "@/components/RoleSwitchBanner";
 import type { PlatformSetting } from "@shared/schema";
 import {
@@ -141,6 +143,7 @@ function AppUserManager({ appSource }: { appSource: string }) {
   const [deleteUser, setDeleteUser] = useState<AppUser | null>(null);
   const [editRole, setEditRole] = useState("");
   const [editPhone, setEditPhone] = useState("");
+  const [editPhoneCountry, setEditPhoneCountry] = useState(getUserCountryCode() || "BR");
   const [editVerification, setEditVerification] = useState("");
 
   const { data: users, isLoading } = useQuery<AppUser[]>({
@@ -191,7 +194,14 @@ function AppUserManager({ appSource }: { appSource: string }) {
   const openEdit = (user: AppUser) => {
     setEditingUser(user);
     setEditRole(user.role);
-    setEditPhone(user.phone || "");
+    if (user.phone) {
+      const parsed = parsePhoneNumber(user.phone);
+      setEditPhone(parsed.phone);
+      setEditPhoneCountry(parsed.countryCode);
+    } else {
+      setEditPhone("");
+      setEditPhoneCountry(getUserCountryCode() || "BR");
+    }
     setEditVerification(user.verificationStatus || "pending");
   };
 
@@ -322,7 +332,13 @@ function AppUserManager({ appSource }: { appSource: string }) {
             </div>
             <div className="space-y-2">
               <Label>Telefone</Label>
-              <Input value={editPhone} onChange={(e) => setEditPhone(e.target.value)} data-testid="input-edit-phone" />
+              <PhoneCountrySelector
+                selectedCountry={editPhoneCountry}
+                onCountryChange={setEditPhoneCountry}
+                phone={editPhone}
+                onPhoneChange={setEditPhone}
+                data-testid="input-edit-phone"
+              />
             </div>
             <div className="space-y-2">
               <Label>Status de Verificação</Label>
@@ -343,7 +359,7 @@ function AppUserManager({ appSource }: { appSource: string }) {
                 if (editingUser) {
                   updateProfileMutation.mutate({
                     userId: editingUser.userId,
-                    updates: { role: editRole, phone: editPhone, verificationStatus: editVerification }
+                    updates: { role: editRole, phone: editPhone.trim() ? getFullPhoneNumber(editPhone, editPhoneCountry) : "", verificationStatus: editVerification }
                   });
                 }
               }}

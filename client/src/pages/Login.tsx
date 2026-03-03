@@ -33,7 +33,7 @@ export default function Login() {
   const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
   const validateEmail = (value: string) => {
     if (value && !emailRegex.test(value)) {
-      setEmailError("E-mail inválido - deve conter @");
+      setEmailError(t("validation.emailInvalid"));
       return false;
     }
     setEmailError("");

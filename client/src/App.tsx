@@ -35,7 +35,8 @@ import DriverOnboarding from "@/pages/DriverOnboarding";
 import ProfileSettings from "@/pages/ProfileSettings";
 import NotFound from "@/pages/not-found";
 import { useAuth } from "@/hooks/use-auth";
-import { initCurrencyDetection } from "@/lib/currency";
+import { initCurrencyDetection, onCurrencyDetected } from "@/lib/currency";
+import { updateLocaleFromDetectedCountry } from "@/lib/i18n";
 import { useEffect } from "react";
 
 import vehicleMotorcycleImg from "@assets/images/vehicle-motorcycle.png";
@@ -209,6 +210,7 @@ function Router() {
 function App() {
   useEffect(() => {
     initCurrencyDetection();
+    onCurrencyDetected(updateLocaleFromDetectedCountry);
   }, []);
 
   return (
