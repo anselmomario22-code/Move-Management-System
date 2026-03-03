@@ -375,7 +375,7 @@ export async function sendQuoteRequestEmail(data: {
               </tr>
               <tr style="border-bottom: 1px solid #eee; background: #f9f9f9;">
                 <td style="padding: 12px 8px; font-weight: bold; color: #333;">E-mail</td>
-                <td style="padding: 12px 8px; color: #555;"><a href="mailto:${data.email}" style="color: #2bb5a0;">${data.email}</a></td>
+                <td style="padding: 12px 8px; color: #555;"><a href="mailto:${data.email}" style="color: #2d4a7a;">${data.email}</a></td>
               </tr>
               <tr style="border-bottom: 1px solid #eee;">
                 <td style="padding: 12px 8px; font-weight: bold; color: #333;">WhatsApp</td>

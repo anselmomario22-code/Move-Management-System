@@ -389,20 +389,25 @@ export async function registerRoutes(
   });
 
   app.patch(api.profiles.update.path, isAuthenticated, async (req: any, res) => {
-    const userId = req.user.claims.sub;
-    const input = api.profiles.update.input.parse(req.body);
-    const activeRole = req.session?.activeRole;
-    let updated;
-    if (activeRole) {
-      updated = await storage.updateProfileByRole(userId, activeRole, input);
+    try {
+      const userId = req.user.claims.sub;
+      const input = api.profiles.update.input.parse(req.body);
+      const activeRole = req.session?.activeRole;
+      let updated;
+      if (activeRole) {
+        updated = await storage.updateProfileByRole(userId, activeRole, input);
+      }
+      if (!updated) {
+        updated = await storage.updateProfile(userId, input);
+      }
+      if (input.profilePhotoUrl) {
+        await storage.syncProfilePhoto(userId, input.profilePhotoUrl);
+      }
+      res.json(updated);
+    } catch (err) {
+      console.error("Error updating profile:", err);
+      res.status(500).json({ message: "Error updating profile" });
     }
-    if (!updated) {
-      updated = await storage.updateProfile(userId, input);
-    }
-    if (input.profilePhotoUrl) {
-      await storage.syncProfilePhoto(userId, input.profilePhotoUrl);
-    }
-    res.json(updated);
   });
 
   app.patch("/api/profiles/language", isAuthenticated, async (req: any, res) => {
@@ -416,18 +421,23 @@ export async function registerRoutes(
   });
 
   app.post(api.profiles.toggleAvailability.path, isAuthenticated, async (req: any, res) => {
-    const userId = req.user.claims.sub;
-    const profile = await storage.getProfile(userId);
-    
-    const isActingAsDriver = profile?.role === 'driver' || 
-      (profile?.activeRole === 'driver' && profile?.canBeDriver && profile?.verificationStatus === 'approved');
-    
-    if (!profile || !isActingAsDriver) {
-      return res.status(403).json({ message: t("driver.onlyDriversToggle", req) });
+    try {
+      const userId = req.user.claims.sub;
+      const profile = await storage.getProfile(userId);
+      
+      const isActingAsDriver = profile?.role === 'driver' || 
+        (profile?.activeRole === 'driver' && profile?.canBeDriver && profile?.verificationStatus === 'approved');
+      
+      if (!profile || !isActingAsDriver) {
+        return res.status(403).json({ message: t("driver.onlyDriversToggle", req) });
+      }
+      
+      const updated = await storage.toggleAvailability(userId);
+      res.json(updated);
+    } catch (err) {
+      console.error("Error toggling availability:", err);
+      res.status(500).json({ message: "Error toggling availability" });
     }
-    
-    const updated = await storage.toggleAvailability(userId);
-    res.json(updated);
   });
 
   app.patch(api.profiles.uploadDocuments.path, isAuthenticated, async (req: any, res) => {
@@ -694,6 +704,10 @@ export async function registerRoutes(
       
       if (!profile || profile.role !== 'driver') {
         return res.status(403).json({ message: t("driver.driverAccessOnly", req) });
+      }
+
+      if (profile.verificationStatus !== 'approved') {
+        return res.json([]);
       }
 
       const allVehicleTypes = await storage.getVehicleTypes();
@@ -2378,8 +2392,9 @@ export async function registerRoutes(
     const userId = req.user.claims.sub;
     const profile = await storage.getProfile(userId);
     
-    const isActingAsDriver = profile?.role === 'driver' || 
-      (profile?.activeRole === 'driver' && profile?.canBeDriver && profile?.verificationStatus === 'approved');
+    const isActingAsDriver = (profile?.role === 'driver' || 
+      (profile?.activeRole === 'driver' && profile?.canBeDriver)) && 
+      profile?.verificationStatus === 'approved';
     
     if (!profile || !isActingAsDriver) {
       return res.status(403).json({ message: t("driver.onlyDriversAccept", req) });
@@ -2409,8 +2424,9 @@ export async function registerRoutes(
       return res.status(403).json({ message: t("profile.notFound", req) });
     }
     
-    const isActingAsDriver = profile.role === 'driver' || 
-      (profile.activeRole === 'driver' && profile.canBeDriver && profile.verificationStatus === 'approved');
+    const isActingAsDriver = (profile.role === 'driver' || 
+      (profile.activeRole === 'driver' && profile.canBeDriver)) && 
+      profile.verificationStatus === 'approved';
     
     try {
       const input = api.moves.updateStatus.input.parse(req.body);
@@ -4313,6 +4329,13 @@ export async function registerRoutes(
 
         return { user: newUser, profile: newProfile };
       });
+
+      sendDriverAccountCreatedEmail(
+        result.user.email,
+        result.user.firstName || input.firstName,
+        result.profile.preferredLanguage || undefined,
+        input.countryCode
+      ).catch(err => console.error("Failed to send driver account created email:", err));
 
       const token = generateDriverToken(result.user.id);
       res.status(201).json({ ...formatDriverResponse(result.user, result.profile), token });

@@ -846,6 +846,7 @@ export default function DriverOnboarding() {
                 size="icon"
                 data-testid="button-remove-video"
                 onClick={() => {
+                  if (recordedVideoUrl) URL.revokeObjectURL(recordedVideoUrl);
                   updateField("verificationVideoUrl", "");
                   setRecordedVideoUrl(null);
                 }}
