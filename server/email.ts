@@ -273,8 +273,8 @@ function getDirection(lang: EmailLang): string {
 function emailHeader() {
   const logoUrl = getLogoUrl();
   return `
-    <div style="background: linear-gradient(135deg, #2d4a7a 0%, #1a3156 100%); padding: 28px 24px; text-align: center; border-radius: 12px 12px 0 0;">
-      <img src="${logoUrl}" alt="MAAV Logistics" width="220" height="auto" style="max-width: 220px; height: auto; display: inline-block; border: 0;" />
+    <div style="background: #ffffff; padding: 32px 24px; text-align: center; border-bottom: 2px solid #2d4a7a;">
+      <img src="${logoUrl}" alt="MAAV Logistics" width="260" height="auto" style="max-width: 260px; height: auto; display: inline-block; border: 0;" />
     </div>`;
 }
 
@@ -562,8 +562,8 @@ export async function sendQuoteRequestEmail(data: {
       html: `
         <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 640px; margin: 0 auto; background: #ffffff; border: 1px solid #e0e6ed; border-radius: 12px; overflow: hidden; direction: ${dir};">
           
-          <div style="background: linear-gradient(135deg, #2d4a7a 0%, #1a3156 100%); padding: 28px 24px; text-align: center;">
-            <img src="${getLogoUrl()}" alt="MAAV Logistics" width="220" height="auto" style="max-width: 220px; height: auto; display: inline-block; border: 0;" />
+          <div style="background: #ffffff; padding: 32px 24px; text-align: center; border-bottom: 2px solid #2d4a7a;">
+            <img src="${getLogoUrl()}" alt="MAAV Logistics" width="260" height="auto" style="max-width: 260px; height: auto; display: inline-block; border: 0;" />
           </div>
 
           <div style="padding: 24px;">
