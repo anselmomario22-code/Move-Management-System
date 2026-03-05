@@ -240,7 +240,10 @@ export default function AdminReports() {
       if (!res.ok) throw new Error("Failed to fetch moves report");
       const data = await res.json();
       const moves = Array.isArray(data) ? data : (data.moves ?? []);
-      return moves as MoveReport[];
+      return moves.map((m: any) => ({
+        ...m,
+        vehicleType: typeof m.vehicleType === "object" && m.vehicleType ? (m.vehicleType.name || m.vehicleType.type || "") : (m.vehicleType ?? ""),
+      })) as MoveReport[];
     },
     enabled: isUltraAdmin && activeTab === "moves",
   });
@@ -257,7 +260,7 @@ export default function AdminReports() {
         name: d.name ?? "",
         email: d.email ?? "",
         phone: d.phone ?? "",
-        vehicleType: d.vehicleType ?? "",
+        vehicleType: typeof d.vehicleType === "object" && d.vehicleType ? (d.vehicleType.name || d.vehicleType.type || "") : (d.vehicleType ?? ""),
         isOnline: d.isAvailable ?? d.isOnline ?? false,
         isVerified: d.verificationStatus === "approved" || d.isVerified === true,
         totalJobs: d.totalMoves ?? d.totalJobs ?? 0,
