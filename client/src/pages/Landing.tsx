@@ -34,6 +34,8 @@ import {
   Shield,
   User,
   FileText,
+  Camera,
+  X,
 } from "lucide-react";
 import { useLocation, Link } from "wouter";
 import maavLogo from "@assets/MAAV_LOGISTICS_no_background_1772204117048.png";
@@ -123,6 +125,7 @@ export default function Landing() {
     cargoHeight: "",
     invoiceValue: "",
     cargoDescription: "",
+    cargoPhotoUrl: "",
     pickupLocation: "",
     pickupNumber: "",
     pickupNeighborhood: "",
@@ -136,6 +139,8 @@ export default function Landing() {
     deliveryState: "",
     deliveryPostalCode: "",
   });
+  const [cargoPhotoUploading, setCargoPhotoUploading] = useState(false);
+  const cargoPhotoInputRef = useRef<HTMLInputElement>(null);
 
   const applyPostalCodeMask = (value: string): string => {
     if (regional.countryCode === "BR") {
@@ -182,6 +187,33 @@ export default function Landing() {
       toast({ title: t("landing.quoteError"), variant: "destructive" });
     } finally {
       setQuoteSending(false);
+    }
+  };
+
+  const handleCargoPhotoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith("image/")) {
+      toast({ title: "Please select an image file", variant: "destructive" });
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      toast({ title: "File too large (max 10MB)", variant: "destructive" });
+      return;
+    }
+    setCargoPhotoUploading(true);
+    try {
+      const formData = new FormData();
+      formData.append("file", file);
+      const res = await fetch("/api/upload-public", { method: "POST", body: formData });
+      if (!res.ok) throw new Error("Upload failed");
+      const { url } = await res.json();
+      setQuoteForm(prev => ({ ...prev, cargoPhotoUrl: url }));
+    } catch {
+      toast({ title: "Failed to upload photo", variant: "destructive" });
+    } finally {
+      setCargoPhotoUploading(false);
+      if (cargoPhotoInputRef.current) cargoPhotoInputRef.current.value = "";
     }
   };
 
@@ -806,6 +838,51 @@ export default function Landing() {
                       placeholder={t("landing.quoteDescriptionPlaceholder")}
                       data-testid="input-quote-description"
                     />
+                  </div>
+                  <div className="space-y-2">
+                    <Label className="text-xs text-muted-foreground">{t("landing.quoteCargoPhoto")}</Label>
+                    <p className="text-xs text-muted-foreground/70">{t("landing.quoteCargoPhotoHint")}</p>
+                    <input
+                      ref={cargoPhotoInputRef}
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={handleCargoPhotoUpload}
+                      data-testid="input-quote-cargo-photo-file"
+                    />
+                    {quoteForm.cargoPhotoUrl ? (
+                      <div className="relative inline-block">
+                        <img
+                          src={quoteForm.cargoPhotoUrl}
+                          alt="Cargo"
+                          className="w-32 h-32 object-cover rounded-lg border border-border"
+                          data-testid="img-quote-cargo-photo"
+                        />
+                        <button
+                          type="button"
+                          onClick={() => setQuoteForm(prev => ({ ...prev, cargoPhotoUrl: "" }))}
+                          className="absolute -top-2 -right-2 bg-destructive text-destructive-foreground rounded-full w-6 h-6 flex items-center justify-center shadow-md hover:opacity-80 transition-opacity"
+                          data-testid="button-remove-cargo-photo"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ) : (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        disabled={cargoPhotoUploading}
+                        onClick={() => cargoPhotoInputRef.current?.click()}
+                        data-testid="button-upload-cargo-photo"
+                      >
+                        {cargoPhotoUploading ? (
+                          <><Loader2 className="w-4 h-4 mr-2 animate-spin" />{t("landing.quoteCargoPhotoUploading")}</>
+                        ) : (
+                          <><Camera className="w-4 h-4 mr-2" />{t("landing.quoteCargoPhotoButton")}</>
+                        )}
+                      </Button>
+                    )}
                   </div>
                 </div>
 

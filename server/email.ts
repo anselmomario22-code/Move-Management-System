@@ -363,6 +363,7 @@ interface QuoteEmailLabels {
   dimensions: string;
   invoiceValue: string;
   description: string;
+  cargoPhoto: string;
   locations: string;
   pickup: string;
   delivery: string;
@@ -392,6 +393,7 @@ function getQuoteEmailLabels(locale: string): QuoteEmailLabels {
       dimensions: "Dimensões (C x L x A)",
       invoiceValue: "Valor da Nota Fiscal",
       description: "Descrição da Carga",
+      cargoPhoto: "Foto da Carga",
       locations: "Endereços",
       pickup: "Local de Coleta",
       delivery: "Local de Entrega",
@@ -417,6 +419,7 @@ function getQuoteEmailLabels(locale: string): QuoteEmailLabels {
       dimensions: "Dimensions (L x W x H)",
       invoiceValue: "Invoice Value",
       description: "Cargo Description",
+      cargoPhoto: "Cargo Photo",
       locations: "Addresses",
       pickup: "Pickup Location",
       delivery: "Delivery Location",
@@ -442,6 +445,7 @@ function getQuoteEmailLabels(locale: string): QuoteEmailLabels {
       dimensions: "Dimensiones (L x A x Al)",
       invoiceValue: "Valor de la Factura",
       description: "Descripción de la Carga",
+      cargoPhoto: "Foto de la Carga",
       locations: "Direcciones",
       pickup: "Lugar de Recogida",
       delivery: "Lugar de Entrega",
@@ -467,6 +471,7 @@ function getQuoteEmailLabels(locale: string): QuoteEmailLabels {
       dimensions: "الأبعاد (ط × ع × ا)",
       invoiceValue: "قيمة الفاتورة",
       description: "وصف الشحنة",
+      cargoPhoto: "صورة الشحنة",
       locations: "العناوين",
       pickup: "موقع الاستلام",
       delivery: "موقع التسليم",
@@ -489,6 +494,7 @@ export async function sendQuoteRequestEmail(data: {
   cargoHeight?: string;
   invoiceValue?: string;
   cargoDescription?: string;
+  cargoPhotoUrl?: string;
   pickupLocation: string;
   deliveryLocation: string;
   locale?: string;
@@ -528,6 +534,7 @@ export async function sendQuoteRequestEmail(data: {
     console.log(`  Dimensões: ${dimensionsDisplay}`);
     console.log(`  Valor NF: ${invoiceValueDisplay}`);
     console.log(`  Descrição: ${descriptionDisplay}`);
+    if (data.cargoPhotoUrl) console.log(`  Foto da Carga: ${data.cargoPhotoUrl}`);
     console.log(`  Coleta: ${data.pickupLocation}`);
     console.log(`  Entrega: ${data.deliveryLocation}`);
     return false;
@@ -581,6 +588,17 @@ export async function sendQuoteRequestEmail(data: {
               ${tableRow(l.invoiceValue, invoiceValueDisplay, true)}
               ${tableRow(l.description, descriptionDisplay, false)}
             </table>
+
+            ${data.cargoPhotoUrl ? `
+            <div style="margin-bottom: 20px; border: 1px solid #e0e6ed; border-radius: 8px; overflow: hidden;">
+              <div style="padding: 16px 16px 8px; background: #2d4a7a; color: #fff; font-weight: 700; font-size: 15px; text-transform: uppercase; letter-spacing: 0.5px; text-align: ${textAlign};">
+                ${l.cargoPhoto}
+              </div>
+              <div style="padding: 16px; text-align: center; background: #f7f9fc;">
+                <img src="${getBaseUrl()}${data.cargoPhotoUrl}" alt="${l.cargoPhoto}" style="max-width: 100%; max-height: 400px; border-radius: 8px; border: 1px solid #e0e6ed;" />
+              </div>
+            </div>
+            ` : ''}
 
             <table style="width: 100%; border-collapse: collapse; border-radius: 8px; overflow: hidden; border: 1px solid #e0e6ed; margin-bottom: 20px;">
               ${sectionHeader(l.locations)}
