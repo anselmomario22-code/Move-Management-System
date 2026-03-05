@@ -49,7 +49,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { getUserCountryCode } from "@/lib/currency";
+import { getUserCountryCode, getUserCurrencyCode } from "@/lib/currency";
 import { getRegionalConfig, applyPhoneMask, getPhoneWithCode } from "@/lib/regional";
 import { PhoneCountrySelector, getFullPhoneNumber } from "@/components/PhoneCountrySelector";
 import { LocationInput } from "@/components/LocationInput";
@@ -63,6 +63,12 @@ export default function Landing() {
   const { toast } = useToast();
   const countryCode = getUserCountryCode();
   const regional = useMemo(() => getRegionalConfig(countryCode), [countryCode]);
+  const currencyCode = getUserCurrencyCode();
+  const currencySymbol = useMemo(() => {
+    try {
+      return new Intl.NumberFormat(undefined, { style: "currency", currency: currencyCode }).formatToParts(0).find(p => p.type === "currency")?.value || currencyCode;
+    } catch { return currencyCode; }
+  }, [currencyCode]);
 
   const HERO_ROTATING_COUNT = 6;
   const HERO_ROTATE_INTERVAL = 10000;
@@ -168,6 +174,7 @@ export default function Landing() {
         ...quoteForm,
         whatsapp: getFullPhoneNumber(quoteForm.whatsapp, quotePhoneCountry),
         locale: locale,
+        currencyCode: currencyCode,
       });
       setQuoteSuccess(true);
       toast({ title: t("landing.quoteSuccess") });
@@ -744,7 +751,7 @@ export default function Landing() {
                       />
                     </div>
                     <div className="space-y-1">
-                      <Label className="text-xs text-muted-foreground">{t("landing.quoteInvoiceValue")}</Label>
+                      <Label className="text-xs text-muted-foreground">{t("landing.quoteInvoiceValue").replace("{currency}", currencySymbol)}</Label>
                       <Input
                         type="number"
                         min="0"

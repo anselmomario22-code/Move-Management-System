@@ -474,6 +474,7 @@ export async function sendQuoteRequestEmail(data: {
   pickupLocation: string;
   deliveryLocation: string;
   locale?: string;
+  currencyCode?: string;
 }): Promise<boolean> {
   const recipients = [
     "comercial@maavlog.com.br",
@@ -491,7 +492,13 @@ export async function sendQuoteRequestEmail(data: {
   const dimensionsDisplay = (data.cargoLength && data.cargoWidth && data.cargoHeight)
     ? `${data.cargoLength} x ${data.cargoWidth} x ${data.cargoHeight} cm`
     : l.notProvided;
-  const invoiceValueDisplay = data.invoiceValue ? `R$ ${data.invoiceValue}` : l.notProvided;
+  const currSymbol = data.currencyCode || "BRL";
+  let currDisplay = currSymbol;
+  try {
+    const parts = new Intl.NumberFormat("en", { style: "currency", currency: currSymbol }).formatToParts(0);
+    currDisplay = parts.find(p => p.type === "currency")?.value || currSymbol;
+  } catch {}
+  const invoiceValueDisplay = data.invoiceValue ? `${currDisplay} ${data.invoiceValue}` : l.notProvided;
   const descriptionDisplay = data.cargoDescription || l.notProvided;
 
   if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {

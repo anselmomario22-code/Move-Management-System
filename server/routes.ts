@@ -3769,7 +3769,7 @@ export async function registerRoutes(
         cargoWeight, cargoLength, cargoWidth, cargoHeight, invoiceValue, cargoDescription,
         pickupLocation, pickupNumber, pickupNeighborhood, pickupCity, pickupState, pickupPostalCode,
         deliveryLocation, deliveryNumber, deliveryNeighborhood, deliveryCity, deliveryState, deliveryPostalCode,
-        locale
+        locale, currencyCode
       } = req.body;
 
       if (!name || !email || !whatsapp || !clientType || !hasInvoice || !pickupLocation || !pickupCity || !deliveryLocation || !deliveryCity) {
@@ -3809,6 +3809,7 @@ export async function registerRoutes(
         pickupLocation: fullPickup,
         deliveryLocation: fullDelivery,
         locale: locale || 'pt-BR',
+        currencyCode: currencyCode || 'BRL',
       });
 
       res.json({ success: true, emailSent: sent });
