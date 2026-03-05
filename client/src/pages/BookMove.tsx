@@ -87,12 +87,19 @@ type PaymentMethod = "pix" | "card" | "boleto" | "apple_pay" | "google_pay" | "b
 
 function parseMaxVolume(maxVolume: string | null | undefined): { l: number; w: number; h: number } | null {
   if (!maxVolume) return null;
-  const match = maxVolume.match(/([\d.]+)\s*[mx×]\s*([\d.]+)\s*[mx×]\s*([\d.]+)\s*(cm|m)?/i);
-  if (!match) return null;
-  let [, l, w, h, unit] = match;
-  let mul = 1;
-  if (unit === "m") mul = 100;
-  return { l: parseFloat(l) * mul, w: parseFloat(w) * mul, h: parseFloat(h) * mul };
+  const meterMatch = maxVolume.match(/([\d.]+)\s*m\s*[x×]\s*([\d.]+)\s*m\s*[x×]\s*([\d.]+)\s*m/i);
+  if (meterMatch) {
+    return { l: parseFloat(meterMatch[1]) * 100, w: parseFloat(meterMatch[2]) * 100, h: parseFloat(meterMatch[3]) * 100 };
+  }
+  const cmMatch = maxVolume.match(/([\d.]+)\s*[x×]\s*([\d.]+)\s*[x×]\s*([\d.]+)\s*cm/i);
+  if (cmMatch) {
+    return { l: parseFloat(cmMatch[1]), w: parseFloat(cmMatch[2]), h: parseFloat(cmMatch[3]) };
+  }
+  const plainMatch = maxVolume.match(/([\d.]+)\s*[x×]\s*([\d.]+)\s*[x×]\s*([\d.]+)/i);
+  if (plainMatch) {
+    return { l: parseFloat(plainMatch[1]), w: parseFloat(plainMatch[2]), h: parseFloat(plainMatch[3]) };
+  }
+  return null;
 }
 
 const vehicleImages: Record<string, string> = {
@@ -294,9 +301,7 @@ export default function BookMove() {
   useEffect(() => {
     const countryCode = getUserCountryCode();
     const detectedCurrency = getUserCurrencyCode();
-    const url = selectedVehicleId && selectedVehicleId > 0
-      ? `/api/helper-pricing?country=${countryCode}&vehicleTypeId=${selectedVehicleId}`
-      : `/api/helper-pricing?country=${countryCode}`;
+    const url = `/api/helper-pricing?country=${countryCode}`;
     fetch(url, { headers: { "X-Currency": detectedCurrency } })
       .then(r => r.json())
       .then(data => {
@@ -304,7 +309,7 @@ export default function BookMove() {
         if (data.currency) setHelperCurrency(data.currency);
       })
       .catch(() => {});
-  }, [selectedVehicleId]);
+  }, []);
 
   const calculatePriceMutation = useMutation({
     mutationFn: async (params: { vehicleTypeId: number; distanceKm: number; requiresHelper: boolean; helpersCount: number; scheduledDate?: string }) => {
@@ -314,9 +319,6 @@ export default function BookMove() {
     onSuccess: (data) => {
       setEstimatedPrice(data.price);
       setPriceCurrency(data.currency || getUserCurrencyCode());
-      if (data.breakdown?.helperFeeEach) {
-        setHelperFeeEach(data.breakdown.helperFeeEach);
-      }
       setIsCalculating(false);
     },
     onError: () => {
@@ -365,8 +367,12 @@ export default function BookMove() {
       const maxW = vt.maxWeight || 0;
       if (w > 0 && maxW < w) continue;
       const dims = parseMaxVolume(vt.maxVolume);
-      if (dims && l > 0 && wi > 0 && h > 0) {
-        if (l > dims.l || wi > dims.w || h > dims.h) continue;
+      if (dims) {
+        let dimExceeds = false;
+        if (l > 0 && l > dims.l) dimExceeds = true;
+        if (wi > 0 && wi > dims.w) dimExceeds = true;
+        if (h > 0 && h > dims.h) dimExceeds = true;
+        if (dimExceeds) continue;
       }
       best = vt;
       break;
@@ -899,9 +905,17 @@ export default function BookMove() {
 
     const dims = parseMaxVolume(vehicle.maxVolume);
     if (dims && (l > 0 || wi > 0 || h > 0)) {
-      if ((l > 0 && l > dims.l) || (wi > 0 && wi > dims.w) || (h > 0 && h > dims.h)) {
+      if (l > 0 && l > dims.l) {
         cargoExceeds = true;
-        details.push(t("booking.cargoExceedsDimensions").replace("{max}", vehicle.maxVolume || ""));
+        details.push(t("booking.cargoExceedsLength").replace("{value}", String(l)).replace("{max}", String(dims.l)));
+      }
+      if (wi > 0 && wi > dims.w) {
+        cargoExceeds = true;
+        details.push(t("booking.cargoExceedsWidth").replace("{value}", String(wi)).replace("{max}", String(dims.w)));
+      }
+      if (h > 0 && h > dims.h) {
+        cargoExceeds = true;
+        details.push(t("booking.cargoExceedsHeight").replace("{value}", String(h)).replace("{max}", String(dims.h)));
       }
     }
 
