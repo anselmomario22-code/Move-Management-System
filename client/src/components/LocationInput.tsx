@@ -79,6 +79,7 @@ export function LocationInput({
 
   useEffect(() => {
     if (!isLoaded) return;
+    if (!window.google?.maps?.places) return;
     autocompleteServiceRef.current = new google.maps.places.AutocompleteService();
     geocoderRef.current = new google.maps.Geocoder();
     const dummyDiv = document.createElement("div");

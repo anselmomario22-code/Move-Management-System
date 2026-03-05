@@ -39,8 +39,15 @@ function loadGoogleMapsScript(apiKey: string): Promise<void> {
     script.defer = true;
 
     script.addEventListener("load", () => {
-      googleMapsLoaded = true;
-      resolve();
+      const waitForPlaces = () => {
+        if ((window as any).google?.maps?.places) {
+          googleMapsLoaded = true;
+          resolve();
+        } else {
+          setTimeout(waitForPlaces, 50);
+        }
+      };
+      waitForPlaces();
     });
 
     script.addEventListener("error", () => {
