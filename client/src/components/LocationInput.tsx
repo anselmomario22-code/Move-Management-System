@@ -102,11 +102,23 @@ export function LocationInput({
     return `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
   }, []);
 
+  const inferCountryFromPostalCode = useCallback((code: string): string | null => {
+    const cleaned = code.replace(/[\s-]/g, "");
+    if (/^\d{8}$/.test(cleaned)) return "BR";
+    if (/^\d{5}$/.test(cleaned)) return "US";
+    if (/^[A-Za-z]\d[A-Za-z]\s?\d[A-Za-z]\d$/.test(code.trim())) return "CA";
+    if (/^\d{4}-\d{3}$/.test(code.trim()) || (/^\d{7}$/.test(cleaned) && cleaned.length === 7)) return "PT";
+    if (/^[A-Za-z]{1,2}\d[A-Za-z\d]?\s?\d[A-Za-z]{2}$/.test(code.trim())) return "GB";
+    if (/^\d{5}$/.test(cleaned) && cleaned.length === 5) return "DE";
+    return null;
+  }, []);
+
   const searchByPostalCode = useCallback(async () => {
     if (!postalCode.trim() || !geocoderRef.current) return;
     setIsSearchingPostal(true);
     setPostalError("");
-    const country = userCountry || detectedCountry || "BR";
+    const inferredCountry = inferCountryFromPostalCode(postalCode.trim());
+    const country = inferredCountry || userCountry || detectedCountry || "BR";
 
     try {
       const result = await geocoderRef.current.geocode({
@@ -135,7 +147,7 @@ export function LocationInput({
     } finally {
       setIsSearchingPostal(false);
     }
-  }, [postalCode, userCountry, detectedCountry, onChange, t]);
+  }, [postalCode, userCountry, detectedCountry, onChange, t, inferCountryFromPostalCode]);
 
   useEffect(() => {
     if (autoDetectedRef.current) return;
