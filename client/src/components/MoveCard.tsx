@@ -151,10 +151,10 @@ export function MoveCard({ move, isDriverView, onAction, actionLabel, actionVari
             <div className="min-w-0 flex-1">
               <div className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider">{t("moveCard.pickupAt")}</div>
               <p className="font-medium text-foreground text-sm truncate">{move.pickupAddress}</p>
-              {isDriverView && move.pickupDetails && (
-                <p className="text-xs text-muted-foreground mt-0.5">{move.pickupDetails}</p>
+              {move.pickupDetails && (
+                <p className={`text-xs mt-0.5 ${isDriverView ? "text-foreground font-medium" : "text-muted-foreground"}`} data-testid={`text-pickup-details-${move.id}`}>{move.pickupDetails}</p>
               )}
-              {isDriverView && move.pickupPostalCode && (
+              {move.pickupPostalCode && (
                 <p className="text-xs text-muted-foreground">{t("moveCard.postalCode")}: {move.pickupPostalCode}</p>
               )}
             </div>
@@ -183,10 +183,10 @@ export function MoveCard({ move, isDriverView, onAction, actionLabel, actionVari
             <div className="min-w-0 flex-1">
               <div className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider">{t("moveCard.dropoffAt")}</div>
               <p className="font-medium text-foreground text-sm truncate">{move.dropoffAddress}</p>
-              {isDriverView && move.dropoffDetails && (
-                <p className="text-xs text-muted-foreground mt-0.5">{move.dropoffDetails}</p>
+              {move.dropoffDetails && (
+                <p className={`text-xs mt-0.5 ${isDriverView ? "text-foreground font-medium" : "text-muted-foreground"}`} data-testid={`text-dropoff-details-${move.id}`}>{move.dropoffDetails}</p>
               )}
-              {isDriverView && move.dropoffPostalCode && (
+              {move.dropoffPostalCode && (
                 <p className="text-xs text-muted-foreground">{t("moveCard.postalCode")}: {move.dropoffPostalCode}</p>
               )}
             </div>

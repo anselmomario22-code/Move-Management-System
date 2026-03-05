@@ -44,11 +44,11 @@ function createFormSchema(t: (key: any) => string) {
   return z.object({
     vehicleTypeId: z.number().min(1, t("booking.selectError")),
     pickupAddress: z.string().min(5, t("booking.pickup")),
-    pickupDetails: z.string().optional(),
+    pickupDetails: z.string().min(1, t("booking.pickupDetailsRequired")),
     pickupLat: z.number().optional(),
     pickupLng: z.number().optional(),
     dropoffAddress: z.string().min(5, t("booking.dropoff")),
-    dropoffDetails: z.string().optional(),
+    dropoffDetails: z.string().min(1, t("booking.dropoffDetailsRequired")),
     dropoffLat: z.number().optional(),
     dropoffLng: z.number().optional(),
     receiverName: z.string().min(2, t("booking.receiverNameRequired")).optional().or(z.literal("")),
@@ -945,7 +945,7 @@ export default function BookMove() {
       }
     }
     if (step === 1) {
-      isValid = await form.trigger(["pickupAddress", "dropoffAddress"]);
+      isValid = await form.trigger(["pickupAddress", "pickupDetails", "dropoffAddress", "dropoffDetails"]);
       if (isValid) {
         const pAddr = (form.getValues("pickupAddress") || "").trim().toLowerCase();
         const dAddr = (form.getValues("dropoffAddress") || "").trim().toLowerCase();
@@ -1146,6 +1146,7 @@ export default function BookMove() {
                               <FormControl>
                                 <Input data-testid="input-pickup-details" placeholder={t("booking.pickupDetailsPlaceholder")} {...field} />
                               </FormControl>
+                              <FormMessage />
                             </FormItem>
                           )}
                         />
@@ -1200,8 +1201,9 @@ export default function BookMove() {
                             <FormItem>
                               <FormLabel className="text-xs">{t("booking.dropoffDetails")}</FormLabel>
                               <FormControl>
-                                <Input data-testid="input-dropoff-details" placeholder={t("booking.pickupDetailsPlaceholder")} {...field} />
+                                <Input data-testid="input-dropoff-details" placeholder={t("booking.dropoffDetailsPlaceholder")} {...field} />
                               </FormControl>
+                              <FormMessage />
                             </FormItem>
                           )}
                         />
@@ -2116,10 +2118,16 @@ export default function BookMove() {
                       <div className="space-y-1 p-3 bg-muted/30 rounded-lg">
                         <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.from")}</span>
                         <p className="font-medium text-sm">{form.getValues("pickupAddress")}</p>
+                        {form.getValues("pickupDetails") && (
+                          <p className="text-xs text-muted-foreground" data-testid="text-review-pickup-details">{form.getValues("pickupDetails")}</p>
+                        )}
                       </div>
                       <div className="space-y-1 p-3 bg-muted/30 rounded-lg">
                         <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.to")}</span>
                         <p className="font-medium text-sm">{form.getValues("dropoffAddress")}</p>
+                        {form.getValues("dropoffDetails") && (
+                          <p className="text-xs text-muted-foreground" data-testid="text-review-dropoff-details">{form.getValues("dropoffDetails")}</p>
+                        )}
                       </div>
                       <div className="space-y-1 p-3 bg-muted/30 rounded-lg">
                         <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.when")}</span>
@@ -2362,10 +2370,16 @@ export default function BookMove() {
                           <div className="space-y-1 p-3 bg-muted/30 rounded-lg">
                             <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.from")}</span>
                             <p className="font-medium text-sm">{form.getValues("pickupAddress")}</p>
+                            {form.getValues("pickupDetails") && (
+                              <p className="text-xs text-muted-foreground">{form.getValues("pickupDetails")}</p>
+                            )}
                           </div>
                           <div className="space-y-1 p-3 bg-muted/30 rounded-lg">
                             <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.to")}</span>
                             <p className="font-medium text-sm">{form.getValues("dropoffAddress")}</p>
+                            {form.getValues("dropoffDetails") && (
+                              <p className="text-xs text-muted-foreground">{form.getValues("dropoffDetails")}</p>
+                            )}
                           </div>
                           <div className="space-y-1 p-3 bg-muted/30 rounded-lg">
                             <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.when")}</span>
