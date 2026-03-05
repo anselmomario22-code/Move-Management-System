@@ -3766,8 +3766,10 @@ export async function registerRoutes(
   app.post('/api/quote-request', async (req, res) => {
     try {
       const { name, email, whatsapp, clientType, hasInvoice, 
+        cargoWeight, cargoLength, cargoWidth, cargoHeight, invoiceValue, cargoDescription,
         pickupLocation, pickupNumber, pickupNeighborhood, pickupCity, pickupState, pickupPostalCode,
-        deliveryLocation, deliveryNumber, deliveryNeighborhood, deliveryCity, deliveryState, deliveryPostalCode
+        deliveryLocation, deliveryNumber, deliveryNeighborhood, deliveryCity, deliveryState, deliveryPostalCode,
+        locale
       } = req.body;
 
       if (!name || !email || !whatsapp || !clientType || !hasInvoice || !pickupLocation || !pickupCity || !deliveryLocation || !deliveryCity) {
@@ -3798,8 +3800,15 @@ export async function registerRoutes(
         whatsapp,
         clientType,
         hasInvoice,
+        cargoWeight: cargoWeight || '',
+        cargoLength: cargoLength || '',
+        cargoWidth: cargoWidth || '',
+        cargoHeight: cargoHeight || '',
+        invoiceValue: invoiceValue || '',
+        cargoDescription: cargoDescription || '',
         pickupLocation: fullPickup,
         deliveryLocation: fullDelivery,
+        locale: locale || 'pt-BR',
       });
 
       res.json({ success: true, emailSent: sent });

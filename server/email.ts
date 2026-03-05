@@ -326,14 +326,154 @@ export async function sendVerificationEmail(
   }
 }
 
+interface QuoteEmailLabels {
+  subject: string;
+  title: string;
+  subtitle: string;
+  clientInfo: string;
+  name: string;
+  email: string;
+  whatsapp: string;
+  clientType: string;
+  businessLabel: string;
+  individualLabel: string;
+  cargoDetails: string;
+  invoice: string;
+  yesLabel: string;
+  noLabel: string;
+  weight: string;
+  dimensions: string;
+  invoiceValue: string;
+  description: string;
+  locations: string;
+  pickup: string;
+  delivery: string;
+  footer: string;
+  notProvided: string;
+}
+
+function getQuoteEmailLabels(locale: string): QuoteEmailLabels {
+  const lang = locale.startsWith("pt") ? "pt" : locale.startsWith("es") ? "es" : locale.startsWith("ar") ? "ar" : "en";
+  const labels: Record<string, QuoteEmailLabels> = {
+    pt: {
+      subject: "Nova Solicitação de Orçamento",
+      title: "Nova Solicitação de Orçamento",
+      subtitle: "Um cliente solicitou um orçamento personalizado através do site.",
+      clientInfo: "Dados do Cliente",
+      name: "Nome",
+      email: "E-mail",
+      whatsapp: "WhatsApp",
+      clientType: "Tipo de Cliente",
+      businessLabel: "Empresa (PJ)",
+      individualLabel: "Pessoa Física (PF)",
+      cargoDetails: "Detalhes da Carga",
+      invoice: "Nota Fiscal",
+      yesLabel: "Sim",
+      noLabel: "Não",
+      weight: "Peso Estimado",
+      dimensions: "Dimensões (C x L x A)",
+      invoiceValue: "Valor da Nota Fiscal",
+      description: "Descrição da Carga",
+      locations: "Endereços",
+      pickup: "Local de Coleta",
+      delivery: "Local de Entrega",
+      footer: "Seu parceiro logístico",
+      notProvided: "Não informado",
+    },
+    en: {
+      subject: "New Quote Request",
+      title: "New Quote Request",
+      subtitle: "A customer has requested a personalized quote through the website.",
+      clientInfo: "Client Information",
+      name: "Name",
+      email: "E-mail",
+      whatsapp: "WhatsApp",
+      clientType: "Client Type",
+      businessLabel: "Business (Company)",
+      individualLabel: "Individual (Person)",
+      cargoDetails: "Cargo Details",
+      invoice: "Invoice",
+      yesLabel: "Yes",
+      noLabel: "No",
+      weight: "Estimated Weight",
+      dimensions: "Dimensions (L x W x H)",
+      invoiceValue: "Invoice Value",
+      description: "Cargo Description",
+      locations: "Addresses",
+      pickup: "Pickup Location",
+      delivery: "Delivery Location",
+      footer: "Your logistics partner",
+      notProvided: "Not provided",
+    },
+    es: {
+      subject: "Nueva Solicitud de Presupuesto",
+      title: "Nueva Solicitud de Presupuesto",
+      subtitle: "Un cliente ha solicitado un presupuesto personalizado a través del sitio web.",
+      clientInfo: "Datos del Cliente",
+      name: "Nombre",
+      email: "Correo Electrónico",
+      whatsapp: "WhatsApp",
+      clientType: "Tipo de Cliente",
+      businessLabel: "Empresa",
+      individualLabel: "Persona Física",
+      cargoDetails: "Detalles de la Carga",
+      invoice: "Factura",
+      yesLabel: "Sí",
+      noLabel: "No",
+      weight: "Peso Estimado",
+      dimensions: "Dimensiones (L x A x Al)",
+      invoiceValue: "Valor de la Factura",
+      description: "Descripción de la Carga",
+      locations: "Direcciones",
+      pickup: "Lugar de Recogida",
+      delivery: "Lugar de Entrega",
+      footer: "Tu socio logístico",
+      notProvided: "No proporcionado",
+    },
+    ar: {
+      subject: "طلب عرض أسعار جديد",
+      title: "طلب عرض أسعار جديد",
+      subtitle: "طلب عميل عرض أسعار مخصص من خلال الموقع.",
+      clientInfo: "بيانات العميل",
+      name: "الاسم",
+      email: "البريد الإلكتروني",
+      whatsapp: "واتساب",
+      clientType: "نوع العميل",
+      businessLabel: "شركة",
+      individualLabel: "فرد",
+      cargoDetails: "تفاصيل الشحنة",
+      invoice: "الفاتورة",
+      yesLabel: "نعم",
+      noLabel: "لا",
+      weight: "الوزن التقديري",
+      dimensions: "الأبعاد (ط × ع × ا)",
+      invoiceValue: "قيمة الفاتورة",
+      description: "وصف الشحنة",
+      locations: "العناوين",
+      pickup: "موقع الاستلام",
+      delivery: "موقع التسليم",
+      footer: "شريكك اللوجستي",
+      notProvided: "غير متوفر",
+    },
+  };
+  return labels[lang] || labels.en;
+}
+
 export async function sendQuoteRequestEmail(data: {
   name: string;
   email: string;
   whatsapp: string;
   clientType: string;
   hasInvoice: string;
+  cargoWeight?: string;
+  cargoLength?: string;
+  cargoWidth?: string;
+  cargoHeight?: string;
+  invoiceValue?: string;
+  cargoDescription?: string;
   pickupLocation: string;
   deliveryLocation: string;
+  locale?: string;
 }): Promise<boolean> {
   const recipients = [
     "comercial@maavlog.com.br",
@@ -341,66 +481,94 @@ export async function sendQuoteRequestEmail(data: {
     "leonardo@maavlog.com.br",
   ];
 
-  const clientTypeLabel = data.clientType === "business" ? "Empresa (PJ)" : "Pessoa Física (PF)";
-  const invoiceLabel = data.hasInvoice === "yes" ? "Sim" : "Não";
+  const l = getQuoteEmailLabels(data.locale || "pt");
+  const clientTypeLabel = data.clientType === "business" ? l.businessLabel : l.individualLabel;
+  const invoiceLabel = data.hasInvoice === "yes" ? l.yesLabel : l.noLabel;
+  const dir = (data.locale || "").startsWith("ar") ? "rtl" : "ltr";
+  const textAlign = dir === "rtl" ? "right" : "left";
+
+  const weightDisplay = data.cargoWeight ? `${data.cargoWeight} kg` : l.notProvided;
+  const dimensionsDisplay = (data.cargoLength && data.cargoWidth && data.cargoHeight)
+    ? `${data.cargoLength} x ${data.cargoWidth} x ${data.cargoHeight} cm`
+    : l.notProvided;
+  const invoiceValueDisplay = data.invoiceValue ? `R$ ${data.invoiceValue}` : l.notProvided;
+  const descriptionDisplay = data.cargoDescription || l.notProvided;
 
   if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {
     console.log(`[email] SMTP not configured. Quote request from ${data.name} (${data.email}):`);
     console.log(`  WhatsApp: ${data.whatsapp}`);
     console.log(`  Tipo: ${clientTypeLabel}`);
     console.log(`  Nota Fiscal: ${invoiceLabel}`);
+    console.log(`  Peso: ${weightDisplay}`);
+    console.log(`  Dimensões: ${dimensionsDisplay}`);
+    console.log(`  Valor NF: ${invoiceValueDisplay}`);
+    console.log(`  Descrição: ${descriptionDisplay}`);
     console.log(`  Coleta: ${data.pickupLocation}`);
     console.log(`  Entrega: ${data.deliveryLocation}`);
     return false;
   }
+
+  const tableRow = (label: string, value: string, bg: boolean) => `
+    <tr style="border-bottom: 1px solid #e8edf3;${bg ? ' background: #f7f9fc;' : ''}">
+      <td style="padding: 12px 16px; font-weight: 600; color: #2d4a7a; width: 40%; font-size: 14px; text-align: ${textAlign};">${label}</td>
+      <td style="padding: 12px 16px; color: #333; font-size: 14px; text-align: ${textAlign};">${value}</td>
+    </tr>`;
+
+  const sectionHeader = (title: string) => `
+    <tr>
+      <td colspan="2" style="padding: 16px 16px 8px; background: #2d4a7a; color: #fff; font-weight: 700; font-size: 15px; text-transform: uppercase; letter-spacing: 0.5px; text-align: ${textAlign};">
+        ${title}
+      </td>
+    </tr>`;
 
   try {
     await transporter.sendMail({
       from: `"${APP_NAME}" <${FROM_EMAIL}>`,
       to: recipients.join(", "),
       replyTo: data.email,
-      subject: `${APP_NAME} - Nova Solicitação de Orçamento - ${data.name}`,
+      subject: `${APP_NAME} - ${l.subject} - ${data.name}`,
       html: `
-        <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px;">
-          ${emailHeader()}
+        <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 640px; margin: 0 auto; background: #ffffff; border: 1px solid #e0e6ed; border-radius: 12px; overflow: hidden; direction: ${dir};">
           
-          <div style="padding: 30px 0;">
-            <h2 style="color: #333; font-size: 20px;">Nova Solicitação de Orçamento</h2>
-            <p style="color: #555; font-size: 14px;">Um cliente solicitou um orçamento personalizado através do site.</p>
-            
-            <table style="width: 100%; border-collapse: collapse; margin: 20px 0;">
-              <tr style="border-bottom: 1px solid #eee;">
-                <td style="padding: 12px 8px; font-weight: bold; color: #333; width: 40%;">Nome</td>
-                <td style="padding: 12px 8px; color: #555;">${data.name}</td>
-              </tr>
-              <tr style="border-bottom: 1px solid #eee; background: #f9f9f9;">
-                <td style="padding: 12px 8px; font-weight: bold; color: #333;">E-mail</td>
-                <td style="padding: 12px 8px; color: #555;"><a href="mailto:${data.email}" style="color: #2d4a7a;">${data.email}</a></td>
-              </tr>
-              <tr style="border-bottom: 1px solid #eee;">
-                <td style="padding: 12px 8px; font-weight: bold; color: #333;">WhatsApp</td>
-                <td style="padding: 12px 8px; color: #555;">${data.whatsapp}</td>
-              </tr>
-              <tr style="border-bottom: 1px solid #eee; background: #f9f9f9;">
-                <td style="padding: 12px 8px; font-weight: bold; color: #333;">Tipo de Cliente</td>
-                <td style="padding: 12px 8px; color: #555;">${clientTypeLabel}</td>
-              </tr>
-              <tr style="border-bottom: 1px solid #eee;">
-                <td style="padding: 12px 8px; font-weight: bold; color: #333;">Nota Fiscal</td>
-                <td style="padding: 12px 8px; color: #555;">${invoiceLabel}</td>
-              </tr>
-              <tr style="border-bottom: 1px solid #eee; background: #f9f9f9;">
-                <td style="padding: 12px 8px; font-weight: bold; color: #333;">Local de Coleta</td>
-                <td style="padding: 12px 8px; color: #555;">${data.pickupLocation}</td>
-              </tr>
-              <tr style="border-bottom: 1px solid #eee;">
-                <td style="padding: 12px 8px; font-weight: bold; color: #333;">Local de Entrega</td>
-                <td style="padding: 12px 8px; color: #555;">${data.deliveryLocation}</td>
-              </tr>
+          <div style="background: linear-gradient(135deg, #2d4a7a 0%, #1a3156 100%); padding: 32px 24px; text-align: center;">
+            <h1 style="color: #ffffff; margin: 0; font-size: 32px; font-weight: 800; letter-spacing: 2px;">MAAV</h1>
+            <p style="color: #c47a30; margin: 6px 0 0; font-size: 13px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase;">Part of Your Business</p>
+          </div>
+
+          <div style="padding: 24px;">
+            <div style="background: #eef2f7; border-left: 4px solid #c47a30; padding: 16px 20px; border-radius: 0 8px 8px 0; margin-bottom: 24px;">
+              <h2 style="color: #2d4a7a; margin: 0 0 4px; font-size: 20px; font-weight: 700;">${l.title}</h2>
+              <p style="color: #555; margin: 0; font-size: 14px;">${l.subtitle}</p>
+            </div>
+
+            <table style="width: 100%; border-collapse: collapse; border-radius: 8px; overflow: hidden; border: 1px solid #e0e6ed; margin-bottom: 20px;">
+              ${sectionHeader(l.clientInfo)}
+              ${tableRow(l.name, data.name, false)}
+              ${tableRow(l.email, `<a href="mailto:${data.email}" style="color: #2d4a7a; text-decoration: none; font-weight: 500;">${data.email}</a>`, true)}
+              ${tableRow(l.whatsapp, data.whatsapp, false)}
+              ${tableRow(l.clientType, clientTypeLabel, true)}
+            </table>
+
+            <table style="width: 100%; border-collapse: collapse; border-radius: 8px; overflow: hidden; border: 1px solid #e0e6ed; margin-bottom: 20px;">
+              ${sectionHeader(l.cargoDetails)}
+              ${tableRow(l.invoice, invoiceLabel, false)}
+              ${tableRow(l.weight, weightDisplay, true)}
+              ${tableRow(l.dimensions, dimensionsDisplay, false)}
+              ${tableRow(l.invoiceValue, invoiceValueDisplay, true)}
+              ${tableRow(l.description, descriptionDisplay, false)}
+            </table>
+
+            <table style="width: 100%; border-collapse: collapse; border-radius: 8px; overflow: hidden; border: 1px solid #e0e6ed; margin-bottom: 20px;">
+              ${sectionHeader(l.locations)}
+              ${tableRow(l.pickup, data.pickupLocation, false)}
+              ${tableRow(l.delivery, data.deliveryLocation, true)}
             </table>
           </div>
-          
-          ${emailFooter("Seu parceiro logístico")}
+
+          <div style="background: #f7f9fc; border-top: 2px solid #2d4a7a; padding: 20px 24px; text-align: center;">
+            <p style="color: #2d4a7a; font-weight: 700; font-size: 14px; margin: 0 0 4px;">MAAV Logistics</p>
+            <p style="color: #888; font-size: 12px; margin: 0;">&copy; ${new Date().getFullYear()} - ${l.footer}</p>
+          </div>
         </div>
       `,
     });

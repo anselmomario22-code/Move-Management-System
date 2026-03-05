@@ -111,6 +111,12 @@ export default function Landing() {
     whatsapp: "",
     clientType: "",
     hasInvoice: "",
+    cargoWeight: "",
+    cargoLength: "",
+    cargoWidth: "",
+    cargoHeight: "",
+    invoiceValue: "",
+    cargoDescription: "",
     pickupLocation: "",
     pickupNumber: "",
     pickupNeighborhood: "",
@@ -161,6 +167,7 @@ export default function Landing() {
       await apiRequest("POST", "/api/quote-request", {
         ...quoteForm,
         whatsapp: getFullPhoneNumber(quoteForm.whatsapp, quotePhoneCountry),
+        locale: locale,
       });
       setQuoteSuccess(true);
       toast({ title: t("landing.quoteSuccess") });
@@ -614,20 +621,32 @@ export default function Landing() {
             <h2 className="text-3xl font-display font-bold mb-3" data-testid="text-quote-title">
               {t("landing.quoteTitle")}
             </h2>
-            <p className="text-muted-foreground max-w-xl mx-auto mb-6">
+            <p className="text-muted-foreground max-w-xl mx-auto mb-4">
               {t("landing.quoteDesc")}
             </p>
             {!showQuoteForm && !quoteSuccess && (
-              <Button
-                size="lg"
-                variant="outline"
-                className="text-base rounded-xl"
-                onClick={handleShowQuoteForm}
-                data-testid="button-request-quote"
-              >
-                <FileText className="mr-2 w-5 h-5" />
-                {t("landing.quoteButton")}
-              </Button>
+              <div className="flex flex-col items-center gap-3">
+                <Button
+                  variant="default"
+                  size="lg"
+                  className="text-base rounded-xl"
+                  onClick={() => setLocation("/book")}
+                  data-testid="button-book-instead"
+                >
+                  <ArrowRight className="mr-2 w-5 h-5" />
+                  {t("landing.quoteBookInstead")}
+                </Button>
+                <Button
+                  size="lg"
+                  variant="outline"
+                  className="text-base rounded-xl"
+                  onClick={handleShowQuoteForm}
+                  data-testid="button-request-quote"
+                >
+                  <FileText className="mr-2 w-5 h-5" />
+                  {t("landing.quoteButton")}
+                </Button>
+              </div>
             )}
           </div>
 
@@ -706,6 +725,74 @@ export default function Landing() {
                         <SelectItem value="no">{t("landing.quoteInvoiceNo")}</SelectItem>
                       </SelectContent>
                     </Select>
+                  </div>
+                </div>
+
+                <div className="space-y-3 p-4 border rounded-md bg-muted/30">
+                  <Label className="text-base font-semibold">{t("landing.quoteCargoInfo")}</Label>
+                  <div className="grid sm:grid-cols-2 gap-3">
+                    <div className="space-y-1">
+                      <Label className="text-xs text-muted-foreground">{t("landing.quoteWeight")}</Label>
+                      <Input
+                        type="number"
+                        min="0"
+                        step="0.1"
+                        value={quoteForm.cargoWeight}
+                        onChange={(e) => setQuoteForm({ ...quoteForm, cargoWeight: e.target.value })}
+                        placeholder={t("landing.quoteWeightPlaceholder")}
+                        data-testid="input-quote-weight"
+                      />
+                    </div>
+                    <div className="space-y-1">
+                      <Label className="text-xs text-muted-foreground">{t("landing.quoteInvoiceValue")}</Label>
+                      <Input
+                        type="number"
+                        min="0"
+                        step="0.01"
+                        value={quoteForm.invoiceValue}
+                        onChange={(e) => setQuoteForm({ ...quoteForm, invoiceValue: e.target.value })}
+                        placeholder={t("landing.quoteInvoiceValuePlaceholder")}
+                        data-testid="input-quote-invoice-value"
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs text-muted-foreground">{t("landing.quoteDimensions")}</Label>
+                    <div className="grid grid-cols-3 gap-2">
+                      <Input
+                        type="number"
+                        min="0"
+                        value={quoteForm.cargoLength}
+                        onChange={(e) => setQuoteForm({ ...quoteForm, cargoLength: e.target.value })}
+                        placeholder={t("landing.quoteLengthPlaceholder")}
+                        data-testid="input-quote-length"
+                      />
+                      <Input
+                        type="number"
+                        min="0"
+                        value={quoteForm.cargoWidth}
+                        onChange={(e) => setQuoteForm({ ...quoteForm, cargoWidth: e.target.value })}
+                        placeholder={t("landing.quoteWidthPlaceholder")}
+                        data-testid="input-quote-width"
+                      />
+                      <Input
+                        type="number"
+                        min="0"
+                        value={quoteForm.cargoHeight}
+                        onChange={(e) => setQuoteForm({ ...quoteForm, cargoHeight: e.target.value })}
+                        placeholder={t("landing.quoteHeightPlaceholder")}
+                        data-testid="input-quote-height"
+                      />
+                    </div>
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs text-muted-foreground">{t("landing.quoteDescription")}</Label>
+                    <Input
+                      value={quoteForm.cargoDescription}
+                      onChange={(e) => setQuoteForm({ ...quoteForm, cargoDescription: e.target.value })}
+                      placeholder={t("landing.quoteDescriptionPlaceholder")}
+                      data-testid="input-quote-description"
+                    />
                   </div>
                 </div>
 
