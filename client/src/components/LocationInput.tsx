@@ -65,6 +65,7 @@ export function LocationInput({
   const [userCountry, setUserCountry] = useState<string>(detectedCountry || "");
   const [locationConfirmed, setLocationConfirmed] = useState(false);
   const [postalCode, setPostalCode] = useState("");
+
   const [isSearchingPostal, setIsSearchingPostal] = useState(false);
   const [postalError, setPostalError] = useState("");
   const searchTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -285,7 +286,19 @@ export function LocationInput({
             <Input
               data-testid={testId ? `${testId}-postal` : "input-postal"}
               value={postalCode}
-              onChange={(e) => { setPostalCode(e.target.value); setPostalError(""); }}
+              onChange={(e) => {
+                const val = e.target.value;
+                const country = userCountry || detectedCountry || "BR";
+                if (country === "BR" || country === "PT") {
+                  const digits = val.replace(/\D/g, "").slice(0, 8);
+                  const formatted = digits.length > 5 ? digits.slice(0, 5) + "-" + digits.slice(5) : digits;
+                  setPostalCode(formatted);
+                } else {
+                  setPostalCode(val);
+                }
+                setPostalError("");
+              }}
+              maxLength={(userCountry || detectedCountry || "BR") === "BR" ? 9 : undefined}
               onKeyDown={(e) => e.key === "Enter" && (e.preventDefault(), searchByPostalCode())}
               placeholder={postalPlaceholder}
               className="w-36"

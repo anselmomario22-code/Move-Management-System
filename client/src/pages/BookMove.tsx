@@ -44,11 +44,13 @@ function createFormSchema(t: (key: any) => string) {
   return z.object({
     vehicleTypeId: z.number().min(1, t("booking.selectError")),
     pickupAddress: z.string().min(5, t("booking.pickup")),
-    pickupDetails: z.string().min(1, t("booking.pickupDetailsRequired")),
+    pickupNumber: z.string().min(1, t("booking.numberRequired")),
+    pickupComplement: z.string().optional().default(""),
     pickupLat: z.number().optional(),
     pickupLng: z.number().optional(),
     dropoffAddress: z.string().min(5, t("booking.dropoff")),
-    dropoffDetails: z.string().min(1, t("booking.dropoffDetailsRequired")),
+    dropoffNumber: z.string().min(1, t("booking.numberRequired")),
+    dropoffComplement: z.string().optional().default(""),
     dropoffLat: z.number().optional(),
     dropoffLng: z.number().optional(),
     receiverName: z.string().min(2, t("booking.receiverNameRequired")).optional().or(z.literal("")),
@@ -192,11 +194,13 @@ export default function BookMove() {
     defaultValues: {
       vehicleTypeId: 0,
       pickupAddress: "",
-      pickupDetails: "",
+      pickupNumber: "",
+      pickupComplement: "",
       pickupLat: undefined,
       pickupLng: undefined,
       dropoffAddress: "",
-      dropoffDetails: "",
+      dropoffNumber: "",
+      dropoffComplement: "",
       dropoffLat: undefined,
       dropoffLng: undefined,
       receiverName: "",
@@ -642,11 +646,11 @@ export default function BookMove() {
         whatsapp: getFullPhoneNumber(data.guestWhatsapp || data.guestPhone || "", data.guestWhatsapp ? guestWhatsappCountry : guestPhoneCountry),
         vehicleTypeId: data.vehicleTypeId,
         pickupAddress: data.pickupAddress,
-        pickupDetails: data.pickupDetails || null,
+        pickupDetails: [data.pickupNumber, data.pickupComplement].filter(Boolean).join(", ") || null,
         pickupLat: data.pickupLat || null,
         pickupLng: data.pickupLng || null,
         dropoffAddress: data.dropoffAddress,
-        dropoffDetails: data.dropoffDetails || null,
+        dropoffDetails: [data.dropoffNumber, data.dropoffComplement].filter(Boolean).join(", ") || null,
         dropoffLat: data.dropoffLat || null,
         dropoffLng: data.dropoffLng || null,
         receiverName: data.receiverName || null,
@@ -855,11 +859,11 @@ export default function BookMove() {
     createMove.mutate({
       vehicleTypeId: data.vehicleTypeId,
       pickupAddress: data.pickupAddress,
-      pickupDetails: data.pickupDetails || null,
+      pickupDetails: [data.pickupNumber, data.pickupComplement].filter(Boolean).join(", ") || null,
       pickupLat: data.pickupLat || null,
       pickupLng: data.pickupLng || null,
       dropoffAddress: data.dropoffAddress,
-      dropoffDetails: data.dropoffDetails || null,
+      dropoffDetails: [data.dropoffNumber, data.dropoffComplement].filter(Boolean).join(", ") || null,
       dropoffLat: data.dropoffLat || null,
       dropoffLng: data.dropoffLng || null,
       receiverName: data.receiverName || null,
@@ -945,7 +949,7 @@ export default function BookMove() {
       }
     }
     if (step === 1) {
-      isValid = await form.trigger(["pickupAddress", "pickupDetails", "dropoffAddress", "dropoffDetails"]);
+      isValid = await form.trigger(["pickupAddress", "pickupNumber", "dropoffAddress", "dropoffNumber"]);
       if (isValid) {
         const pAddr = (form.getValues("pickupAddress") || "").trim().toLowerCase();
         const dAddr = (form.getValues("dropoffAddress") || "").trim().toLowerCase();
@@ -1137,19 +1141,33 @@ export default function BookMove() {
                           )}
                         />
 
-                        <FormField
-                          control={form.control}
-                          name="pickupDetails"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel className="text-xs">{t("booking.pickupDetails")}</FormLabel>
-                              <FormControl>
-                                <Input data-testid="input-pickup-details" placeholder={t("booking.pickupDetailsPlaceholder")} {...field} />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
+                        <div className="grid grid-cols-2 gap-2">
+                          <FormField
+                            control={form.control}
+                            name="pickupNumber"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel className="text-xs">{t("booking.number")} *</FormLabel>
+                                <FormControl>
+                                  <Input data-testid="input-pickup-number" placeholder={t("booking.numberPlaceholder")} {...field} />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          <FormField
+                            control={form.control}
+                            name="pickupComplement"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel className="text-xs">{t("booking.complement")}</FormLabel>
+                                <FormControl>
+                                  <Input data-testid="input-pickup-complement" placeholder={t("booking.complementPlaceholder")} {...field} />
+                                </FormControl>
+                              </FormItem>
+                            )}
+                          />
+                        </div>
                       </div>
 
                       <div className="flex items-center justify-center lg:pt-16">
@@ -1194,19 +1212,33 @@ export default function BookMove() {
                           )}
                         />
 
-                        <FormField
-                          control={form.control}
-                          name="dropoffDetails"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel className="text-xs">{t("booking.dropoffDetails")}</FormLabel>
-                              <FormControl>
-                                <Input data-testid="input-dropoff-details" placeholder={t("booking.dropoffDetailsPlaceholder")} {...field} />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
+                        <div className="grid grid-cols-2 gap-2">
+                          <FormField
+                            control={form.control}
+                            name="dropoffNumber"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel className="text-xs">{t("booking.number")} *</FormLabel>
+                                <FormControl>
+                                  <Input data-testid="input-dropoff-number" placeholder={t("booking.numberPlaceholder")} {...field} />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                          <FormField
+                            control={form.control}
+                            name="dropoffComplement"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel className="text-xs">{t("booking.complement")}</FormLabel>
+                                <FormControl>
+                                  <Input data-testid="input-dropoff-complement" placeholder={t("booking.complementPlaceholder")} {...field} />
+                                </FormControl>
+                              </FormItem>
+                            )}
+                          />
+                        </div>
                       </div>
                     </div>
 
@@ -2117,17 +2149,15 @@ export default function BookMove() {
                       </div>
                       <div className="space-y-1 p-3 bg-muted/30 rounded-lg">
                         <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.from")}</span>
-                        <p className="font-medium text-sm">{form.getValues("pickupAddress")}</p>
-                        {form.getValues("pickupDetails") && (
-                          <p className="text-xs text-muted-foreground" data-testid="text-review-pickup-details">{form.getValues("pickupDetails")}</p>
-                        )}
+                        <p className="font-medium text-sm" data-testid="text-review-pickup-full">
+                          {form.getValues("pickupAddress")}, {form.getValues("pickupNumber")}{form.getValues("pickupComplement") ? ` - ${form.getValues("pickupComplement")}` : ""}
+                        </p>
                       </div>
                       <div className="space-y-1 p-3 bg-muted/30 rounded-lg">
                         <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.to")}</span>
-                        <p className="font-medium text-sm">{form.getValues("dropoffAddress")}</p>
-                        {form.getValues("dropoffDetails") && (
-                          <p className="text-xs text-muted-foreground" data-testid="text-review-dropoff-details">{form.getValues("dropoffDetails")}</p>
-                        )}
+                        <p className="font-medium text-sm" data-testid="text-review-dropoff-full">
+                          {form.getValues("dropoffAddress")}, {form.getValues("dropoffNumber")}{form.getValues("dropoffComplement") ? ` - ${form.getValues("dropoffComplement")}` : ""}
+                        </p>
                       </div>
                       <div className="space-y-1 p-3 bg-muted/30 rounded-lg">
                         <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.when")}</span>
@@ -2369,17 +2399,15 @@ export default function BookMove() {
                           </div>
                           <div className="space-y-1 p-3 bg-muted/30 rounded-lg">
                             <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.from")}</span>
-                            <p className="font-medium text-sm">{form.getValues("pickupAddress")}</p>
-                            {form.getValues("pickupDetails") && (
-                              <p className="text-xs text-muted-foreground">{form.getValues("pickupDetails")}</p>
-                            )}
+                            <p className="font-medium text-sm">
+                              {form.getValues("pickupAddress")}, {form.getValues("pickupNumber")}{form.getValues("pickupComplement") ? ` - ${form.getValues("pickupComplement")}` : ""}
+                            </p>
                           </div>
                           <div className="space-y-1 p-3 bg-muted/30 rounded-lg">
                             <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.to")}</span>
-                            <p className="font-medium text-sm">{form.getValues("dropoffAddress")}</p>
-                            {form.getValues("dropoffDetails") && (
-                              <p className="text-xs text-muted-foreground">{form.getValues("dropoffDetails")}</p>
-                            )}
+                            <p className="font-medium text-sm">
+                              {form.getValues("dropoffAddress")}, {form.getValues("dropoffNumber")}{form.getValues("dropoffComplement") ? ` - ${form.getValues("dropoffComplement")}` : ""}
+                            </p>
                           </div>
                           <div className="space-y-1 p-3 bg-muted/30 rounded-lg">
                             <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.when")}</span>

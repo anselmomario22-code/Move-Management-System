@@ -150,10 +150,9 @@ export function MoveCard({ move, isDriverView, onAction, actionLabel, actionVari
             </div>
             <div className="min-w-0 flex-1">
               <div className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider">{t("moveCard.pickupAt")}</div>
-              <p className="font-medium text-foreground text-sm truncate">{move.pickupAddress}</p>
-              {move.pickupDetails && (
-                <p className={`text-xs mt-0.5 ${isDriverView ? "text-foreground font-medium" : "text-muted-foreground"}`} data-testid={`text-pickup-details-${move.id}`}>{move.pickupDetails}</p>
-              )}
+              <p className="font-medium text-foreground text-sm truncate" data-testid={`text-pickup-address-${move.id}`}>
+                {move.pickupAddress}{move.pickupDetails ? `, ${move.pickupDetails}` : ""}
+              </p>
               {move.pickupPostalCode && (
                 <p className="text-xs text-muted-foreground">{t("moveCard.postalCode")}: {move.pickupPostalCode}</p>
               )}
@@ -182,10 +181,9 @@ export function MoveCard({ move, isDriverView, onAction, actionLabel, actionVari
             </div>
             <div className="min-w-0 flex-1">
               <div className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider">{t("moveCard.dropoffAt")}</div>
-              <p className="font-medium text-foreground text-sm truncate">{move.dropoffAddress}</p>
-              {move.dropoffDetails && (
-                <p className={`text-xs mt-0.5 ${isDriverView ? "text-foreground font-medium" : "text-muted-foreground"}`} data-testid={`text-dropoff-details-${move.id}`}>{move.dropoffDetails}</p>
-              )}
+              <p className="font-medium text-foreground text-sm truncate" data-testid={`text-dropoff-address-${move.id}`}>
+                {move.dropoffAddress}{move.dropoffDetails ? `, ${move.dropoffDetails}` : ""}
+              </p>
               {move.dropoffPostalCode && (
                 <p className="text-xs text-muted-foreground">{t("moveCard.postalCode")}: {move.dropoffPostalCode}</p>
               )}
