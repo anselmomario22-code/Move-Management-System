@@ -211,6 +211,25 @@ export default function AdminReports() {
 
   const { data: overviewData, isLoading: overviewLoading } = useQuery<OverviewReport>({
     queryKey: ["/api/ultra/reports/overview"],
+    queryFn: async () => {
+      const res = await fetch("/api/ultra/reports/overview", { credentials: "include" });
+      if (!res.ok) throw new Error("Failed to fetch overview report");
+      const data = await res.json();
+      return {
+        totalMoves: data.stats?.totalMoves ?? 0,
+        activeMoves: data.stats?.activeMoves ?? 0,
+        completedMoves: data.stats?.completedMoves ?? 0,
+        cancelledMoves: 0,
+        totalDrivers: data.driverCount ?? 0,
+        activeDrivers: data.stats?.driversOnline ?? 0,
+        totalCustomers: data.customerCount ?? 0,
+        totalRevenue: data.financialSummary?.totalRevenue ?? 0,
+        avgMovePrice: (data.stats?.totalMoves ?? 0) > 0
+          ? Math.round((data.financialSummary?.totalRevenue ?? 0) / data.stats.totalMoves)
+          : 0,
+        topCities: [],
+      } as OverviewReport;
+    },
     enabled: isUltraAdmin && activeTab === "overview",
   });
 
@@ -219,18 +238,61 @@ export default function AdminReports() {
     queryFn: async () => {
       const res = await fetch(movesUrl, { credentials: "include" });
       if (!res.ok) throw new Error("Failed to fetch moves report");
-      return res.json();
+      const data = await res.json();
+      const moves = Array.isArray(data) ? data : (data.moves ?? []);
+      return moves as MoveReport[];
     },
     enabled: isUltraAdmin && activeTab === "moves",
   });
 
   const { data: driversData, isLoading: driversLoading } = useQuery<DriverReport[]>({
     queryKey: ["/api/ultra/reports/drivers"],
+    queryFn: async () => {
+      const res = await fetch("/api/ultra/reports/drivers", { credentials: "include" });
+      if (!res.ok) throw new Error("Failed to fetch drivers report");
+      const data = await res.json();
+      const drivers = Array.isArray(data) ? data : (data.drivers ?? []);
+      return drivers.map((d: any) => ({
+        id: d.id ?? 0,
+        name: d.name ?? "",
+        email: d.email ?? "",
+        phone: d.phone ?? "",
+        vehicleType: d.vehicleType ?? "",
+        isOnline: d.isAvailable ?? d.isOnline ?? false,
+        isVerified: d.verificationStatus === "approved" || d.isVerified === true,
+        totalJobs: d.totalMoves ?? d.totalJobs ?? 0,
+        completedJobs: d.completedJobs ?? 0,
+        totalEarnings: d.totalEarnings ?? 0,
+        rating: d.rating ?? 0,
+        joinedAt: d.joinedAt ?? d.createdAt ?? "",
+      })) as DriverReport[];
+    },
     enabled: isUltraAdmin && activeTab === "drivers",
   });
 
   const { data: financialData, isLoading: financialLoading } = useQuery<FinancialReport>({
     queryKey: ["/api/ultra/reports/financial"],
+    queryFn: async () => {
+      const res = await fetch("/api/ultra/reports/financial", { credentials: "include" });
+      if (!res.ok) throw new Error("Failed to fetch financial report");
+      const data = await res.json();
+      const transactions = (data.transactions ?? []).map((tx: any) => ({
+        id: tx.id ?? 0,
+        type: tx.type ?? "",
+        amount: tx.amount ?? 0,
+        status: tx.status ?? "",
+        description: tx.description ?? "",
+        date: tx.date ?? tx.createdAt ?? "",
+      }));
+      return {
+        totalRevenue: data.summary?.totalRevenue ?? 0,
+        totalPayouts: data.summary?.totalWithdrawals ?? 0,
+        platformProfit: data.summary?.platformBalance ?? 0,
+        pendingPayments: data.summary?.pendingWithdrawals ?? 0,
+        transactions,
+        revenueByMonth: [],
+      } as FinancialReport;
+    },
     enabled: isUltraAdmin && activeTab === "financial",
   });
 
@@ -251,8 +313,8 @@ export default function AdminReports() {
         [t("reports.totalDrivers"), String(overviewData.totalDrivers)],
         [t("reports.activeDrivers"), String(overviewData.activeDrivers)],
         [t("reports.totalCustomers"), String(overviewData.totalCustomers)],
-        [t("reports.totalRevenue"), formatAdminCurrency(overviewData.totalRevenue)],
-        [t("reports.avgMovePrice"), formatAdminCurrency(overviewData.avgMovePrice)],
+        [t("reports.totalRevenue"), formatAdminCurrency(overviewData.totalRevenue ?? 0)],
+        [t("reports.avgMovePrice"), formatAdminCurrency(overviewData.avgMovePrice ?? 0)],
       ],
       theme: "striped",
       headStyles: { fillColor: [41, 128, 185] },
@@ -301,7 +363,7 @@ export default function AdminReports() {
         m.pickupAddress || "-",
         m.dropoffAddress || "-",
         m.status,
-        formatAdminCurrency(m.price),
+        formatAdminCurrency(m.price ?? 0),
         m.vehicleType || "-",
         m.customerName || "-",
         m.driverName || "-",
@@ -346,7 +408,7 @@ export default function AdminReports() {
         d.isOnline ? t("common.online") : t("common.offline"),
         String(d.totalJobs),
         String(d.completedJobs),
-        formatAdminCurrency(d.totalEarnings),
+        formatAdminCurrency(d.totalEarnings ?? 0),
         d.rating ? String(d.rating.toFixed(1)) : "-",
         formatDateShort(d.joinedAt),
       ]),
@@ -369,10 +431,10 @@ export default function AdminReports() {
       startY,
       head: [[t("reports.metric"), t("reports.value")]],
       body: [
-        [t("reports.totalRevenue"), formatAdminCurrency(financialData.totalRevenue)],
-        [t("reports.totalPayouts"), formatAdminCurrency(financialData.totalPayouts)],
-        [t("reports.platformProfit"), formatAdminCurrency(financialData.platformProfit)],
-        [t("reports.pendingPayments"), formatAdminCurrency(financialData.pendingPayments)],
+        [t("reports.totalRevenue"), formatAdminCurrency(financialData.totalRevenue ?? 0)],
+        [t("reports.totalPayouts"), formatAdminCurrency(financialData.totalPayouts ?? 0)],
+        [t("reports.platformProfit"), formatAdminCurrency(financialData.platformProfit ?? 0)],
+        [t("reports.pendingPayments"), formatAdminCurrency(financialData.pendingPayments ?? 0)],
       ],
       theme: "striped",
       headStyles: { fillColor: [41, 128, 185] },
@@ -390,7 +452,7 @@ export default function AdminReports() {
         body: financialData.transactions.map((tx) => [
           String(tx.id),
           tx.type,
-          formatAdminCurrency(tx.amount),
+          formatAdminCurrency(tx.amount ?? 0),
           tx.status,
           tx.description || "-",
           formatDate(tx.date),
@@ -410,7 +472,7 @@ export default function AdminReports() {
       (doc as any).autoTable({
         startY: prevY + 15,
         head: [[t("reports.month"), t("reports.revenue")]],
-        body: financialData.revenueByMonth.map((r) => [r.month, formatAdminCurrency(r.revenue)]),
+        body: financialData.revenueByMonth.map((r) => [r.month, formatAdminCurrency(r.revenue ?? 0)]),
         theme: "striped",
         headStyles: { fillColor: [41, 128, 185] },
       });
@@ -526,8 +588,8 @@ export default function AdminReports() {
                   { label: t("reports.totalDrivers"), value: overviewData.totalDrivers, testId: "kpi-overview-total-drivers" },
                   { label: t("reports.activeDrivers"), value: overviewData.activeDrivers, testId: "kpi-overview-active-drivers" },
                   { label: t("reports.totalCustomers"), value: overviewData.totalCustomers, testId: "kpi-overview-total-customers" },
-                  { label: t("reports.totalRevenue"), value: formatAdminCurrency(overviewData.totalRevenue), testId: "kpi-overview-total-revenue" },
-                  { label: t("reports.avgMovePrice"), value: formatAdminCurrency(overviewData.avgMovePrice), testId: "kpi-overview-avg-price" },
+                  { label: t("reports.totalRevenue"), value: formatAdminCurrency(overviewData.totalRevenue ?? 0), testId: "kpi-overview-total-revenue" },
+                  { label: t("reports.avgMovePrice"), value: formatAdminCurrency(overviewData.avgMovePrice ?? 0), testId: "kpi-overview-avg-price" },
                 ].map((kpi) => (
                   <Card key={kpi.testId} data-testid={kpi.testId}>
                     <CardHeader className="flex flex-row items-center justify-between gap-1 space-y-0 pb-2">
@@ -694,7 +756,7 @@ export default function AdminReports() {
                     </div>
                     <div className="flex items-center gap-3 flex-wrap">
                       <span className="text-sm font-medium text-foreground" data-testid={`text-move-price-${move.id}`}>
-                        {formatAdminCurrency(move.price)}
+                        {formatAdminCurrency(move.price ?? 0)}
                       </span>
                       <span className="text-xs text-muted-foreground" data-testid={`text-move-date-${move.id}`}>
                         {formatDate(move.createdAt)}
@@ -777,7 +839,7 @@ export default function AdminReports() {
                       </div>
                       <div className="text-center">
                         <div className="text-lg font-bold text-foreground" data-testid={`text-driver-earnings-${driver.id}`}>
-                          {formatAdminCurrency(driver.totalEarnings)}
+                          {formatAdminCurrency(driver.totalEarnings ?? 0)}
                         </div>
                         <div className="text-xs text-muted-foreground">{t("reports.earnings")}</div>
                       </div>
@@ -836,10 +898,10 @@ export default function AdminReports() {
             <>
               <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 {[
-                  { label: t("reports.totalRevenue"), value: formatAdminCurrency(financialData.totalRevenue), testId: "kpi-financial-revenue" },
-                  { label: t("reports.totalPayouts"), value: formatAdminCurrency(financialData.totalPayouts), testId: "kpi-financial-payouts" },
-                  { label: t("reports.platformProfit"), value: formatAdminCurrency(financialData.platformProfit), testId: "kpi-financial-profit" },
-                  { label: t("reports.pendingPayments"), value: formatAdminCurrency(financialData.pendingPayments), testId: "kpi-financial-pending" },
+                  { label: t("reports.totalRevenue"), value: formatAdminCurrency(financialData.totalRevenue ?? 0), testId: "kpi-financial-revenue" },
+                  { label: t("reports.totalPayouts"), value: formatAdminCurrency(financialData.totalPayouts ?? 0), testId: "kpi-financial-payouts" },
+                  { label: t("reports.platformProfit"), value: formatAdminCurrency(financialData.platformProfit ?? 0), testId: "kpi-financial-profit" },
+                  { label: t("reports.pendingPayments"), value: formatAdminCurrency(financialData.pendingPayments ?? 0), testId: "kpi-financial-pending" },
                 ].map((kpi) => (
                   <Card key={kpi.testId} data-testid={kpi.testId}>
                     <CardHeader className="flex flex-row items-center justify-between gap-1 space-y-0 pb-2">
@@ -875,7 +937,7 @@ export default function AdminReports() {
                             <span className="text-sm text-muted-foreground truncate">{tx.description || "-"}</span>
                           </div>
                           <div className="flex items-center gap-3 flex-wrap">
-                            <span className="text-sm font-medium text-foreground">{formatAdminCurrency(tx.amount)}</span>
+                            <span className="text-sm font-medium text-foreground">{formatAdminCurrency(tx.amount ?? 0)}</span>
                             <Badge variant={getStatusVariant(tx.status)}>{tx.status}</Badge>
                             <span className="text-xs text-muted-foreground">{formatDate(tx.date)}</span>
                           </div>
@@ -900,7 +962,7 @@ export default function AdminReports() {
                           data-testid={`row-revenue-month-${idx}`}
                         >
                           <span className="text-sm font-medium text-foreground">{item.month}</span>
-                          <span className="text-sm font-bold text-foreground">{formatAdminCurrency(item.revenue)}</span>
+                          <span className="text-sm font-bold text-foreground">{formatAdminCurrency(item.revenue ?? 0)}</span>
                         </div>
                       ))}
                     </div>

@@ -119,12 +119,13 @@ function KpiCard({ title, value, icon: Icon, testId, isLoading }: {
 }
 
 function AppKpiCards({ stats, isLoading }: { stats?: AppStats; isLoading: boolean }) {
+  const { t } = useTranslation();
   const cards = [
-    { title: "Usuários", value: stats?.users ?? 0, icon: Users, testId: "kpi-app-users" },
-    { title: "Clientes", value: stats?.customers ?? 0, icon: UserCheck, testId: "kpi-app-customers" },
-    { title: "Motoristas", value: stats?.drivers ?? 0, icon: Truck, testId: "kpi-app-drivers" },
-    { title: "Pedidos", value: stats?.moves ?? 0, icon: Package, testId: "kpi-app-moves" },
-    { title: "Receita", value: formatAdminCurrency(stats?.revenue ?? 0, "BRL"), icon: DollarSign, testId: "kpi-app-revenue" },
+    { title: t("admin.users"), value: stats?.users ?? 0, icon: Users, testId: "kpi-app-users" },
+    { title: t("admin.customers"), value: stats?.customers ?? 0, icon: UserCheck, testId: "kpi-app-customers" },
+    { title: t("admin.drivers"), value: stats?.drivers ?? 0, icon: Truck, testId: "kpi-app-drivers" },
+    { title: t("admin.orders"), value: stats?.moves ?? 0, icon: Package, testId: "kpi-app-moves" },
+    { title: t("admin.revenue"), value: formatAdminCurrency(stats?.revenue ?? 0, "BRL"), icon: DollarSign, testId: "kpi-app-revenue" },
   ];
 
   return (
@@ -137,6 +138,7 @@ function AppKpiCards({ stats, isLoading }: { stats?: AppStats; isLoading: boolea
 }
 
 function AppUserManager({ appSource }: { appSource: string }) {
+  const { t } = useTranslation();
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState("");
   const [editingUser, setEditingUser] = useState<AppUser | null>(null);
@@ -159,11 +161,11 @@ function AppUserManager({ appSource }: { appSource: string }) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/users-by-app", appSource] });
       queryClient.invalidateQueries({ queryKey: ["/api/admin/stats-by-app"] });
-      toast({ title: "Usuário atualizado com sucesso" });
+      toast({ title: t("admin.userUpdated") });
       setEditingUser(null);
     },
     onError: (error: Error) => {
-      toast({ title: "Erro ao atualizar", description: error.message, variant: "destructive" });
+      toast({ title: t("admin.updateFailed"), description: error.message, variant: "destructive" });
     },
   });
 
@@ -175,11 +177,11 @@ function AppUserManager({ appSource }: { appSource: string }) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/users-by-app", appSource] });
       queryClient.invalidateQueries({ queryKey: ["/api/admin/stats-by-app"] });
-      toast({ title: "Usuário removido com sucesso" });
+      toast({ title: t("admin.userDeleted") });
       setDeleteUser(null);
     },
     onError: (error: Error) => {
-      toast({ title: "Erro ao remover", description: error.message, variant: "destructive" });
+      toast({ title: t("admin.deleteFailed"), description: error.message, variant: "destructive" });
     },
   });
 
@@ -221,7 +223,7 @@ function AppUserManager({ appSource }: { appSource: string }) {
         <div className="relative flex-1 min-w-[200px]">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Buscar por nome, email ou telefone..."
+            placeholder={t("admin.searchByNameEmailPhone")}
             value={searchTerm}
             onChange={(e) => setSearchTerm(e.target.value)}
             className="pl-9"
@@ -238,7 +240,7 @@ function AppUserManager({ appSource }: { appSource: string }) {
           )}
         </div>
         <Badge variant="outline" className="text-xs" data-testid={`badge-user-count-${appSource}`}>
-          {filteredUsers?.length || 0} usuário(s)
+          {filteredUsers?.length || 0} {t("admin.userCount")}
         </Badge>
       </div>
 
@@ -246,7 +248,7 @@ function AppUserManager({ appSource }: { appSource: string }) {
         <Card>
           <CardContent className="p-8 text-center text-muted-foreground" data-testid={`text-no-users-${appSource}`}>
             <Users className="h-8 w-8 mx-auto mb-2 opacity-50" />
-            <p className="text-sm">Nenhum usuário encontrado</p>
+            <p className="text-sm">{t("admin.noUsersFound")}</p>
           </CardContent>
         </Card>
       ) : (
@@ -284,11 +286,11 @@ function AppUserManager({ appSource }: { appSource: string }) {
                 </div>
                 <div className="flex items-center gap-2 shrink-0 flex-wrap">
                   <Badge variant="secondary" className="text-xs" data-testid={`badge-role-${user.id}`}>
-                    {user.role === "admin" ? "Admin" : user.role === "driver" ? "Motorista" : "Cliente"}
+                    {user.role === "admin" ? "Admin" : user.role === "driver" ? t("admin.driverBadge") : t("admin.customerBadge")}
                   </Badge>
                   {user.verificationStatus === "approved" && (
                     <Badge variant="outline" className="text-xs text-green-700 dark:text-green-400 border-green-300 dark:border-green-700">
-                      <CheckCircle className="w-3 h-3 mr-0.5" /> Verificado
+                      <CheckCircle className="w-3 h-3 mr-0.5" /> {t("admin.verified")}
                     </Badge>
                   )}
                   {user.createdAt && (
@@ -313,25 +315,25 @@ function AppUserManager({ appSource }: { appSource: string }) {
       <Dialog open={!!editingUser} onOpenChange={() => setEditingUser(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Editar Usuário</DialogTitle>
+            <DialogTitle>{t("admin.editUser")}</DialogTitle>
             <DialogDescription>
               {editingUser?.user?.firstName} {editingUser?.user?.lastName} - {editingUser?.user?.email}
             </DialogDescription>
           </DialogHeader>
           <div className="space-y-4 py-4">
             <div className="space-y-2">
-              <Label>Função</Label>
+              <Label>{t("admin.role")}</Label>
               <Select value={editRole} onValueChange={setEditRole}>
                 <SelectTrigger data-testid="select-edit-role"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="customer">Cliente</SelectItem>
-                  <SelectItem value="driver">Motorista</SelectItem>
+                  <SelectItem value="customer">{t("admin.customerBadge")}</SelectItem>
+                  <SelectItem value="driver">{t("admin.driverBadge")}</SelectItem>
                   <SelectItem value="admin">Admin</SelectItem>
                 </SelectContent>
               </Select>
             </div>
             <div className="space-y-2">
-              <Label>Telefone</Label>
+              <Label>{t("admin.phone")}</Label>
               <PhoneCountrySelector
                 selectedCountry={editPhoneCountry}
                 onCountryChange={setEditPhoneCountry}
@@ -341,19 +343,19 @@ function AppUserManager({ appSource }: { appSource: string }) {
               />
             </div>
             <div className="space-y-2">
-              <Label>Status de Verificação</Label>
+              <Label>{t("admin.verificationStatus")}</Label>
               <Select value={editVerification} onValueChange={setEditVerification}>
                 <SelectTrigger data-testid="select-edit-verification"><SelectValue /></SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="pending">Pendente</SelectItem>
-                  <SelectItem value="approved">Aprovado</SelectItem>
-                  <SelectItem value="rejected">Rejeitado</SelectItem>
+                  <SelectItem value="pending">{t("admin.pending")}</SelectItem>
+                  <SelectItem value="approved">{t("admin.approved")}</SelectItem>
+                  <SelectItem value="rejected">{t("admin.rejected")}</SelectItem>
                 </SelectContent>
               </Select>
             </div>
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setEditingUser(null)}>Cancelar</Button>
+            <Button variant="outline" onClick={() => setEditingUser(null)}>{t("common.cancel")}</Button>
             <Button
               onClick={() => {
                 if (editingUser) {
@@ -367,7 +369,7 @@ function AppUserManager({ appSource }: { appSource: string }) {
               data-testid="button-save-edit"
             >
               {updateProfileMutation.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-              Salvar
+              {t("admin.save")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -376,13 +378,13 @@ function AppUserManager({ appSource }: { appSource: string }) {
       <Dialog open={!!deleteUser} onOpenChange={() => setDeleteUser(null)}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Confirmar Exclusão</DialogTitle>
+            <DialogTitle>{t("admin.confirmDelete")}</DialogTitle>
             <DialogDescription>
-              Tem certeza que deseja remover o perfil de {deleteUser?.user?.firstName} {deleteUser?.user?.lastName}? Esta ação não pode ser desfeita.
+              {t("admin.confirmDeleteUserDesc").replace("{name}", `${deleteUser?.user?.firstName} ${deleteUser?.user?.lastName}`)}
             </DialogDescription>
           </DialogHeader>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setDeleteUser(null)}>Cancelar</Button>
+            <Button variant="outline" onClick={() => setDeleteUser(null)}>{t("common.cancel")}</Button>
             <Button
               variant="destructive"
               onClick={() => deleteUser && deleteProfileMutation.mutate({ userId: deleteUser.userId, profileId: deleteUser.id })}
@@ -390,7 +392,7 @@ function AppUserManager({ appSource }: { appSource: string }) {
               data-testid="button-confirm-delete"
             >
               {deleteProfileMutation.isPending && <Loader2 className="w-4 h-4 mr-2 animate-spin" />}
-              Confirmar Exclusão
+              {t("admin.confirmDelete")}
             </Button>
           </DialogFooter>
         </DialogContent>
@@ -404,6 +406,7 @@ function AppSettingsSection({ appScope, settingsConfig, allSettings }: {
   settingsConfig: SettingConfig[];
   allSettings?: PlatformSetting[];
 }) {
+  const { t } = useTranslation();
   const { toast } = useToast();
   const [localValues, setLocalValues] = useState<Record<string, string>>({});
   const [pendingChanges, setPendingChanges] = useState<Set<string>>(new Set());
@@ -435,10 +438,10 @@ function AppSettingsSection({ appScope, settingsConfig, allSettings }: {
         next.delete(variables.key);
         return next;
       });
-      toast({ title: "Configuração salva com sucesso" });
+      toast({ title: t("admin.settingUpdated") });
     },
     onError: (error: Error) => {
-      toast({ title: "Erro ao salvar", description: error.message, variant: "destructive" });
+      toast({ title: t("admin.settingUpdateFailed"), description: error.message, variant: "destructive" });
     },
   });
 
@@ -467,13 +470,13 @@ function AppSettingsSection({ appScope, settingsConfig, allSettings }: {
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <CardTitle className="flex items-center gap-2 text-base">
             <Settings className="h-4 w-4 text-primary" />
-            Configurações
+            {t("admin.settings")}
           </CardTitle>
           {pendingChanges.size > 0 && (
             <Button size="sm" onClick={handleSaveAll} disabled={updateSettingMutation.isPending} data-testid={`button-save-all-${appScope}`}>
               {updateSettingMutation.isPending && <Loader2 className="h-3 w-3 mr-1 animate-spin" />}
               <Save className="h-3 w-3 mr-1" />
-              Salvar ({pendingChanges.size})
+              {t("admin.save")} ({pendingChanges.size})
             </Button>
           )}
         </div>
@@ -498,7 +501,7 @@ function AppSettingsSection({ appScope, settingsConfig, allSettings }: {
                       data-testid={`switch-${config.key}`}
                     />
                     <span className="text-xs text-muted-foreground w-14">
-                      {currentValue === "true" ? "Ativo" : "Inativo"}
+                      {currentValue === "true" ? t("admin.settingEnabled") : t("admin.settingDisabled")}
                     </span>
                   </div>
                 ) : (
@@ -580,7 +583,7 @@ export default function AdminDashboard() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/profiles/me"] });
-      toast({ title: "Admin ativado com sucesso" });
+      toast({ title: t("admin.adminActivated") });
       setBootstrapSecret("");
     },
     onError: (error: Error) => {
@@ -589,24 +592,24 @@ export default function AdminDashboard() {
   });
 
   const settingsConfig: SettingConfig[] = [
-    { key: "platform_name", label: "Nome da Plataforma", description: "Nome exibido na plataforma", type: "text", defaultValue: "MAAV Logistics", appScope: "cross_platform" },
-    { key: "support_email", label: "Email de Suporte", description: "Email para contato de suporte", type: "text", defaultValue: "support@maav.com", appScope: "cross_platform" },
-    { key: "support_phone", label: "Telefone de Suporte", description: "Telefone para contato", type: "text", defaultValue: "", appScope: "cross_platform" },
-    { key: "default_currency", label: "Moeda Padrão", description: "Moeda principal da plataforma", type: "text", defaultValue: "BRL", appScope: "cross_platform" },
-    { key: "maintenance_mode", label: "Modo Manutenção", description: "Ativar modo de manutenção para todos os apps", type: "boolean", defaultValue: "false", appScope: "cross_platform" },
-    { key: "max_job_distance_small_km", label: "Distância Máxima - Motos e Carros", description: "Raio máximo de busca para motos e carros", type: "number", defaultValue: "50", min: 1, max: 5000, unit: "km", appScope: "driver_app" },
-    { key: "max_job_distance_large_km", label: "Distância Máxima - Vans e Caminhões", description: "Raio máximo de busca para vans, caminhões e outros veículos maiores", type: "number", defaultValue: "200", min: 1, max: 5000, unit: "km", appScope: "driver_app" },
-    { key: "driver_commission_percentage", label: "Comissão do Motorista", description: "Porcentagem que o motorista recebe", type: "number", defaultValue: "80", min: 1, max: 100, unit: "%", appScope: "cross_platform" },
-    { key: "min_driver_rating", label: "Avaliação Mínima do Motorista", description: "Nota mínima para continuar ativo", type: "number", defaultValue: "3.5", min: 1, max: 5, appScope: "driver_app" },
-    { key: "max_active_jobs_per_driver", label: "Máximo de Trabalhos Ativos", description: "Limite de trabalhos simultâneos por motorista", type: "number", defaultValue: "3", min: 1, max: 20, appScope: "driver_app" },
-    { key: "auto_approve_drivers", label: "Aprovar Motoristas Automaticamente", description: "Novos motoristas são aprovados sem revisão", type: "boolean", defaultValue: "false", appScope: "driver_app" },
-    { key: "require_driver_documents", label: "Exigir Documentos", description: "Motoristas devem enviar documentos para aprovação", type: "boolean", defaultValue: "true", appScope: "driver_app" },
-    { key: "cancellation_fee_percentage", label: "Taxa de Cancelamento", description: "Percentual cobrado por cancelamento", type: "number", defaultValue: "5", min: 0, max: 100, unit: "%", appScope: "cross_platform" },
-    { key: "cancellation_grace_period_minutes", label: "Período de Graça para Cancelamento", description: "Minutos sem cobrança de taxa", type: "number", defaultValue: "30", min: 0, max: 1440, unit: "min", appScope: "cross_platform" },
-    { key: "enable_tipping", label: "Habilitar Gorjetas", description: "Permitir que clientes deem gorjetas", type: "boolean", defaultValue: "true", appScope: "customer_app" },
-    { key: "max_active_bookings_per_customer", label: "Máximo de Reservas Ativas", description: "Limite de pedidos simultâneos por cliente", type: "number", defaultValue: "5", min: 1, max: 50, appScope: "customer_app" },
-    { key: "enable_customer_ratings", label: "Habilitar Avaliações", description: "Permitir que clientes avaliem motoristas", type: "boolean", defaultValue: "true", appScope: "customer_app" },
-    { key: "allow_guest_booking", label: "Permitir Reserva sem Cadastro", description: "Visitantes podem fazer pedidos", type: "boolean", defaultValue: "false", appScope: "customer_app" },
+    { key: "platform_name", label: t("admin.platformName"), description: t("admin.platformNameDesc"), type: "text", defaultValue: "MAAV Logistics", appScope: "cross_platform" },
+    { key: "support_email", label: t("admin.supportEmail"), description: t("admin.supportEmailDesc"), type: "text", defaultValue: "support@maav.com", appScope: "cross_platform" },
+    { key: "support_phone", label: t("admin.supportPhone"), description: t("admin.supportPhoneDesc"), type: "text", defaultValue: "", appScope: "cross_platform" },
+    { key: "default_currency", label: t("admin.defaultCurrency"), description: t("admin.defaultCurrencyDesc"), type: "text", defaultValue: "BRL", appScope: "cross_platform" },
+    { key: "maintenance_mode", label: t("admin.maintenanceMode"), description: t("admin.maintenanceModeDesc"), type: "boolean", defaultValue: "false", appScope: "cross_platform" },
+    { key: "max_job_distance_small_km", label: t("admin.maxDistanceSmall"), description: t("admin.maxDistanceSmallDesc"), type: "number", defaultValue: "50", min: 1, max: 5000, unit: "km", appScope: "driver_app" },
+    { key: "max_job_distance_large_km", label: t("admin.maxDistanceLarge"), description: t("admin.maxDistanceLargeDesc"), type: "number", defaultValue: "200", min: 1, max: 5000, unit: "km", appScope: "driver_app" },
+    { key: "driver_commission_percentage", label: t("admin.driverCommission"), description: t("admin.driverCommissionDesc"), type: "number", defaultValue: "80", min: 1, max: 100, unit: "%", appScope: "cross_platform" },
+    { key: "min_driver_rating", label: t("admin.minDriverRating"), description: t("admin.minDriverRatingDesc"), type: "number", defaultValue: "3.5", min: 1, max: 5, appScope: "driver_app" },
+    { key: "max_active_jobs_per_driver", label: t("admin.maxActiveJobs"), description: t("admin.maxActiveJobsDesc"), type: "number", defaultValue: "3", min: 1, max: 20, appScope: "driver_app" },
+    { key: "auto_approve_drivers", label: t("admin.autoApproveDrivers"), description: t("admin.autoApproveDriversDesc"), type: "boolean", defaultValue: "false", appScope: "driver_app" },
+    { key: "require_driver_documents", label: t("admin.requireDocuments"), description: t("admin.requireDocumentsDesc"), type: "boolean", defaultValue: "true", appScope: "driver_app" },
+    { key: "cancellation_fee_percentage", label: t("admin.cancellationFee"), description: t("admin.cancellationFeeDesc"), type: "number", defaultValue: "5", min: 0, max: 100, unit: "%", appScope: "cross_platform" },
+    { key: "cancellation_grace_period_minutes", label: t("admin.cancellationGrace"), description: t("admin.cancellationGraceDesc"), type: "number", defaultValue: "30", min: 0, max: 1440, unit: "min", appScope: "cross_platform" },
+    { key: "enable_tipping", label: t("admin.enableTipping"), description: t("admin.enableTippingDesc"), type: "boolean", defaultValue: "true", appScope: "customer_app" },
+    { key: "max_active_bookings_per_customer", label: t("admin.maxActiveBookings"), description: t("admin.maxActiveBookingsDesc"), type: "number", defaultValue: "5", min: 1, max: 50, appScope: "customer_app" },
+    { key: "enable_customer_ratings", label: t("admin.enableRatings"), description: t("admin.enableRatingsDesc"), type: "boolean", defaultValue: "true", appScope: "customer_app" },
+    { key: "allow_guest_booking", label: t("admin.allowGuestBooking"), description: t("admin.allowGuestBookingDesc"), type: "boolean", defaultValue: "false", appScope: "customer_app" },
   ];
 
   if (profileLoading) {
@@ -645,26 +648,26 @@ export default function AdminDashboard() {
   const totals = statsByApp?.totals;
 
   const globalKpiCards = [
-    { title: "Usuários", value: totals?.users ?? 0, icon: Users, testId: "kpi-global-users" },
-    { title: "Clientes", value: totals?.customers ?? 0, icon: UserCheck, testId: "kpi-global-customers" },
-    { title: "Motoristas", value: totals?.drivers ?? 0, icon: Truck, testId: "kpi-global-drivers" },
-    { title: "Pedidos", value: totals?.moves ?? 0, icon: Package, testId: "kpi-global-moves" },
-    { title: "Receita", value: formatAdminCurrency(totals?.revenue ?? 0, "BRL"), icon: DollarSign, testId: "kpi-global-revenue" },
-    { title: "Motoristas Online", value: totals?.driversOnline ?? 0, icon: Activity, testId: "kpi-global-online" },
-    { title: "Pedidos Ativos", value: totals?.activeMoves ?? 0, icon: Truck, testId: "kpi-global-active" },
-    { title: "Concluídos Hoje", value: totals?.completedToday ?? 0, icon: CheckCircle, testId: "kpi-global-completed" },
-    { title: "Pagamentos Falhos", value: totals?.failedPayments ?? 0, icon: AlertTriangle, testId: "kpi-global-failed" },
+    { title: t("admin.users"), value: totals?.users ?? 0, icon: Users, testId: "kpi-global-users" },
+    { title: t("admin.customers"), value: totals?.customers ?? 0, icon: UserCheck, testId: "kpi-global-customers" },
+    { title: t("admin.drivers"), value: totals?.drivers ?? 0, icon: Truck, testId: "kpi-global-drivers" },
+    { title: t("admin.orders"), value: totals?.moves ?? 0, icon: Package, testId: "kpi-global-moves" },
+    { title: t("admin.revenue"), value: formatAdminCurrency(totals?.revenue ?? 0, "BRL"), icon: DollarSign, testId: "kpi-global-revenue" },
+    { title: t("admin.driversOnline"), value: totals?.driversOnline ?? 0, icon: Activity, testId: "kpi-global-online" },
+    { title: t("admin.activeOrders"), value: totals?.activeMoves ?? 0, icon: Truck, testId: "kpi-global-active" },
+    { title: t("admin.completedToday"), value: totals?.completedToday ?? 0, icon: CheckCircle, testId: "kpi-global-completed" },
+    { title: t("admin.failedPayments"), value: totals?.failedPayments ?? 0, icon: AlertTriangle, testId: "kpi-global-failed" },
   ];
 
   const quickLinks = [
-    { title: "Gerenciar Pedidos", href: "/admin/shipments", icon: Package, description: "Ver e gerenciar todos os pedidos" },
-    { title: "Usuários", href: "/admin/users", icon: Users, description: "Gerenciar todos os usuários" },
-    { title: "Motoristas", href: "/admin/drivers", icon: Truck, description: "Gerenciar motoristas e documentos" },
-    { title: "Regras de Preço", href: "/admin/pricing", icon: DollarSign, description: "Configurar preços e tarifas" },
-    { title: "Países e Cidades", href: "/admin/countries", icon: Globe, description: "Gerenciar regiões de atuação" },
-    { title: "Convites", href: "/admin/invitations", icon: UserPlus, description: "Enviar convites para novos usuários" },
-    { title: "Finanças", href: "/admin/finance", icon: CreditCard, description: "Visão financeira da plataforma" },
-    { title: "Relatórios", href: "/admin/reports", icon: BarChart3, description: "Análises e relatórios detalhados" },
+    { title: t("admin.manageOrders"), href: "/admin/shipments", icon: Package, description: t("admin.manageOrdersDesc") },
+    { title: t("admin.users"), href: "/admin/users", icon: Users, description: t("admin.manageUsersDesc") },
+    { title: t("admin.drivers"), href: "/admin/drivers", icon: Truck, description: t("admin.manageDriversDesc") },
+    { title: t("admin.managePricing"), href: "/admin/pricing", icon: DollarSign, description: t("admin.managePricingDesc") },
+    { title: t("admin.manageCountries"), href: "/admin/countries", icon: Globe, description: t("admin.manageCountriesDesc") },
+    { title: t("admin.manageInvitations"), href: "/admin/invitations", icon: UserPlus, description: t("admin.manageInvitationsDesc") },
+    { title: t("admin.manageFinance"), href: "/admin/finance", icon: CreditCard, description: t("admin.manageFinanceDesc") },
+    { title: t("admin.manageReports"), href: "/admin/reports", icon: BarChart3, description: t("admin.manageReportsDesc") },
   ];
 
   const exchangeRateItems = [
@@ -681,16 +684,16 @@ export default function AdminDashboard() {
         <div className="flex items-center justify-between flex-wrap gap-3">
           <div>
             <h1 className="text-xl sm:text-2xl font-bold text-foreground" data-testid="text-admin-title">
-              Centro de Controle
+              {t("admin.controlCenter")}
             </h1>
             <p className="text-muted-foreground text-sm">
-              Gerencie todos os aplicativos em um único lugar
+              {t("admin.controlCenterDesc")}
             </p>
           </div>
           <div className="flex items-center gap-2 flex-wrap" data-testid="exchange-rates-display">
             <Badge variant="outline" className="flex items-center gap-1.5 text-xs" data-testid="badge-admin-currency">
               <DollarSign className="h-3 w-3" />
-              Valores em USD
+              {t("admin.valuesInUsd")}
               {getExchangeRateDate() && (
                 <span className="text-muted-foreground ml-1">({getExchangeRateDate()})</span>
               )}
@@ -718,7 +721,7 @@ export default function AdminDashboard() {
           <TabsList className="grid w-full grid-cols-4" data-testid="admin-tabs-list">
             <TabsTrigger value="all" className="text-xs sm:text-sm" data-testid="tab-all-apps">
               <Globe className="w-4 h-4 mr-1.5 hidden sm:inline-block" />
-              Todos os Apps
+              {t("admin.allApps")}
             </TabsTrigger>
             <TabsTrigger value="web_app" className="text-xs sm:text-sm" data-testid="tab-web-app">
               <Globe className="w-4 h-4 mr-1.5 hidden sm:inline-block" />
@@ -726,11 +729,11 @@ export default function AdminDashboard() {
             </TabsTrigger>
             <TabsTrigger value="customer_app" className="text-xs sm:text-sm" data-testid="tab-customer-app">
               <Smartphone className="w-4 h-4 mr-1.5 hidden sm:inline-block" />
-              App Cliente
+              {t("admin.customerAppTitle")}
             </TabsTrigger>
             <TabsTrigger value="driver_app" className="text-xs sm:text-sm" data-testid="tab-driver-app">
               <Car className="w-4 h-4 mr-1.5 hidden sm:inline-block" />
-              App Driver
+              {t("admin.driverAppTitle")}
             </TabsTrigger>
           </TabsList>
         </div>
@@ -743,7 +746,7 @@ export default function AdminDashboard() {
           </div>
 
           <div className="space-y-3">
-            <h2 className="text-lg font-semibold text-foreground" data-testid="text-quick-nav-title">Navegação Rápida</h2>
+            <h2 className="text-lg font-semibold text-foreground" data-testid="text-quick-nav-title">{t("admin.quickNav")}</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               {quickLinks.map((link, idx) => (
                 <Link key={link.href} href={link.href}>
@@ -766,10 +769,10 @@ export default function AdminDashboard() {
 
           <div className="space-y-3">
             <div className="flex items-center justify-between gap-2 flex-wrap">
-              <h2 className="text-lg font-semibold text-foreground" data-testid="text-recent-shipments-title">Pedidos Recentes</h2>
+              <h2 className="text-lg font-semibold text-foreground" data-testid="text-recent-shipments-title">{t("admin.recentOrders")}</h2>
               <Link href="/admin/shipments">
                 <Button variant="outline" size="sm" data-testid="button-view-all-shipments">
-                  Ver todos
+                  {t("admin.viewAll")}
                   <ArrowRight className="h-3.5 w-3.5 ml-1.5" />
                 </Button>
               </Link>
@@ -787,7 +790,7 @@ export default function AdminDashboard() {
                     <CardContent className="flex items-center justify-between gap-3 p-3">
                       <div className="flex flex-col gap-0.5 min-w-0">
                         <span className="font-medium text-sm text-foreground" data-testid={`text-shipment-order-${s.id ?? i}`}>
-                          Pedido #{s.orderNumber || s.id}
+                          {t("admin.orderNumber")} #{s.orderNumber || s.id}
                         </span>
                         <span className="text-xs text-muted-foreground truncate">
                           {s.pickupAddress || "N/A"} → {s.dropoffAddress || "N/A"}
@@ -809,11 +812,11 @@ export default function AdminDashboard() {
                           className="text-xs"
                           data-testid={`badge-shipment-status-${s.id ?? i}`}
                         >
-                          {s.status === "completed" ? "Concluído" :
-                           s.status === "cancelled" ? "Cancelado" :
-                           s.status === "pending" ? "Pendente" :
-                           s.status === "accepted" ? "Aceito" :
-                           s.status === "in_progress" ? "Em andamento" :
+                          {s.status === "completed" ? t("admin.statusCompleted") :
+                           s.status === "cancelled" ? t("admin.statusCancelled") :
+                           s.status === "pending" ? t("admin.statusPending") :
+                           s.status === "accepted" ? t("admin.statusAccepted") :
+                           s.status === "in_progress" ? t("admin.statusInProgress") :
                            s.status}
                         </Badge>
                       </div>
@@ -825,7 +828,7 @@ export default function AdminDashboard() {
               <Card>
                 <CardContent className="p-8 text-center text-muted-foreground" data-testid="text-no-shipments">
                   <Package className="h-8 w-8 mx-auto mb-2 opacity-50" />
-                  <p className="text-sm">Nenhum pedido encontrado</p>
+                  <p className="text-sm">{t("admin.noOrdersFound")}</p>
                 </CardContent>
               </Card>
             )}
@@ -840,7 +843,7 @@ export default function AdminDashboard() {
               <Globe className="w-3.5 h-3.5 mr-1" />
               Web App
             </Badge>
-            <h2 className="text-xl font-semibold text-foreground" data-testid="text-web-app-title">Portal Principal</h2>
+            <h2 className="text-xl font-semibold text-foreground" data-testid="text-web-app-title">{t("admin.webAppPortal")}</h2>
           </div>
 
           <AppKpiCards stats={statsByApp?.web_app} isLoading={statsByAppLoading} />
@@ -848,7 +851,7 @@ export default function AdminDashboard() {
           <div className="space-y-3">
             <h3 className="text-lg font-semibold text-foreground flex items-center gap-2 flex-wrap" data-testid="text-web-app-users-title">
               <Users className="w-4 h-4" />
-              Usuários do Web App
+              {t("admin.webAppUsers")}
             </h3>
             <AppUserManager appSource="web_app" />
           </div>
@@ -860,9 +863,9 @@ export default function AdminDashboard() {
           <div className="flex items-center gap-3 flex-wrap">
             <Badge variant="outline" className="text-teal-700 dark:text-teal-400 border-teal-300 dark:border-teal-700" data-testid="badge-customer-app">
               <Smartphone className="w-3.5 h-3.5 mr-1" />
-              App Cliente
+              {t("admin.customerAppTitle")}
             </Badge>
-            <h2 className="text-xl font-semibold text-foreground" data-testid="text-customer-app-title">Aplicativo do Cliente</h2>
+            <h2 className="text-xl font-semibold text-foreground" data-testid="text-customer-app-title">{t("admin.customerAppTitle")}</h2>
           </div>
 
           <AppKpiCards stats={statsByApp?.customer_app} isLoading={statsByAppLoading} />
@@ -870,7 +873,7 @@ export default function AdminDashboard() {
           <div className="space-y-3">
             <h3 className="text-lg font-semibold text-foreground flex items-center gap-2 flex-wrap" data-testid="text-customer-app-users-title">
               <Users className="w-4 h-4" />
-              Usuários do App Cliente
+              {t("admin.customerAppUsers")}
             </h3>
             <AppUserManager appSource="customer_app" />
           </div>
@@ -882,9 +885,9 @@ export default function AdminDashboard() {
           <div className="flex items-center gap-3 flex-wrap">
             <Badge variant="outline" className="text-orange-700 dark:text-orange-400 border-orange-300 dark:border-orange-700" data-testid="badge-driver-app">
               <Car className="w-3.5 h-3.5 mr-1" />
-              App Driver
+              {t("admin.driverAppTitle")}
             </Badge>
-            <h2 className="text-xl font-semibold text-foreground" data-testid="text-driver-app-title">Aplicativo do Motorista</h2>
+            <h2 className="text-xl font-semibold text-foreground" data-testid="text-driver-app-title">{t("admin.driverAppTitle")}</h2>
           </div>
 
           <AppKpiCards stats={statsByApp?.driver_app} isLoading={statsByAppLoading} />
@@ -892,7 +895,7 @@ export default function AdminDashboard() {
           <div className="space-y-3">
             <h3 className="text-lg font-semibold text-foreground flex items-center gap-2 flex-wrap" data-testid="text-driver-app-users-title">
               <Users className="w-4 h-4" />
-              Usuários do App Driver
+              {t("admin.driverAppUsers")}
             </h3>
             <AppUserManager appSource="driver_app" />
           </div>

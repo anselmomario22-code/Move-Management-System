@@ -63,7 +63,7 @@ export default function AdminUsers() {
   const { toast } = useToast();
   const { data: myProfile } = useProfile();
   const { t } = useTranslation();
-  const isMaster = myProfile?.adminLevel === 'master';
+  const isMaster = myProfile?.adminLevel === 'master' || myProfile?.adminLevel === 'ultra';
 
   const ADMIN_PERMISSIONS = [
     { value: "shipments", label: t("admin.permShipments") },
