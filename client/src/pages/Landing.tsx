@@ -753,11 +753,17 @@ export default function Landing() {
                     <div className="space-y-1">
                       <Label className="text-xs text-muted-foreground">{t("landing.quoteInvoiceValue").replace("{currency}", currencySymbol)}</Label>
                       <Input
-                        type="number"
-                        min="0"
-                        step="0.01"
+                        type="text"
+                        inputMode="decimal"
                         value={quoteForm.invoiceValue}
-                        onChange={(e) => setQuoteForm({ ...quoteForm, invoiceValue: e.target.value })}
+                        onChange={(e) => {
+                          const raw = e.target.value.replace(/[^\d,]/g, "");
+                          const parts = raw.split(",");
+                          const formatted = parts.length > 1
+                            ? parts[0] + "," + parts[1].slice(0, 2)
+                            : raw;
+                          setQuoteForm({ ...quoteForm, invoiceValue: formatted });
+                        }}
                         placeholder={t("landing.quoteInvoiceValuePlaceholder")}
                         data-testid="input-quote-invoice-value"
                       />

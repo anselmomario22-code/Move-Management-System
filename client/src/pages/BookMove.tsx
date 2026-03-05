@@ -2141,7 +2141,7 @@ export default function BookMove() {
                     <div className="grid sm:grid-cols-2 gap-4">
                       <div className="space-y-1 p-3 bg-muted/30 rounded-lg">
                         <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.vehicle")}</span>
-                        <p className="font-medium">{selectedVehicle?.name}</p>
+                        <p className="font-medium">{selectedVehicle ? tVehicleName(selectedVehicle.type) : selectedVehicle?.name}</p>
                       </div>
                       <div className="space-y-1 p-3 bg-muted/30 rounded-lg">
                         <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.items")}</span>
@@ -2391,7 +2391,7 @@ export default function BookMove() {
                         <div className="grid sm:grid-cols-2 gap-4">
                           <div className="space-y-1 p-3 bg-muted/30 rounded-lg">
                             <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.vehicle")}</span>
-                            <p className="font-medium">{selectedVehicle?.name}</p>
+                            <p className="font-medium">{selectedVehicle ? tVehicleName(selectedVehicle.type) : selectedVehicle?.name}</p>
                           </div>
                           <div className="space-y-1 p-3 bg-muted/30 rounded-lg">
                             <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.items")}</span>

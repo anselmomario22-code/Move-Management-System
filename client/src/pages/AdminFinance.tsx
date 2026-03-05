@@ -157,7 +157,7 @@ export default function AdminFinance() {
 
   function handleCreateTransaction(e: React.FormEvent) {
     e.preventDefault();
-    const amountNum = parseFloat(txAmount);
+    const amountNum = parseFloat(txAmount.replace(",", "."));
     if (isNaN(amountNum) || amountNum <= 0) {
       toast({ title: t("common.error"), description: t("ultra.invalidAmount"), variant: "destructive" });
       return;
@@ -333,12 +333,18 @@ export default function AdminFinance() {
                   <Label htmlFor="tx-amount">{t("ultra.amount")}</Label>
                   <Input
                     id="tx-amount"
-                    type="number"
-                    step="0.01"
-                    min="0.01"
-                    placeholder="0.00"
+                    type="text"
+                    inputMode="decimal"
+                    placeholder="0,00"
                     value={txAmount}
-                    onChange={(e) => setTxAmount(e.target.value)}
+                    onChange={(e) => {
+                      const raw = e.target.value.replace(/[^\d,]/g, "");
+                      const parts = raw.split(",");
+                      const formatted = parts.length > 1
+                        ? parts[0] + "," + parts[1].slice(0, 2)
+                        : raw;
+                      setTxAmount(formatted);
+                    }}
                     data-testid="input-tx-amount"
                   />
                 </div>
