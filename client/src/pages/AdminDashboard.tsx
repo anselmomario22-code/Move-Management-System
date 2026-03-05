@@ -695,7 +695,7 @@ export default function AdminDashboard() {
               <DollarSign className="h-3 w-3" />
               {t("admin.valuesInUsd")}
               {getExchangeRateDate() && (
-                <span className="text-muted-foreground ml-1">({getExchangeRateDate()})</span>
+                <span className="text-muted-foreground ml-1">({getExchangeRateDate().split("-").reverse().join("-")})</span>
               )}
             </Badge>
             {exchangeRateItems.map(({ from, to, label }) => {
