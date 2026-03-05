@@ -15,6 +15,24 @@ const transporter = nodemailer.createTransport({
 const FROM_EMAIL = "noreply@maavlog.com.br";
 const APP_NAME = process.env.SMTP_FROM || "MAAV Logistics";
 
+function getBaseUrl(): string {
+  if (process.env.PUBLIC_BASE_URL) {
+    return process.env.PUBLIC_BASE_URL.replace(/\/$/, "");
+  }
+  if (process.env.REPLIT_DOMAINS) {
+    const primaryDomain = process.env.REPLIT_DOMAINS.split(",")[0];
+    return `https://${primaryDomain}`;
+  }
+  if (process.env.REPLIT_DEV_DOMAIN) {
+    return `https://${process.env.REPLIT_DEV_DOMAIN}`;
+  }
+  return "https://localhost:5000";
+}
+
+function getLogoUrl(): string {
+  return `${getBaseUrl()}/uploads/maav-logo.png`;
+}
+
 export type EmailLang = "pt" | "es" | "en" | "ar";
 
 const PORTUGUESE_COUNTRIES = ["BR", "PT", "AO", "MZ", "CV", "GW", "ST", "TL"];
@@ -253,10 +271,10 @@ function getDirection(lang: EmailLang): string {
 }
 
 function emailHeader() {
+  const logoUrl = getLogoUrl();
   return `
-    <div style="text-align: center; padding: 20px 0; border-bottom: 2px solid #2d4a7a;">
-      <h1 style="color: #2d4a7a; margin: 0; font-size: 28px;">MAAV</h1>
-      <p style="color: #c47a30; margin: 4px 0 0; font-size: 14px;">Part of Your Business</p>
+    <div style="background: linear-gradient(135deg, #2d4a7a 0%, #1a3156 100%); padding: 28px 24px; text-align: center; border-radius: 12px 12px 0 0;">
+      <img src="${logoUrl}" alt="MAAV Logistics" width="220" height="auto" style="max-width: 220px; height: auto; display: inline-block; border: 0;" />
     </div>`;
 }
 
@@ -271,7 +289,7 @@ function emailFooter(footerText: string) {
 
 function wrapEmailHtml(content: string, lang: EmailLang): string {
   const dir = getDirection(lang);
-  return `<div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; direction: ${dir}; text-align: ${dir === "rtl" ? "right" : "left"};">${content}</div>`;
+  return `<div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 640px; margin: 0 auto; background: #ffffff; border: 1px solid #e0e6ed; border-radius: 12px; overflow: hidden; direction: ${dir}; text-align: ${dir === "rtl" ? "right" : "left"};">${content}</div>`;
 }
 
 export async function sendVerificationEmail(
@@ -537,9 +555,8 @@ export async function sendQuoteRequestEmail(data: {
       html: `
         <div style="font-family: 'Segoe UI', Arial, sans-serif; max-width: 640px; margin: 0 auto; background: #ffffff; border: 1px solid #e0e6ed; border-radius: 12px; overflow: hidden; direction: ${dir};">
           
-          <div style="background: linear-gradient(135deg, #2d4a7a 0%, #1a3156 100%); padding: 32px 24px; text-align: center;">
-            <h1 style="color: #ffffff; margin: 0; font-size: 32px; font-weight: 800; letter-spacing: 2px;">MAAV</h1>
-            <p style="color: #c47a30; margin: 6px 0 0; font-size: 13px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase;">Part of Your Business</p>
+          <div style="background: linear-gradient(135deg, #2d4a7a 0%, #1a3156 100%); padding: 28px 24px; text-align: center;">
+            <img src="${getLogoUrl()}" alt="MAAV Logistics" width="220" height="auto" style="max-width: 220px; height: auto; display: inline-block; border: 0;" />
           </div>
 
           <div style="padding: 24px;">
