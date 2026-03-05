@@ -1,19 +1,22 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { api, buildUrl } from "@shared/routes";
 import { insertProfileSchema, type InsertProfile, type Profile } from "@shared/schema";
+import { useAuth } from "./use-auth";
 
 export function useProfile() {
+  const { user } = useAuth();
   return useQuery({
     queryKey: [api.profiles.me.path],
     queryFn: async () => {
       const res = await fetch(api.profiles.me.path, { credentials: "include" });
-      if (res.status === 404) return null;
+      if (res.status === 401 || res.status === 404) return null;
       if (!res.ok) throw new Error("Failed to fetch profile");
       return api.profiles.me.responses[200].parse(await res.json());
     },
+    enabled: !!user,
     retry: false,
-    refetchInterval: 15000,
-    staleTime: 5000,
+    refetchInterval: user ? 30000 : false,
+    staleTime: 10000,
   });
 }
 

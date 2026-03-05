@@ -26,9 +26,17 @@ export function AuthWrapper({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     if (!authLoading && !user) {
-      window.location.href = "/";
+      setLocation("/");
     }
-  }, [authLoading, user]);
+  }, [authLoading, user, setLocation]);
+
+  useEffect(() => {
+    if (location === "/" && profile) {
+      if (profile.role === "admin") setLocation("/admin");
+      else if (profile.role === "customer") setLocation("/dashboard");
+      else if (profile.role === "driver") setLocation("/driver-dashboard");
+    }
+  }, [location, profile, setLocation]);
 
   if (authLoading || profileLoading) {
     return (
@@ -79,13 +87,6 @@ export function AuthWrapper({ children }: { children: React.ReactNode }) {
     }
 
     return <Onboarding />;
-  }
-
-  if (location === "/" && profile) {
-    if (profile.role === "admin") setLocation("/admin");
-    else if (profile.role === "customer") setLocation("/dashboard");
-    else if (profile.role === "driver") setLocation("/driver-dashboard");
-    return null;
   }
 
   return <>{children}</>;
