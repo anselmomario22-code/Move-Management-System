@@ -118,7 +118,7 @@ async function loadLogoBase64(): Promise<string> {
 
 function formatDate(dateStr: string): string {
   try {
-    return format(new Date(dateStr), "dd/MM/yyyy HH:mm");
+    return format(new Date(dateStr), "dd-MM-yyyy HH:mm");
   } catch {
     return dateStr;
   }
@@ -126,7 +126,7 @@ function formatDate(dateStr: string): string {
 
 function formatDateShort(dateStr: string): string {
   try {
-    return format(new Date(dateStr), "dd/MM/yyyy");
+    return format(new Date(dateStr), "dd-MM-yyyy");
   } catch {
     return dateStr;
   }
@@ -156,7 +156,7 @@ function addPdfHeader(doc: jsPDF, logo: string, title: string) {
 
   doc.setFontSize(9);
   doc.setTextColor(120, 120, 120);
-  const now = format(new Date(), "dd/MM/yyyy HH:mm");
+  const now = format(new Date(), "dd-MM-yyyy HH:mm");
   doc.text(`Generated: ${now}`, doc.internal.pageSize.width - 14, 40, { align: "right" });
 
   return 48;

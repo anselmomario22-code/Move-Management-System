@@ -20,7 +20,7 @@ function maskDateInput(raw: string, includeTime: boolean): string {
   const digits = raw.replace(/\D/g, "");
   let result = "";
   for (let i = 0; i < digits.length; i++) {
-    if (i === 2 || i === 4) result += "/";
+    if (i === 2 || i === 4) result += "-";
     if (i === 8 && includeTime) result += " ";
     if (i === 10 && includeTime) result += ":";
     if (!includeTime && i >= 8) break;
@@ -31,7 +31,7 @@ function maskDateInput(raw: string, includeTime: boolean): string {
 }
 
 function parseDDMMYYYY(text: string, includeTime: boolean): Date | null {
-  const fmt = includeTime ? "dd/MM/yyyy HH:mm" : "dd/MM/yyyy";
+  const fmt = includeTime ? "dd-MM-yyyy HH:mm" : "dd-MM-yyyy";
   const d = parse(text, fmt, new Date());
   if (isValid(d) && d.getFullYear() > 1900 && d.getFullYear() < 2100) {
     return d;
@@ -45,8 +45,8 @@ function isoToDisplay(iso: string, includeTime: boolean): string {
     const d = new Date(iso);
     if (!isValid(d)) return "";
     return includeTime
-      ? format(d, "dd/MM/yyyy HH:mm")
-      : format(d, "dd/MM/yyyy");
+      ? format(d, "dd-MM-yyyy HH:mm")
+      : format(d, "dd-MM-yyyy");
   } catch {
     return "";
   }
@@ -71,7 +71,7 @@ export function DateInput({
   const [displayValue, setDisplayValue] = useState(() => isoToDisplay(value, includeTime));
   const [open, setOpen] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
-  const expectedFormat = includeTime ? "DD/MM/YYYY HH:MM" : "DD/MM/YYYY";
+  const expectedFormat = includeTime ? "DD-MM-YYYY HH:MM" : "DD-MM-YYYY";
 
   useEffect(() => {
     const newDisplay = isoToDisplay(value, includeTime);

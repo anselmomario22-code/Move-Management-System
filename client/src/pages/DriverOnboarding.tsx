@@ -184,8 +184,8 @@ export default function DriverOnboarding() {
       }
       if (!formData.document) newErrors.document = `${regional.documentLabel} é obrigatório`;
       if (!formData.dateOfBirth) newErrors.dateOfBirth = "Data de nascimento é obrigatória";
-      else if (!/^\d{2}\/\d{2}\/\d{4}$/.test(formData.dateOfBirth)) {
-        newErrors.dateOfBirth = "Formato: DD/MM/AAAA";
+      else if (!/^\d{2}-\d{2}-\d{4}$/.test(formData.dateOfBirth)) {
+        newErrors.dateOfBirth = "Formato: DD-MM-AAAA";
       }
     }
 
@@ -542,8 +542,8 @@ export default function DriverOnboarding() {
   const applyDateMask = (value: string): string => {
     const digits = value.replace(/\D/g, "");
     if (digits.length <= 2) return digits;
-    if (digits.length <= 4) return `${digits.slice(0, 2)}/${digits.slice(2)}`;
-    return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4, 8)}`;
+    if (digits.length <= 4) return `${digits.slice(0, 2)}-${digits.slice(2)}`;
+    return `${digits.slice(0, 2)}-${digits.slice(2, 4)}-${digits.slice(4, 8)}`;
   };
 
   const applyPostalCodeMask = (value: string): string => {
@@ -597,9 +597,9 @@ export default function DriverOnboarding() {
       </div>
 
       <div className="space-y-2">
-        <Label>Data de Nascimento * <span className="text-xs text-muted-foreground">(DD/MM/AAAA)</span></Label>
+        <Label>Data de Nascimento * <span className="text-xs text-muted-foreground">(DD-MM-AAAA)</span></Label>
         <Input
-          placeholder="DD/MM/AAAA"
+          placeholder="DD-MM-AAAA"
           value={formData.dateOfBirth}
           onChange={(e) => updateField("dateOfBirth", applyDateMask(e.target.value))}
           maxLength={10}

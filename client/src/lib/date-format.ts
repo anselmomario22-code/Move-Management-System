@@ -1,14 +1,14 @@
 import { format } from "date-fns";
 
-export const DATE_FORMAT_HINT = "DD/MM/YYYY";
-export const DATETIME_FORMAT_HINT = "DD/MM/YYYY, HH:MM";
+export const DATE_FORMAT_HINT = "DD-MM-YYYY";
+export const DATETIME_FORMAT_HINT = "DD-MM-YYYY, HH:MM";
 
 export function getDateFormatPattern(): string {
-  return "dd/MM/yyyy";
+  return "dd-MM-yyyy";
 }
 
 export function getDateTimeFormatPattern(): string {
-  return "dd/MM/yyyy, HH:mm";
+  return "dd-MM-yyyy, HH:mm";
 }
 
 export function formatDate(date: string | Date | null | undefined): string {
@@ -16,7 +16,7 @@ export function formatDate(date: string | Date | null | undefined): string {
   try {
     const d = typeof date === "string" ? new Date(date) : date;
     if (isNaN(d.getTime())) return "";
-    return format(d, "dd/MM/yyyy");
+    return format(d, "dd-MM-yyyy");
   } catch {
     return "";
   }
@@ -27,7 +27,7 @@ export function formatDateTime(date: string | Date | null | undefined): string {
   try {
     const d = typeof date === "string" ? new Date(date) : date;
     if (isNaN(d.getTime())) return "";
-    return format(d, "dd/MM/yyyy, HH:mm");
+    return format(d, "dd-MM-yyyy, HH:mm");
   } catch {
     return "";
   }
@@ -38,7 +38,7 @@ export function formatShortDate(date: string | Date | null | undefined): string 
   try {
     const d = typeof date === "string" ? new Date(date) : date;
     if (isNaN(d.getTime())) return "";
-    return format(d, "dd/MM/yyyy HH:mm");
+    return format(d, "dd-MM-yyyy HH:mm");
   } catch {
     return "";
   }

@@ -173,7 +173,7 @@ export default function AdminFinance() {
 
   function formatDate(dateStr: string) {
     try {
-      return format(new Date(dateStr), "dd/MM/yyyy HH:mm");
+      return format(new Date(dateStr), "dd-MM-yyyy HH:mm");
     } catch {
       return dateStr;
     }

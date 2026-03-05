@@ -637,8 +637,8 @@ export default function ProfileSettings() {
   const formatDateInput = (value: string) => {
     const digits = value.replace(/\D/g, "").slice(0, 8);
     if (digits.length <= 2) return digits;
-    if (digits.length <= 4) return `${digits.slice(0, 2)}/${digits.slice(2)}`;
-    return `${digits.slice(0, 2)}/${digits.slice(2, 4)}/${digits.slice(4)}`;
+    if (digits.length <= 4) return `${digits.slice(0, 2)}-${digits.slice(2)}`;
+    return `${digits.slice(0, 2)}-${digits.slice(2, 4)}-${digits.slice(4)}`;
   };
 
   const formatCnpj = (value: string) => {
@@ -873,7 +873,7 @@ export default function ProfileSettings() {
             <div className="space-y-4">
               <div className="space-y-2">
                 <Label>{t("profile.dateOfBirth")}</Label>
-                <Input value={driverDob} onChange={(e) => setDriverDob(formatDateInput(e.target.value))} placeholder="DD/MM/YYYY" data-testid="input-driver-dob" />
+                <Input value={driverDob} onChange={(e) => setDriverDob(formatDateInput(e.target.value))} placeholder="DD-MM-YYYY" data-testid="input-driver-dob" />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
