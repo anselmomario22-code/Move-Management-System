@@ -9,9 +9,19 @@ import { useGoogleMaps } from "@/hooks/use-google-maps";
 import { getUserCountryCode } from "@/lib/currency";
 import { useTranslation } from "@/lib/i18n";
 
+export interface AddressDetails {
+  city?: string;
+  state?: string;
+  neighborhood?: string;
+  postalCode?: string;
+  streetAddress?: string;
+  country?: string;
+}
+
 interface LocationInputProps {
   value: string;
   onChange: (address: string, lat?: number, lng?: number) => void;
+  onAddressDetails?: (details: AddressDetails) => void;
   placeholder?: string;
   className?: string;
   autoDetect?: boolean;
@@ -47,6 +57,7 @@ const mapContainerStyle = { height: "100%", width: "100%" };
 export function LocationInput({ 
   value, 
   onChange, 
+  onAddressDetails,
   placeholder = "Enter address or use GPS",
   className,
   autoDetect = false,
@@ -77,6 +88,20 @@ export function LocationInput({
   const geocoderRef = useRef<google.maps.Geocoder | null>(null);
   onChangeRef.current = onChange;
 
+  const extractAddressDetails = useCallback((result: google.maps.GeocoderResult): AddressDetails => {
+    const components = result.address_components || [];
+    const get = (type: string) => components.find(c => c.types.includes(type));
+    
+    return {
+      city: get("locality")?.long_name || get("administrative_area_level_2")?.long_name || "",
+      state: get("administrative_area_level_1")?.short_name || "",
+      neighborhood: get("sublocality_level_1")?.long_name || get("sublocality")?.long_name || get("neighborhood")?.long_name || "",
+      postalCode: get("postal_code")?.long_name || "",
+      streetAddress: get("route")?.long_name || "",
+      country: get("country")?.short_name || "",
+    };
+  }, []);
+
   useEffect(() => {
     if (!isLoaded) return;
     if (!window.google?.maps?.places) return;
@@ -96,11 +121,14 @@ export function LocationInput({
         if (countryComponent) {
           setUserCountry(countryComponent.short_name.toUpperCase());
         }
+        if (onAddressDetails) {
+          onAddressDetails(extractAddressDetails(addr));
+        }
         return addr.formatted_address || `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
       }
     } catch {}
     return `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
-  }, []);
+  }, [onAddressDetails, extractAddressDetails]);
 
   const inferCountryFromPostalCode = useCallback((code: string): string | null => {
     const cleaned = code.replace(/[\s-]/g, "");
@@ -133,6 +161,11 @@ export function LocationInput({
         setCoords({ lat, lng });
         setMapPosition({ lat, lng });
         onChange(address, lat, lng);
+        if (onAddressDetails) {
+          const details = extractAddressDetails(result.results[0]);
+          if (!details.postalCode) details.postalCode = postalCode.trim();
+          onAddressDetails(details);
+        }
         setLocationConfirmed(true);
         setIsSearchingPostal(false);
         return;
@@ -147,7 +180,7 @@ export function LocationInput({
     } finally {
       setIsSearchingPostal(false);
     }
-  }, [postalCode, userCountry, detectedCountry, onChange, t, inferCountryFromPostalCode]);
+  }, [postalCode, userCountry, detectedCountry, onChange, onAddressDetails, extractAddressDetails, t, inferCountryFromPostalCode]);
 
   useEffect(() => {
     if (autoDetectedRef.current) return;
@@ -225,7 +258,7 @@ export function LocationInput({
     if (!placesServiceRef.current) return;
 
     placesServiceRef.current.getDetails(
-      { placeId: suggestion.place_id, fields: ["geometry", "formatted_address"] },
+      { placeId: suggestion.place_id, fields: ["geometry", "formatted_address", "address_components"] },
       (place, status) => {
         if (status === google.maps.places.PlacesServiceStatus.OK && place?.geometry?.location) {
           const lat = place.geometry.location.lat();
@@ -235,6 +268,9 @@ export function LocationInput({
           setMapPosition({ lat, lng });
           setLocationConfirmed(true);
           onChange(address, lat, lng);
+          if (onAddressDetails && place.address_components) {
+            onAddressDetails(extractAddressDetails({ address_components: place.address_components } as google.maps.GeocoderResult));
+          }
         } else {
           onChange(suggestion.description);
         }

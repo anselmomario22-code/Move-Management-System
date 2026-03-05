@@ -813,7 +813,14 @@ export default function Landing() {
                   <Label className="text-base font-semibold">{t("landing.quotePickup")}</Label>
                   <LocationInput
                     value={quoteForm.pickupLocation}
-                    onChange={(address) => setQuoteForm({ ...quoteForm, pickupLocation: address })}
+                    onChange={(address) => setQuoteForm(prev => ({ ...prev, pickupLocation: address }))}
+                    onAddressDetails={(details) => setQuoteForm(prev => ({
+                      ...prev,
+                      pickupNeighborhood: details.neighborhood || prev.pickupNeighborhood,
+                      pickupCity: details.city || prev.pickupCity,
+                      pickupState: details.state || prev.pickupState,
+                      pickupPostalCode: details.postalCode ? applyPostalCodeMask(details.postalCode) : prev.pickupPostalCode,
+                    }))}
                     placeholder={regional.addressPlaceholder}
                     data-testid="input-quote-pickup"
                   />
@@ -848,7 +855,7 @@ export default function Landing() {
                         data-testid="input-quote-pickup-city"
                       />
                     </div>
-                    {regional.hasStateField && (
+                    {regional.hasStateField ? (
                       <div className="space-y-1">
                         <Label className="text-xs text-muted-foreground">{regional.stateLabel}</Label>
                         <Input
@@ -858,8 +865,7 @@ export default function Landing() {
                           data-testid="input-quote-pickup-state"
                         />
                       </div>
-                    )}
-                    {!regional.hasStateField && (
+                    ) : (
                       <div className="space-y-1">
                         <Label className="text-xs text-muted-foreground">{regional.postalCodeLabel}</Label>
                         <Input
@@ -888,7 +894,14 @@ export default function Landing() {
                   <Label className="text-base font-semibold">{t("landing.quoteDelivery")}</Label>
                   <LocationInput
                     value={quoteForm.deliveryLocation}
-                    onChange={(address) => setQuoteForm({ ...quoteForm, deliveryLocation: address })}
+                    onChange={(address) => setQuoteForm(prev => ({ ...prev, deliveryLocation: address }))}
+                    onAddressDetails={(details) => setQuoteForm(prev => ({
+                      ...prev,
+                      deliveryNeighborhood: details.neighborhood || prev.deliveryNeighborhood,
+                      deliveryCity: details.city || prev.deliveryCity,
+                      deliveryState: details.state || prev.deliveryState,
+                      deliveryPostalCode: details.postalCode ? applyPostalCodeMask(details.postalCode) : prev.deliveryPostalCode,
+                    }))}
                     placeholder={regional.addressPlaceholder}
                     data-testid="input-quote-delivery"
                   />
@@ -923,7 +936,7 @@ export default function Landing() {
                         data-testid="input-quote-delivery-city"
                       />
                     </div>
-                    {regional.hasStateField && (
+                    {regional.hasStateField ? (
                       <div className="space-y-1">
                         <Label className="text-xs text-muted-foreground">{regional.stateLabel}</Label>
                         <Input
@@ -933,8 +946,7 @@ export default function Landing() {
                           data-testid="input-quote-delivery-state"
                         />
                       </div>
-                    )}
-                    {!regional.hasStateField && (
+                    ) : (
                       <div className="space-y-1">
                         <Label className="text-xs text-muted-foreground">{regional.postalCodeLabel}</Label>
                         <Input
