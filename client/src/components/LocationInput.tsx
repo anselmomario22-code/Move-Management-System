@@ -83,10 +83,12 @@ export function LocationInput({
   const inputRef = useRef<HTMLInputElement>(null);
   const autoDetectedRef = useRef(false);
   const onChangeRef = useRef(onChange);
+  const onAddressDetailsRef = useRef(onAddressDetails);
   const autocompleteServiceRef = useRef<google.maps.places.AutocompleteService | null>(null);
   const placesServiceRef = useRef<google.maps.places.PlacesService | null>(null);
   const geocoderRef = useRef<google.maps.Geocoder | null>(null);
   onChangeRef.current = onChange;
+  onAddressDetailsRef.current = onAddressDetails;
 
   const extractAddressDetails = useCallback((result: google.maps.GeocoderResult): AddressDetails => {
     const components = result.address_components || [];
@@ -121,14 +123,14 @@ export function LocationInput({
         if (countryComponent) {
           setUserCountry(countryComponent.short_name.toUpperCase());
         }
-        if (onAddressDetails) {
-          onAddressDetails(extractAddressDetails(addr));
+        if (onAddressDetailsRef.current) {
+          onAddressDetailsRef.current(extractAddressDetails(addr));
         }
         return addr.formatted_address || `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
       }
     } catch {}
     return `${lat.toFixed(6)}, ${lng.toFixed(6)}`;
-  }, [onAddressDetails, extractAddressDetails]);
+  }, [extractAddressDetails]);
 
   const inferCountryFromPostalCode = useCallback((code: string): string | null => {
     const cleaned = code.replace(/[\s-]/g, "");
@@ -161,10 +163,10 @@ export function LocationInput({
         setCoords({ lat, lng });
         setMapPosition({ lat, lng });
         onChange(address, lat, lng);
-        if (onAddressDetails) {
+        if (onAddressDetailsRef.current) {
           const details = extractAddressDetails(result.results[0]);
           if (!details.postalCode) details.postalCode = postalCode.trim();
-          onAddressDetails(details);
+          onAddressDetailsRef.current(details);
         }
         setLocationConfirmed(true);
         setIsSearchingPostal(false);
@@ -180,7 +182,7 @@ export function LocationInput({
     } finally {
       setIsSearchingPostal(false);
     }
-  }, [postalCode, userCountry, detectedCountry, onChange, onAddressDetails, extractAddressDetails, t, inferCountryFromPostalCode]);
+  }, [postalCode, userCountry, detectedCountry, onChange, extractAddressDetails, t, inferCountryFromPostalCode]);
 
   useEffect(() => {
     if (autoDetectedRef.current) return;
@@ -268,8 +270,8 @@ export function LocationInput({
           setMapPosition({ lat, lng });
           setLocationConfirmed(true);
           onChange(address, lat, lng);
-          if (onAddressDetails && place.address_components) {
-            onAddressDetails(extractAddressDetails({ address_components: place.address_components } as google.maps.GeocoderResult));
+          if (onAddressDetailsRef.current && place.address_components) {
+            onAddressDetailsRef.current(extractAddressDetails({ address_components: place.address_components } as google.maps.GeocoderResult));
           }
         } else {
           onChange(suggestion.description);
