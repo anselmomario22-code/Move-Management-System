@@ -131,12 +131,14 @@ export default function Landing() {
     cargoPhotoUrl: "",
     pickupLocation: "",
     pickupNumber: "",
+    pickupComplement: "",
     pickupNeighborhood: "",
     pickupCity: "",
     pickupState: "",
     pickupPostalCode: "",
     deliveryLocation: "",
     deliveryNumber: "",
+    deliveryComplement: "",
     deliveryNeighborhood: "",
     deliveryCity: "",
     deliveryState: "",
@@ -957,6 +959,15 @@ export default function Landing() {
                       />
                     </div>
                   </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs text-muted-foreground">{t("landing.addressComplement")}</Label>
+                    <Input
+                      value={quoteForm.pickupComplement}
+                      onChange={(e) => setQuoteForm({ ...quoteForm, pickupComplement: e.target.value })}
+                      placeholder={t("landing.addressComplementPlaceholder")}
+                      data-testid="input-quote-pickup-complement"
+                    />
+                  </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1">
                       <Label className="text-xs text-muted-foreground">{regional.cityLabel}</Label>
@@ -1037,6 +1048,15 @@ export default function Landing() {
                         data-testid="input-quote-delivery-neighborhood"
                       />
                     </div>
+                  </div>
+                  <div className="space-y-1">
+                    <Label className="text-xs text-muted-foreground">{t("landing.addressComplement")}</Label>
+                    <Input
+                      value={quoteForm.deliveryComplement}
+                      onChange={(e) => setQuoteForm({ ...quoteForm, deliveryComplement: e.target.value })}
+                      placeholder={t("landing.addressComplementPlaceholder")}
+                      data-testid="input-quote-delivery-complement"
+                    />
                   </div>
                   <div className="grid grid-cols-2 gap-3">
                     <div className="space-y-1">

@@ -3780,8 +3780,8 @@ export async function registerRoutes(
     try {
       const { name, email, phone, whatsapp, clientType, hasInvoice, 
         cargoWeight, cargoLength, cargoWidth, cargoHeight, invoiceValue, cargoDescription, cargoPhotoUrl,
-        pickupLocation, pickupNumber, pickupNeighborhood, pickupCity, pickupState, pickupPostalCode,
-        deliveryLocation, deliveryNumber, deliveryNeighborhood, deliveryCity, deliveryState, deliveryPostalCode,
+        pickupLocation, pickupNumber, pickupComplement, pickupNeighborhood, pickupCity, pickupState, pickupPostalCode,
+        deliveryLocation, deliveryNumber, deliveryComplement, deliveryNeighborhood, deliveryCity, deliveryState, deliveryPostalCode,
         locale, currencyCode
       } = req.body;
 
@@ -3794,9 +3794,10 @@ export async function registerRoutes(
         return res.status(400).json({ message: "Invalid email address" });
       }
 
-      const formatFullAddress = (location: string, number: string, neighborhood: string, city: string, state: string, postalCode: string) => {
+      const formatFullAddress = (location: string, number: string, complement: string, neighborhood: string, city: string, state: string, postalCode: string) => {
         const parts = [location];
         if (number) parts.push(`N° ${number}`);
+        if (complement) parts.push(complement);
         if (neighborhood) parts.push(neighborhood);
         if (city) parts.push(city);
         if (state) parts.push(state);
@@ -3804,8 +3805,8 @@ export async function registerRoutes(
         return parts.join(', ');
       };
 
-      const fullPickup = formatFullAddress(pickupLocation, pickupNumber || '', pickupNeighborhood || '', pickupCity, pickupState || '', pickupPostalCode || '');
-      const fullDelivery = formatFullAddress(deliveryLocation, deliveryNumber || '', deliveryNeighborhood || '', deliveryCity, deliveryState || '', deliveryPostalCode || '');
+      const fullPickup = formatFullAddress(pickupLocation, pickupNumber || '', pickupComplement || '', pickupNeighborhood || '', pickupCity, pickupState || '', pickupPostalCode || '');
+      const fullDelivery = formatFullAddress(deliveryLocation, deliveryNumber || '', deliveryComplement || '', deliveryNeighborhood || '', deliveryCity, deliveryState || '', deliveryPostalCode || '');
 
       const sent = await sendQuoteRequestEmail({
         name,
