@@ -116,6 +116,7 @@ export const profiles = pgTable("profiles", {
   userId: varchar("user_id").notNull().references(() => users.id),
   role: roleEnum("role").default("customer").notNull(),
   phone: text("phone"),
+  whatsapp: text("whatsapp"),
   bio: text("bio"),
   vehicleTypeId: integer("vehicle_type_id").references(() => vehicleTypes.id),
   licensePlate: text("license_plate"),

@@ -889,6 +889,7 @@ export async function registerRoutes(
           .regex(/[0-9]/, "Senha deve conter pelo menos um número")
           .regex(/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?`~]/, "Senha deve conter pelo menos um caractere especial"),
         phone: z.string().min(8, "Telefone é obrigatório"),
+        whatsapp: z.string().optional(),
         countryCode: z.string().optional(),
         cpf: z.string().optional(),
       });
@@ -920,6 +921,7 @@ export async function registerRoutes(
             await storage.createProfile(existingByEmail.id, {
               role: 'customer',
               phone: input.phone,
+              whatsapp: input.whatsapp || undefined,
               activeRole: 'customer',
               cpf: input.cpf || undefined,
               preferredLanguage: getRequestLanguage(req) || undefined,
@@ -954,6 +956,7 @@ export async function registerRoutes(
           await storage.createProfile(existingByEmail.id, {
             role: 'customer',
             phone: input.phone,
+            whatsapp: input.whatsapp || undefined,
             activeRole: 'customer',
             cpf: input.cpf || undefined,
             preferredLanguage: getRequestLanguage(req) || undefined,
@@ -962,6 +965,7 @@ export async function registerRoutes(
         } else {
           await db.update(profiles).set({
             phone: input.phone,
+            whatsapp: input.whatsapp || undefined,
             ...(input.cpf ? { cpf: input.cpf } : {}),
             preferredLanguage: getRequestLanguage(req) || undefined,
             registeredFrom: 'customer_app',
@@ -996,6 +1000,7 @@ export async function registerRoutes(
       await storage.createProfile(newUser.id, {
         role: 'customer',
         phone: input.phone,
+        whatsapp: input.whatsapp || undefined,
         activeRole: 'customer',
         cpf: input.cpf || undefined,
         preferredLanguage: getRequestLanguage(req) || undefined,
@@ -1166,6 +1171,7 @@ export async function registerRoutes(
           .regex(/[0-9]/, "Senha deve conter pelo menos um número")
           .regex(/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?`~]/, "Senha deve conter pelo menos um caractere especial"),
         phone: z.string().optional(),
+        whatsapp: z.string().optional(),
         cpf: z.string().optional(),
         vehicleTypeId: z.number().optional(),
         driverLicenseUrl: z.string().optional(),
@@ -1198,6 +1204,7 @@ export async function registerRoutes(
             await storage.createProfile(existingByEmail.id, {
               role: 'driver',
               phone: input.phone || undefined,
+              whatsapp: input.whatsapp || undefined,
               activeRole: 'driver',
               cpf: input.cpf || undefined,
               vehicleTypeId: input.vehicleTypeId || null,
@@ -1238,6 +1245,7 @@ export async function registerRoutes(
           await storage.createProfile(existingByEmail.id, {
             role: 'driver',
             phone: input.phone || undefined,
+            whatsapp: input.whatsapp || undefined,
             activeRole: 'driver',
             cpf: input.cpf || undefined,
             vehicleTypeId: input.vehicleTypeId || null,
@@ -1252,6 +1260,7 @@ export async function registerRoutes(
         } else {
           await db.update(profiles).set({
             ...(input.phone ? { phone: input.phone } : {}),
+            ...(input.whatsapp !== undefined ? { whatsapp: input.whatsapp } : {}),
             ...(input.cpf ? { cpf: input.cpf } : {}),
             vehicleTypeId: input.vehicleTypeId || null,
             driverLicenseUrl: input.driverLicenseUrl || null,
@@ -1291,6 +1300,7 @@ export async function registerRoutes(
       await storage.createProfile(newUser.id, {
         role: 'driver',
         phone: input.phone || undefined,
+        whatsapp: input.whatsapp || undefined,
         activeRole: 'driver',
         cpf: input.cpf || undefined,
         vehicleTypeId: input.vehicleTypeId || null,
@@ -1349,6 +1359,7 @@ export async function registerRoutes(
 
       const onboardingSchema = z.object({
         phone: z.string().min(8, "Phone is required"),
+        whatsapp: z.string().optional(),
         cpf: z.string().optional(),
         dateOfBirth: z.string().optional(),
         streetAddress: z.string().min(1, "Address is required"),
@@ -1377,6 +1388,7 @@ export async function registerRoutes(
 
       await storage.updateProfileById(driverProfile.id, {
         phone: input.phone,
+        whatsapp: input.whatsapp || undefined,
         cpf: input.cpf || undefined,
         dateOfBirth: input.dateOfBirth || undefined,
         streetAddress: input.streetAddress,
@@ -3023,6 +3035,7 @@ export async function registerRoutes(
 
       const profileFields: Record<string, any> = {};
       if (updateData.phone !== undefined) profileFields.phone = updateData.phone;
+      if (updateData.whatsapp !== undefined) profileFields.whatsapp = updateData.whatsapp;
       if (updateData.cpf !== undefined) profileFields.cpf = updateData.cpf;
       if (updateData.preferredLanguage !== undefined) profileFields.preferredLanguage = updateData.preferredLanguage;
       if (updateData.isApproved !== undefined) profileFields.isApproved = updateData.isApproved;
@@ -4423,6 +4436,7 @@ export async function registerRoutes(
 
       const profileUpdates: Record<string, any> = {};
       if (input.phone !== undefined) profileUpdates.phone = input.phone;
+      if (input.whatsapp !== undefined) profileUpdates.whatsapp = input.whatsapp;
       if (input.countryCode !== undefined) profileUpdates.countryCode = input.countryCode;
       if (input.vehiclePlate !== undefined) profileUpdates.licensePlate = input.vehiclePlate;
       if (input.vehicleModel !== undefined) profileUpdates.vehicleModel = input.vehicleModel;

@@ -34,6 +34,9 @@ export default function Onboarding() {
   const { toast } = useToast();
   const { t } = useTranslation();
   const [phoneCountry, setPhoneCountry] = useState(getUserCountryCode() || "BR");
+  const [whatsappCountry, setWhatsappCountry] = useState(getUserCountryCode() || "BR");
+  const [whatsappSameAsPhone, setWhatsappSameAsPhone] = useState(false);
+  const [whatsappValue, setWhatsappValue] = useState("");
 
   const schema = onboardingSchema(t("onboarding.validPhone"));
 
@@ -54,6 +57,7 @@ export default function Onboarding() {
     const submitData: Record<string, any> = {
       role: data.role,
       phone: getFullPhoneNumber(data.phone, phoneCountry),
+      whatsapp: whatsappSameAsPhone ? getFullPhoneNumber(data.phone, phoneCountry) : (whatsappValue ? getFullPhoneNumber(whatsappValue, whatsappCountry) : undefined),
     };
     if (data.bio) submitData.bio = data.bio;
     if (data.role === "driver") {
@@ -152,6 +156,42 @@ export default function Onboarding() {
                   </FormItem>
                 )}
               />
+
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <label className="text-sm font-medium">{t("register.whatsapp")}</label>
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={whatsappSameAsPhone}
+                      onChange={(e) => {
+                        setWhatsappSameAsPhone(e.target.checked);
+                        if (e.target.checked) {
+                          setWhatsappValue(form.getValues("phone") || "");
+                          setWhatsappCountry(phoneCountry);
+                        }
+                      }}
+                      className="rounded border-border"
+                      data-testid="checkbox-whatsapp-same"
+                    />
+                    <span className="text-xs text-muted-foreground">{t("register.sameAsPhone")}</span>
+                  </label>
+                </div>
+                {!whatsappSameAsPhone && (
+                  <PhoneCountrySelector
+                    selectedCountry={whatsappCountry}
+                    onCountryChange={setWhatsappCountry}
+                    phone={whatsappValue}
+                    onPhoneChange={setWhatsappValue}
+                    data-testid="input-whatsapp"
+                  />
+                )}
+                {whatsappSameAsPhone && (
+                  <p className="text-xs text-muted-foreground italic">
+                    {form.getValues("phone") ? getFullPhoneNumber(form.getValues("phone") || "", phoneCountry) : "—"}
+                  </p>
+                )}
+              </div>
 
               {role === "driver" && (
                 <>

@@ -69,6 +69,8 @@ export default function BecomeDriver() {
   const countryCode = getUserCountryCode();
   const regional = useMemo(() => getRegionalConfig(countryCode), [countryCode]);
   const [phoneCountry, setPhoneCountry] = useState(countryCode || "BR");
+  const [whatsappCountry, setWhatsappCountry] = useState(countryCode || "BR");
+  const [whatsappSameAsPhone, setWhatsappSameAsPhone] = useState(false);
   const [emergencyPhoneCountry, setEmergencyPhoneCountry] = useState(countryCode || "BR");
 
   const profilePhotoRef = useRef<HTMLInputElement>(null);
@@ -80,6 +82,7 @@ export default function BecomeDriver() {
 
   const [formData, setFormData] = useState({
     phone: "",
+    whatsapp: "",
     cpf: "",
     dateOfBirth: "",
     city: "",
@@ -275,6 +278,7 @@ export default function BecomeDriver() {
     applyAsDriver.mutate({
       ...formData,
       phone: getFullPhoneNumber(formData.phone || "", phoneCountry),
+      whatsapp: whatsappSameAsPhone ? getFullPhoneNumber(formData.phone || "", phoneCountry) : (formData.whatsapp ? getFullPhoneNumber(formData.whatsapp, whatsappCountry) : undefined),
       emergencyContactPhone: getFullPhoneNumber(formData.emergencyContactPhone || "", emergencyPhoneCountry),
     });
   };
@@ -381,6 +385,40 @@ export default function BecomeDriver() {
             data-testid="input-cpf"
           />
         </div>
+      </div>
+
+      <div className="space-y-2">
+        <div className="flex items-center justify-between">
+          <Label>WhatsApp</Label>
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={whatsappSameAsPhone}
+              onChange={(e) => {
+                setWhatsappSameAsPhone(e.target.checked);
+                if (e.target.checked) {
+                  updateField("whatsapp", formData.phone);
+                  setWhatsappCountry(phoneCountry);
+                }
+              }}
+              className="rounded border-border"
+              data-testid="checkbox-whatsapp-same"
+            />
+            <span className="text-xs text-muted-foreground">{t("register.sameAsPhone")}</span>
+          </label>
+        </div>
+        {!whatsappSameAsPhone && (
+          <PhoneCountrySelector
+            selectedCountry={whatsappCountry}
+            onCountryChange={setWhatsappCountry}
+            phone={formData.whatsapp}
+            onPhoneChange={(val) => updateField("whatsapp", val)}
+            data-testid="input-whatsapp"
+          />
+        )}
+        {whatsappSameAsPhone && (
+          <p className="text-xs text-muted-foreground italic">{formData.phone ? getFullPhoneNumber(formData.phone, phoneCountry) : "—"}</p>
+        )}
       </div>
 
       <div className="space-y-2">

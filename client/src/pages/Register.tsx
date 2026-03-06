@@ -37,6 +37,9 @@ export default function Register() {
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+  const [whatsapp, setWhatsapp] = useState("");
+  const [whatsappSameAsPhone, setWhatsappSameAsPhone] = useState(false);
+  const [whatsappCountry, setWhatsappCountry] = useState(countryCode || "BR");
   const [document, setDocument] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -108,7 +111,7 @@ export default function Register() {
       const res = await fetch("/api/auth/register", {
         method: "POST",
         headers: { "Content-Type": "application/json", "X-Language": localStorage.getItem("maav-locale") || navigator.language || "en" },
-        body: JSON.stringify({ firstName, lastName, email, phone: getFullPhoneNumber(phone, phoneCountry), password, countryCode, cpf: document }),
+        body: JSON.stringify({ firstName, lastName, email, phone: getFullPhoneNumber(phone, phoneCountry), whatsapp: whatsappSameAsPhone ? getFullPhoneNumber(phone, phoneCountry) : (whatsapp ? getFullPhoneNumber(whatsapp, whatsappCountry) : undefined), password, countryCode, cpf: document }),
       });
 
       const data = await res.json();
@@ -452,6 +455,40 @@ export default function Register() {
                 data-testid="input-register-phone"
                 showValidation={formSubmitted}
               />
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <Label>{t("register.whatsapp")}</Label>
+                <label className="flex items-center gap-2 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={whatsappSameAsPhone}
+                    onChange={(e) => {
+                      setWhatsappSameAsPhone(e.target.checked);
+                      if (e.target.checked) {
+                        setWhatsapp(phone);
+                        setWhatsappCountry(phoneCountry);
+                      }
+                    }}
+                    className="rounded border-border"
+                    data-testid="checkbox-whatsapp-same"
+                  />
+                  <span className="text-xs text-muted-foreground">{t("register.sameAsPhone")}</span>
+                </label>
+              </div>
+              {!whatsappSameAsPhone && (
+                <PhoneCountrySelector
+                  selectedCountry={whatsappCountry}
+                  onCountryChange={setWhatsappCountry}
+                  phone={whatsapp}
+                  onPhoneChange={setWhatsapp}
+                  data-testid="input-register-whatsapp"
+                />
+              )}
+              {whatsappSameAsPhone && (
+                <p className="text-xs text-muted-foreground italic">{phone ? getFullPhoneNumber(phone, phoneCountry) : "—"}</p>
+              )}
             </div>
 
             <div className="space-y-2">

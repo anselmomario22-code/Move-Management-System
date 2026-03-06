@@ -253,6 +253,9 @@ export default function ProfileSettings() {
   const [lastName, setLastName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+  const [profileWhatsapp, setProfileWhatsapp] = useState("");
+  const [profileWhatsappSameAsPhone, setProfileWhatsappSameAsPhone] = useState(false);
+  const [profileWhatsappCountry, setProfileWhatsappCountry] = useState(countryCode || "BR");
   const [bio, setBio] = useState("");
   const [customerCpf, setCustomerCpf] = useState("");
   const [customerDob, setCustomerDob] = useState("");
@@ -332,6 +335,16 @@ export default function ProfileSettings() {
         setPhone(applyPhoneMask(parsed.localNumber, config));
       } else {
         setPhone("");
+      }
+      if ((profile as any).whatsapp) {
+        const parsedWa = parsePhoneNumber((profile as any).whatsapp);
+        setProfileWhatsappCountry(parsedWa.countryCode);
+        const waConfig = getRegionalConfig(parsedWa.countryCode);
+        setProfileWhatsapp(applyPhoneMask(parsedWa.localNumber, waConfig));
+        setProfileWhatsappSameAsPhone(profile.phone === (profile as any).whatsapp);
+      } else {
+        setProfileWhatsapp("");
+        setProfileWhatsappSameAsPhone(false);
       }
       setBio(profile.bio || "");
       if (!isDriverMode) {
@@ -414,7 +427,8 @@ export default function ProfileSettings() {
   const handleSavePersonal = async () => {
     try {
       await updateUserMutation.mutateAsync({ firstName, lastName, email });
-      const profileData: Record<string, any> = { phone: getFullPhoneNumber(phone, phoneCountry), bio };
+      const whatsappVal = profileWhatsappSameAsPhone ? getFullPhoneNumber(phone, phoneCountry) : (profileWhatsapp ? getFullPhoneNumber(profileWhatsapp, profileWhatsappCountry) : undefined);
+      const profileData: Record<string, any> = { phone: getFullPhoneNumber(phone, phoneCountry), whatsapp: whatsappVal, bio };
       if (isDriverMode) {
         profileData.emergencyContactName = emergencyContactName;
         profileData.emergencyContactPhone = emergencyContactPhone.trim() ? getFullPhoneNumber(emergencyContactPhone, emergencyPhoneCountry) : "";
@@ -792,6 +806,33 @@ export default function ProfileSettings() {
               <div className="space-y-2">
                 <Label>{t("profile.phone")}</Label>
                 <PhoneCountrySelector selectedCountry={phoneCountry} onCountryChange={setPhoneCountry} phone={phone} onPhoneChange={setPhone} data-testid="input-profile-phone" />
+              </div>
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <Label>{t("register.whatsapp")}</Label>
+                  <label className="flex items-center gap-2 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={profileWhatsappSameAsPhone}
+                      onChange={(e) => {
+                        setProfileWhatsappSameAsPhone(e.target.checked);
+                        if (e.target.checked) {
+                          setProfileWhatsapp(phone);
+                          setProfileWhatsappCountry(phoneCountry);
+                        }
+                      }}
+                      className="rounded border-border"
+                      data-testid="checkbox-profile-whatsapp-same"
+                    />
+                    <span className="text-xs text-muted-foreground">{t("register.sameAsPhone")}</span>
+                  </label>
+                </div>
+                {!profileWhatsappSameAsPhone && (
+                  <PhoneCountrySelector selectedCountry={profileWhatsappCountry} onCountryChange={setProfileWhatsappCountry} phone={profileWhatsapp} onPhoneChange={setProfileWhatsapp} data-testid="input-profile-whatsapp" />
+                )}
+                {profileWhatsappSameAsPhone && (
+                  <p className="text-xs text-muted-foreground italic">{phone ? getFullPhoneNumber(phone, phoneCountry) : "—"}</p>
+                )}
               </div>
               <div className="space-y-2">
                 <Label>{t("profile.documentNumber")}</Label>
@@ -1174,6 +1215,34 @@ export default function ProfileSettings() {
                       onPhoneChange={setPhone}
                       data-testid="input-profile-phone"
                     />
+                  </div>
+
+                  <div className="space-y-2">
+                    <div className="flex items-center justify-between">
+                      <Label>{t("register.whatsapp")}</Label>
+                      <label className="flex items-center gap-2 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={profileWhatsappSameAsPhone}
+                          onChange={(e) => {
+                            setProfileWhatsappSameAsPhone(e.target.checked);
+                            if (e.target.checked) {
+                              setProfileWhatsapp(phone);
+                              setProfileWhatsappCountry(phoneCountry);
+                            }
+                          }}
+                          className="rounded border-border"
+                          data-testid="checkbox-customer-whatsapp-same"
+                        />
+                        <span className="text-xs text-muted-foreground">{t("register.sameAsPhone")}</span>
+                      </label>
+                    </div>
+                    {!profileWhatsappSameAsPhone && (
+                      <PhoneCountrySelector selectedCountry={profileWhatsappCountry} onCountryChange={setProfileWhatsappCountry} phone={profileWhatsapp} onPhoneChange={setProfileWhatsapp} data-testid="input-customer-whatsapp" />
+                    )}
+                    {profileWhatsappSameAsPhone && (
+                      <p className="text-xs text-muted-foreground italic">{phone ? getFullPhoneNumber(phone, phoneCountry) : "—"}</p>
+                    )}
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

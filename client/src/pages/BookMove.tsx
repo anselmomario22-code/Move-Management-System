@@ -174,6 +174,7 @@ export default function BookMove() {
 
   const [guestPhoneCountry, setGuestPhoneCountry] = useState(countryCode || "BR");
   const [guestWhatsappCountry, setGuestWhatsappCountry] = useState(countryCode || "BR");
+  const [guestWhatsappSameAsPhone, setGuestWhatsappSameAsPhone] = useState(false);
   const [receiverPhoneCountry, setReceiverPhoneCountry] = useState(countryCode || "BR");
   const [startedAsGuest, setStartedAsGuest] = useState(!user);
   const isGuestFlow = startedAsGuest;
@@ -441,7 +442,7 @@ export default function BookMove() {
   });
 
   const registerMutation = useMutation({
-    mutationFn: async (data: { firstName: string; lastName: string; email: string; password: string; phone: string; countryCode?: string }) => {
+    mutationFn: async (data: { firstName: string; lastName: string; email: string; password: string; phone: string; whatsapp?: string; countryCode?: string }) => {
       const res = await apiRequest("POST", "/api/auth/register", data);
       return res.json();
     },
@@ -504,12 +505,16 @@ export default function BookMove() {
 
     setIsRegistering(true);
     try {
+      const whatsappVal = guestWhatsappSameAsPhone
+        ? getFullPhoneNumber(data.guestPhone!, guestPhoneCountry)
+        : (data.guestWhatsapp ? getFullPhoneNumber(data.guestWhatsapp, guestWhatsappCountry) : undefined);
       const result = await registerMutation.mutateAsync({
         firstName: data.guestFirstName!,
         lastName: data.guestLastName!,
         email: data.guestEmail!,
         password: data.guestPassword!,
         phone: getFullPhoneNumber(data.guestPhone!, guestPhoneCountry),
+        whatsapp: whatsappVal,
         countryCode,
       });
 
@@ -643,7 +648,9 @@ export default function BookMove() {
         lastName: data.guestLastName,
         email: data.guestEmail,
         phone: getFullPhoneNumber(data.guestPhone || "", guestPhoneCountry),
-        whatsapp: getFullPhoneNumber(data.guestWhatsapp || data.guestPhone || "", data.guestWhatsapp ? guestWhatsappCountry : guestPhoneCountry),
+        whatsapp: guestWhatsappSameAsPhone
+          ? getFullPhoneNumber(data.guestPhone || "", guestPhoneCountry)
+          : getFullPhoneNumber(data.guestWhatsapp || data.guestPhone || "", data.guestWhatsapp ? guestWhatsappCountry : guestPhoneCountry),
         vehicleTypeId: data.vehicleTypeId,
         pickupAddress: data.pickupAddress,
         pickupDetails: [data.pickupNumber, data.pickupComplement].filter(Boolean).join(", ") || null,
@@ -1955,19 +1962,42 @@ export default function BookMove() {
                       name="guestWhatsapp"
                       render={({ field }) => (
                         <FormItem>
-                          <FormLabel>
-                            {t("guest.whatsapp")}
-                          </FormLabel>
-                          <FormControl>
-                            <PhoneCountrySelector
-                              selectedCountry={guestWhatsappCountry}
-                              onCountryChange={setGuestWhatsappCountry}
-                              phone={field.value || ""}
-                              onPhoneChange={field.onChange}
-                              data-testid="input-guest-whatsapp"
-                            />
-                          </FormControl>
-                          <p className="text-xs text-muted-foreground">{t("guest.whatsappHint")}</p>
+                          <div className="flex items-center justify-between">
+                            <FormLabel>{t("guest.whatsapp")}</FormLabel>
+                            <label className="flex items-center gap-2 cursor-pointer">
+                              <input
+                                type="checkbox"
+                                checked={guestWhatsappSameAsPhone}
+                                onChange={(e) => {
+                                  setGuestWhatsappSameAsPhone(e.target.checked);
+                                  if (e.target.checked) {
+                                    const phoneVal = form.getValues("guestPhone") || "";
+                                    field.onChange(phoneVal);
+                                    setGuestWhatsappCountry(guestPhoneCountry);
+                                  }
+                                }}
+                                className="rounded border-border"
+                                data-testid="checkbox-guest-whatsapp-same"
+                              />
+                              <span className="text-xs text-muted-foreground">{t("register.sameAsPhone")}</span>
+                            </label>
+                          </div>
+                          {!guestWhatsappSameAsPhone && (
+                            <FormControl>
+                              <PhoneCountrySelector
+                                selectedCountry={guestWhatsappCountry}
+                                onCountryChange={setGuestWhatsappCountry}
+                                phone={field.value || ""}
+                                onPhoneChange={field.onChange}
+                                data-testid="input-guest-whatsapp"
+                              />
+                            </FormControl>
+                          )}
+                          {guestWhatsappSameAsPhone && (
+                            <p className="text-xs text-muted-foreground italic">
+                              {form.getValues("guestPhone") ? getFullPhoneNumber(form.getValues("guestPhone") || "", guestPhoneCountry) : "—"}
+                            </p>
+                          )}
                         </FormItem>
                       )}
                     />

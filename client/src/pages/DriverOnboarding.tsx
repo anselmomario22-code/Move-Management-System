@@ -109,10 +109,13 @@ export default function DriverOnboarding() {
   const [errors, setErrors] = useState<Record<string, string>>({});
 
   const [phoneCountry, setPhoneCountry] = useState(countryCode || "BR");
+  const [whatsappCountry, setWhatsappCountry] = useState(countryCode || "BR");
+  const [whatsappSameAsPhone, setWhatsappSameAsPhone] = useState(false);
   const [emergencyPhoneCountry, setEmergencyPhoneCountry] = useState(countryCode || "BR");
 
   const [formData, setFormData] = useState({
     phone: "",
+    whatsapp: "",
     document: "",
     dateOfBirth: "",
     emergencyContactName: "",
@@ -328,6 +331,7 @@ export default function DriverOnboarding() {
     try {
       const payload = {
         phone: getFullPhoneNumber(formData.phone, phoneCountry),
+        whatsapp: whatsappSameAsPhone ? getFullPhoneNumber(formData.phone, phoneCountry) : (formData.whatsapp ? getFullPhoneNumber(formData.whatsapp, whatsappCountry) : undefined),
         cpf: formData.document,
         dateOfBirth: formData.dateOfBirth,
         emergencyContactName: formData.emergencyContactName || undefined,
@@ -582,6 +586,40 @@ export default function DriverOnboarding() {
           showValidation={!!errors.phone}
         />
         {renderError("phone")}
+      </div>
+
+      <div className="space-y-2">
+        <div className="flex items-center justify-between">
+          <Label>WhatsApp</Label>
+          <label className="flex items-center gap-2 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={whatsappSameAsPhone}
+              onChange={(e) => {
+                setWhatsappSameAsPhone(e.target.checked);
+                if (e.target.checked) {
+                  updateField("whatsapp", formData.phone);
+                  setWhatsappCountry(phoneCountry);
+                }
+              }}
+              className="rounded border-border"
+              data-testid="checkbox-whatsapp-same"
+            />
+            <span className="text-xs text-muted-foreground">{t("register.sameAsPhone")}</span>
+          </label>
+        </div>
+        {!whatsappSameAsPhone && (
+          <PhoneCountrySelector
+            selectedCountry={whatsappCountry}
+            onCountryChange={setWhatsappCountry}
+            phone={formData.whatsapp}
+            onPhoneChange={(val) => updateField("whatsapp", val)}
+            data-testid="input-whatsapp"
+          />
+        )}
+        {whatsappSameAsPhone && (
+          <p className="text-xs text-muted-foreground italic">{formData.phone ? getFullPhoneNumber(formData.phone, phoneCountry) : "—"}</p>
+        )}
       </div>
 
       <div className="space-y-2">
