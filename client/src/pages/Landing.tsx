@@ -113,9 +113,12 @@ export default function Landing() {
   const [quoteSending, setQuoteSending] = useState(false);
   const [quoteSuccess, setQuoteSuccess] = useState(false);
   const [quotePhoneCountry, setQuotePhoneCountry] = useState(countryCode || "BR");
+  const [quoteWhatsappCountry, setQuoteWhatsappCountry] = useState(countryCode || "BR");
+  const [quoteWhatsappSameAsPhone, setQuoteWhatsappSameAsPhone] = useState(false);
   const [quoteForm, setQuoteForm] = useState({
     name: "",
     email: "",
+    phone: "",
     whatsapp: "",
     clientType: "",
     hasInvoice: "",
@@ -169,15 +172,19 @@ export default function Landing() {
 
   const handleQuoteSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!quoteForm.name || !quoteForm.email || !quoteForm.whatsapp || !quoteForm.clientType || !quoteForm.hasInvoice || !quoteForm.pickupLocation || !quoteForm.pickupCity || !quoteForm.deliveryLocation || !quoteForm.deliveryCity) {
+    if (!quoteForm.name || !quoteForm.email || !quoteForm.phone || !quoteForm.clientType || !quoteForm.hasInvoice || !quoteForm.pickupLocation || !quoteForm.pickupCity || !quoteForm.deliveryLocation || !quoteForm.deliveryCity) {
       toast({ title: t("landing.quoteError"), variant: "destructive" });
       return;
     }
     setQuoteSending(true);
+    const whatsappVal = quoteWhatsappSameAsPhone
+      ? getFullPhoneNumber(quoteForm.phone, quotePhoneCountry)
+      : (quoteForm.whatsapp ? getFullPhoneNumber(quoteForm.whatsapp, quoteWhatsappCountry) : getFullPhoneNumber(quoteForm.phone, quotePhoneCountry));
     try {
       await apiRequest("POST", "/api/quote-request", {
         ...quoteForm,
-        whatsapp: getFullPhoneNumber(quoteForm.whatsapp, quotePhoneCountry),
+        phone: getFullPhoneNumber(quoteForm.phone, quotePhoneCountry),
+        whatsapp: whatsappVal,
         locale: locale,
         currencyCode: currencyCode,
       });
@@ -724,14 +731,48 @@ export default function Landing() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="quote-whatsapp">{t("landing.quoteWhatsApp")}</Label>
+                  <Label htmlFor="quote-phone">{t("landing.quotePhone")}</Label>
                   <PhoneCountrySelector
                     selectedCountry={quotePhoneCountry}
                     onCountryChange={setQuotePhoneCountry}
-                    phone={quoteForm.whatsapp}
-                    onPhoneChange={(val) => setQuoteForm({ ...quoteForm, whatsapp: val })}
-                    data-testid="input-quote-whatsapp"
+                    phone={quoteForm.phone}
+                    onPhoneChange={(val) => setQuoteForm({ ...quoteForm, phone: val })}
+                    data-testid="input-quote-phone"
                   />
+                </div>
+
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between">
+                    <Label>{t("landing.quoteWhatsApp")}</Label>
+                    <label className="flex items-center gap-2 cursor-pointer">
+                      <input
+                        type="checkbox"
+                        checked={quoteWhatsappSameAsPhone}
+                        onChange={(e) => {
+                          setQuoteWhatsappSameAsPhone(e.target.checked);
+                          if (e.target.checked) {
+                            setQuoteForm({ ...quoteForm, whatsapp: quoteForm.phone });
+                            setQuoteWhatsappCountry(quotePhoneCountry);
+                          }
+                        }}
+                        className="rounded border-border"
+                        data-testid="checkbox-quote-whatsapp-same"
+                      />
+                      <span className="text-xs text-muted-foreground">{t("register.sameAsPhone")}</span>
+                    </label>
+                  </div>
+                  {!quoteWhatsappSameAsPhone && (
+                    <PhoneCountrySelector
+                      selectedCountry={quoteWhatsappCountry}
+                      onCountryChange={setQuoteWhatsappCountry}
+                      phone={quoteForm.whatsapp}
+                      onPhoneChange={(val) => setQuoteForm({ ...quoteForm, whatsapp: val })}
+                      data-testid="input-quote-whatsapp"
+                    />
+                  )}
+                  {quoteWhatsappSameAsPhone && (
+                    <p className="text-xs text-muted-foreground italic">{quoteForm.phone ? getFullPhoneNumber(quoteForm.phone, quotePhoneCountry) : "—"}</p>
+                  )}
                 </div>
 
                 <div className="grid sm:grid-cols-2 gap-4">

@@ -3778,14 +3778,14 @@ export async function registerRoutes(
 
   app.post('/api/quote-request', async (req, res) => {
     try {
-      const { name, email, whatsapp, clientType, hasInvoice, 
+      const { name, email, phone, whatsapp, clientType, hasInvoice, 
         cargoWeight, cargoLength, cargoWidth, cargoHeight, invoiceValue, cargoDescription, cargoPhotoUrl,
         pickupLocation, pickupNumber, pickupNeighborhood, pickupCity, pickupState, pickupPostalCode,
         deliveryLocation, deliveryNumber, deliveryNeighborhood, deliveryCity, deliveryState, deliveryPostalCode,
         locale, currencyCode
       } = req.body;
 
-      if (!name || !email || !whatsapp || !clientType || !hasInvoice || !pickupLocation || !pickupCity || !deliveryLocation || !deliveryCity) {
+      if (!name || !email || !phone || !clientType || !hasInvoice || !pickupLocation || !pickupCity || !deliveryLocation || !deliveryCity) {
         return res.status(400).json({ message: "All fields are required" });
       }
 
@@ -3810,7 +3810,8 @@ export async function registerRoutes(
       const sent = await sendQuoteRequestEmail({
         name,
         email,
-        whatsapp,
+        phone: phone || '',
+        whatsapp: whatsapp || phone || '',
         clientType,
         hasInvoice,
         cargoWeight: cargoWeight || '',

@@ -351,6 +351,7 @@ interface QuoteEmailLabels {
   clientInfo: string;
   name: string;
   email: string;
+  phone: string;
   whatsapp: string;
   clientType: string;
   businessLabel: string;
@@ -381,6 +382,7 @@ function getQuoteEmailLabels(locale: string): QuoteEmailLabels {
       clientInfo: "Dados do Cliente",
       name: "Nome",
       email: "E-mail",
+      phone: "Telefone",
       whatsapp: "WhatsApp",
       clientType: "Tipo de Cliente",
       businessLabel: "Empresa (PJ)",
@@ -407,6 +409,7 @@ function getQuoteEmailLabels(locale: string): QuoteEmailLabels {
       clientInfo: "Client Information",
       name: "Name",
       email: "E-mail",
+      phone: "Phone",
       whatsapp: "WhatsApp",
       clientType: "Client Type",
       businessLabel: "Business (Company)",
@@ -433,6 +436,7 @@ function getQuoteEmailLabels(locale: string): QuoteEmailLabels {
       clientInfo: "Datos del Cliente",
       name: "Nombre",
       email: "Correo Electrónico",
+      phone: "Teléfono",
       whatsapp: "WhatsApp",
       clientType: "Tipo de Cliente",
       businessLabel: "Empresa",
@@ -459,6 +463,7 @@ function getQuoteEmailLabels(locale: string): QuoteEmailLabels {
       clientInfo: "بيانات العميل",
       name: "الاسم",
       email: "البريد الإلكتروني",
+      phone: "الهاتف",
       whatsapp: "واتساب",
       clientType: "نوع العميل",
       businessLabel: "شركة",
@@ -485,6 +490,7 @@ function getQuoteEmailLabels(locale: string): QuoteEmailLabels {
 export async function sendQuoteRequestEmail(data: {
   name: string;
   email: string;
+  phone: string;
   whatsapp: string;
   clientType: string;
   hasInvoice: string;
@@ -527,6 +533,7 @@ export async function sendQuoteRequestEmail(data: {
 
   if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {
     console.log(`[email] SMTP not configured. Quote request from ${data.name} (${data.email}):`);
+    console.log(`  Phone: ${data.phone}`);
     console.log(`  WhatsApp: ${data.whatsapp}`);
     console.log(`  Tipo: ${clientTypeLabel}`);
     console.log(`  Nota Fiscal: ${invoiceLabel}`);
@@ -576,8 +583,9 @@ export async function sendQuoteRequestEmail(data: {
               ${sectionHeader(l.clientInfo)}
               ${tableRow(l.name, data.name, false)}
               ${tableRow(l.email, `<a href="mailto:${data.email}" style="color: #2d4a7a; text-decoration: none; font-weight: 500;">${data.email}</a>`, true)}
-              ${tableRow(l.whatsapp, data.whatsapp, false)}
-              ${tableRow(l.clientType, clientTypeLabel, true)}
+              ${tableRow(l.phone, data.phone, false)}
+              ${tableRow(l.whatsapp, data.whatsapp, true)}
+              ${tableRow(l.clientType, clientTypeLabel, false)}
             </table>
 
             <table style="width: 100%; border-collapse: collapse; border-radius: 8px; overflow: hidden; border: 1px solid #e0e6ed; margin-bottom: 20px;">
