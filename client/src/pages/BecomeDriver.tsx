@@ -407,18 +407,13 @@ export default function BecomeDriver() {
             <span className="text-xs text-muted-foreground">{t("register.sameAsPhone")}</span>
           </label>
         </div>
-        {!whatsappSameAsPhone && (
-          <PhoneCountrySelector
-            selectedCountry={whatsappCountry}
-            onCountryChange={setWhatsappCountry}
-            phone={formData.whatsapp}
-            onPhoneChange={(val) => updateField("whatsapp", val)}
-            data-testid="input-whatsapp"
-          />
-        )}
-        {whatsappSameAsPhone && (
-          <p className="text-xs text-muted-foreground italic">{formData.phone ? getFullPhoneNumber(formData.phone, phoneCountry) : "—"}</p>
-        )}
+        <PhoneCountrySelector
+          selectedCountry={whatsappCountry}
+          onCountryChange={setWhatsappCountry}
+          phone={formData.whatsapp}
+          onPhoneChange={(val) => updateField("whatsapp", val)}
+          data-testid="input-whatsapp"
+        />
       </div>
 
       <div className="space-y-2">

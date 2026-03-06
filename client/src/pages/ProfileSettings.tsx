@@ -827,12 +827,7 @@ export default function ProfileSettings() {
                     <span className="text-xs text-muted-foreground">{t("register.sameAsPhone")}</span>
                   </label>
                 </div>
-                {!profileWhatsappSameAsPhone && (
-                  <PhoneCountrySelector selectedCountry={profileWhatsappCountry} onCountryChange={setProfileWhatsappCountry} phone={profileWhatsapp} onPhoneChange={setProfileWhatsapp} data-testid="input-profile-whatsapp" />
-                )}
-                {profileWhatsappSameAsPhone && (
-                  <p className="text-xs text-muted-foreground italic">{phone ? getFullPhoneNumber(phone, phoneCountry) : "—"}</p>
-                )}
+                <PhoneCountrySelector selectedCountry={profileWhatsappCountry} onCountryChange={setProfileWhatsappCountry} phone={profileWhatsapp} onPhoneChange={setProfileWhatsapp} data-testid="input-profile-whatsapp" />
               </div>
               <div className="space-y-2">
                 <Label>{t("profile.documentNumber")}</Label>
@@ -1237,12 +1232,7 @@ export default function ProfileSettings() {
                         <span className="text-xs text-muted-foreground">{t("register.sameAsPhone")}</span>
                       </label>
                     </div>
-                    {!profileWhatsappSameAsPhone && (
-                      <PhoneCountrySelector selectedCountry={profileWhatsappCountry} onCountryChange={setProfileWhatsappCountry} phone={profileWhatsapp} onPhoneChange={setProfileWhatsapp} data-testid="input-customer-whatsapp" />
-                    )}
-                    {profileWhatsappSameAsPhone && (
-                      <p className="text-xs text-muted-foreground italic">{phone ? getFullPhoneNumber(phone, phoneCountry) : "—"}</p>
-                    )}
+                    <PhoneCountrySelector selectedCountry={profileWhatsappCountry} onCountryChange={setProfileWhatsappCountry} phone={profileWhatsapp} onPhoneChange={setProfileWhatsapp} data-testid="input-customer-whatsapp" />
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

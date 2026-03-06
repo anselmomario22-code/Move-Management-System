@@ -177,20 +177,13 @@ export default function Onboarding() {
                     <span className="text-xs text-muted-foreground">{t("register.sameAsPhone")}</span>
                   </label>
                 </div>
-                {!whatsappSameAsPhone && (
-                  <PhoneCountrySelector
-                    selectedCountry={whatsappCountry}
-                    onCountryChange={setWhatsappCountry}
-                    phone={whatsappValue}
-                    onPhoneChange={setWhatsappValue}
-                    data-testid="input-whatsapp"
-                  />
-                )}
-                {whatsappSameAsPhone && (
-                  <p className="text-xs text-muted-foreground italic">
-                    {form.getValues("phone") ? getFullPhoneNumber(form.getValues("phone") || "", phoneCountry) : "—"}
-                  </p>
-                )}
+                <PhoneCountrySelector
+                  selectedCountry={whatsappCountry}
+                  onCountryChange={setWhatsappCountry}
+                  phone={whatsappValue}
+                  onPhoneChange={setWhatsappValue}
+                  data-testid="input-whatsapp"
+                />
               </div>
 
               {role === "driver" && (

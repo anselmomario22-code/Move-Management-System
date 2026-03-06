@@ -761,18 +761,13 @@ export default function Landing() {
                       <span className="text-xs text-muted-foreground">{t("register.sameAsPhone")}</span>
                     </label>
                   </div>
-                  {!quoteWhatsappSameAsPhone && (
-                    <PhoneCountrySelector
-                      selectedCountry={quoteWhatsappCountry}
-                      onCountryChange={setQuoteWhatsappCountry}
-                      phone={quoteForm.whatsapp}
-                      onPhoneChange={(val) => setQuoteForm({ ...quoteForm, whatsapp: val })}
-                      data-testid="input-quote-whatsapp"
-                    />
-                  )}
-                  {quoteWhatsappSameAsPhone && (
-                    <p className="text-xs text-muted-foreground italic">{quoteForm.phone ? getFullPhoneNumber(quoteForm.phone, quotePhoneCountry) : "—"}</p>
-                  )}
+                  <PhoneCountrySelector
+                    selectedCountry={quoteWhatsappCountry}
+                    onCountryChange={setQuoteWhatsappCountry}
+                    phone={quoteForm.whatsapp}
+                    onPhoneChange={(val) => setQuoteForm({ ...quoteForm, whatsapp: val })}
+                    data-testid="input-quote-whatsapp"
+                  />
                 </div>
 
                 <div className="grid sm:grid-cols-2 gap-4">

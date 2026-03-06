@@ -477,18 +477,13 @@ export default function Register() {
                   <span className="text-xs text-muted-foreground">{t("register.sameAsPhone")}</span>
                 </label>
               </div>
-              {!whatsappSameAsPhone && (
-                <PhoneCountrySelector
-                  selectedCountry={whatsappCountry}
-                  onCountryChange={setWhatsappCountry}
-                  phone={whatsapp}
-                  onPhoneChange={setWhatsapp}
-                  data-testid="input-register-whatsapp"
-                />
-              )}
-              {whatsappSameAsPhone && (
-                <p className="text-xs text-muted-foreground italic">{phone ? getFullPhoneNumber(phone, phoneCountry) : "—"}</p>
-              )}
+              <PhoneCountrySelector
+                selectedCountry={whatsappCountry}
+                onCountryChange={setWhatsappCountry}
+                phone={whatsapp}
+                onPhoneChange={setWhatsapp}
+                data-testid="input-register-whatsapp"
+              />
             </div>
 
             <div className="space-y-2">

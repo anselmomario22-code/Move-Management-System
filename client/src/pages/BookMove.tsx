@@ -1982,22 +1982,15 @@ export default function BookMove() {
                               <span className="text-xs text-muted-foreground">{t("register.sameAsPhone")}</span>
                             </label>
                           </div>
-                          {!guestWhatsappSameAsPhone && (
-                            <FormControl>
-                              <PhoneCountrySelector
-                                selectedCountry={guestWhatsappCountry}
-                                onCountryChange={setGuestWhatsappCountry}
-                                phone={field.value || ""}
-                                onPhoneChange={field.onChange}
-                                data-testid="input-guest-whatsapp"
-                              />
-                            </FormControl>
-                          )}
-                          {guestWhatsappSameAsPhone && (
-                            <p className="text-xs text-muted-foreground italic">
-                              {form.getValues("guestPhone") ? getFullPhoneNumber(form.getValues("guestPhone") || "", guestPhoneCountry) : "—"}
-                            </p>
-                          )}
+                          <FormControl>
+                            <PhoneCountrySelector
+                              selectedCountry={guestWhatsappCountry}
+                              onCountryChange={setGuestWhatsappCountry}
+                              phone={field.value || ""}
+                              onPhoneChange={field.onChange}
+                              data-testid="input-guest-whatsapp"
+                            />
+                          </FormControl>
                         </FormItem>
                       )}
                     />
