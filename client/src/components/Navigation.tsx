@@ -64,13 +64,13 @@ export function Navigation() {
                 <>
                   <div className="h-5 w-px bg-border hidden sm:block" />
                   <div className="hidden lg:flex items-center gap-0.5">
-                    {allAdminLinks.map((link) => {
+                    {adminLinks.map((link) => {
                       const active = location === link.href;
                       return (
                         <Link
                           key={link.href}
                           href={link.href}
-                          className={`flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
+                          className={`flex items-center gap-1.5 px-2 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
                             active
                               ? "bg-primary/10 text-primary border-b-2 border-primary"
                               : "text-muted-foreground hover:text-foreground hover:bg-muted"
@@ -82,6 +82,37 @@ export function Navigation() {
                         </Link>
                       );
                     })}
+                    {ultraAdminLinks.length > 0 && (
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <button
+                            className={`flex items-center gap-1 px-2 py-1.5 rounded-md text-xs font-medium transition-colors whitespace-nowrap ${
+                              ultraAdminLinks.some((l) => location === l.href)
+                                ? "bg-primary/10 text-primary border-b-2 border-primary"
+                                : "text-muted-foreground hover:text-foreground hover:bg-muted"
+                            }`}
+                            data-testid="nav-admin-more"
+                          >
+                            <BarChart3 className="w-3.5 h-3.5" />
+                            {t("nav.more") || "More"}
+                            <ChevronDown className="w-3 h-3 opacity-60" />
+                          </button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="end" className="w-48">
+                          {ultraAdminLinks.map((link) => (
+                            <DropdownMenuItem
+                              key={link.href}
+                              onClick={() => setLocation(link.href)}
+                              className={location === link.href ? "bg-primary/10 text-primary" : ""}
+                              data-testid={`nav-admin-${link.href.split("/").pop()}`}
+                            >
+                              <link.icon className="w-4 h-4 mr-2" />
+                              {link.label}
+                            </DropdownMenuItem>
+                          ))}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
+                    )}
                   </div>
 
                   <div className="lg:hidden">
