@@ -64,6 +64,24 @@ app.use((req, res, next) => {
 (async () => {
   await registerRoutes(httpServer, app);
 
+  try {
+    const { db } = await import("./db");
+    const { profiles, users } = await import("@shared/schema");
+    const { eq } = await import("drizzle-orm");
+    const adminUser = await db.query.users.findFirst({
+      where: eq(users.email, "mario@bnmgrp.com"),
+    });
+    if (adminUser) {
+      await db
+        .update(profiles)
+        .set({ adminLevel: "ultra" })
+        .where(eq(profiles.userId, adminUser.id));
+      log("Ensured mario@bnmgrp.com has ultra admin level");
+    }
+  } catch (e) {
+    console.error("Admin promotion startup check failed:", e);
+  }
+
   app.use((err: any, _req: Request, res: Response, next: NextFunction) => {
     const status = err.status || err.statusCode || 500;
     const message = err.message || "Internal Server Error";
