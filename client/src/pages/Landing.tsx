@@ -979,7 +979,7 @@ export default function Landing() {
                         data-testid="input-quote-pickup-city"
                       />
                     </div>
-                    {regional.hasStateField ? (
+                    {regional.hasStateField && (
                       <div className="space-y-1">
                         <Label className="text-xs text-muted-foreground">{regional.stateLabel}</Label>
                         <Input
@@ -989,29 +989,8 @@ export default function Landing() {
                           data-testid="input-quote-pickup-state"
                         />
                       </div>
-                    ) : (
-                      <div className="space-y-1">
-                        <Label className="text-xs text-muted-foreground">{regional.postalCodeLabel}</Label>
-                        <Input
-                          value={quoteForm.pickupPostalCode}
-                          onChange={(e) => setQuoteForm({ ...quoteForm, pickupPostalCode: applyPostalCodeMask(e.target.value) })}
-                          placeholder={regional.postalCodePlaceholder}
-                          data-testid="input-quote-pickup-postal"
-                        />
-                      </div>
                     )}
                   </div>
-                  {regional.hasStateField && (
-                    <div className="space-y-1">
-                      <Label className="text-xs text-muted-foreground">{regional.postalCodeLabel}</Label>
-                      <Input
-                        value={quoteForm.pickupPostalCode}
-                        onChange={(e) => setQuoteForm({ ...quoteForm, pickupPostalCode: applyPostalCodeMask(e.target.value) })}
-                        placeholder={regional.postalCodePlaceholder}
-                        data-testid="input-quote-pickup-postal"
-                      />
-                    </div>
-                  )}
                 </div>
 
                 <div className="space-y-3 p-4 border rounded-md">
@@ -1069,7 +1048,7 @@ export default function Landing() {
                         data-testid="input-quote-delivery-city"
                       />
                     </div>
-                    {regional.hasStateField ? (
+                    {regional.hasStateField && (
                       <div className="space-y-1">
                         <Label className="text-xs text-muted-foreground">{regional.stateLabel}</Label>
                         <Input
@@ -1079,29 +1058,8 @@ export default function Landing() {
                           data-testid="input-quote-delivery-state"
                         />
                       </div>
-                    ) : (
-                      <div className="space-y-1">
-                        <Label className="text-xs text-muted-foreground">{regional.postalCodeLabel}</Label>
-                        <Input
-                          value={quoteForm.deliveryPostalCode}
-                          onChange={(e) => setQuoteForm({ ...quoteForm, deliveryPostalCode: applyPostalCodeMask(e.target.value) })}
-                          placeholder={regional.postalCodePlaceholder}
-                          data-testid="input-quote-delivery-postal"
-                        />
-                      </div>
                     )}
                   </div>
-                  {regional.hasStateField && (
-                    <div className="space-y-1">
-                      <Label className="text-xs text-muted-foreground">{regional.postalCodeLabel}</Label>
-                      <Input
-                        value={quoteForm.deliveryPostalCode}
-                        onChange={(e) => setQuoteForm({ ...quoteForm, deliveryPostalCode: applyPostalCodeMask(e.target.value) })}
-                        placeholder={regional.postalCodePlaceholder}
-                        data-testid="input-quote-delivery-postal"
-                      />
-                    </div>
-                  )}
                 </div>
 
                 <Button
