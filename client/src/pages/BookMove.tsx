@@ -233,6 +233,7 @@ export default function BookMove() {
   const helpersCount = form.watch("helpersCount");
   const itemCount = form.watch("itemCount");
   const isImmediate = form.watch("isImmediate");
+  const scheduledDateValue = form.watch("scheduledDate");
   const [priceCurrency, setPriceCurrency] = useState(getUserCurrencyCode());
   const [helperFeeEach, setHelperFeeEach] = useState(0);
   const [helperCurrency, setHelperCurrency] = useState(getUserCurrencyCode());
@@ -2182,9 +2183,15 @@ export default function BookMove() {
                           {form.getValues("dropoffAddress")}, {form.getValues("dropoffNumber")}{form.getValues("dropoffComplement") ? ` - ${form.getValues("dropoffComplement")}` : ""}
                         </p>
                       </div>
-                      <div className="space-y-1 p-3 bg-muted/30 rounded-lg">
+                      <div className={`space-y-1 p-3 rounded-lg ${!isImmediate && !scheduledDateValue ? "bg-destructive/10 border border-destructive/30" : "bg-muted/30"}`}>
                         <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.when")}</span>
-                        <p className="font-medium">{isImmediate ? t("booking.asap") : form.getValues("scheduledDate") || t("booking.notSet")}</p>
+                        {isImmediate ? (
+                          <p className="font-medium">{t("booking.asap")}</p>
+                        ) : scheduledDateValue ? (
+                          <p className="font-medium">{scheduledDateValue}</p>
+                        ) : (
+                          <p className="font-medium text-destructive" data-testid="text-date-required">{t("booking.dateRequired")}</p>
+                        )}
                       </div>
                       {(form.getValues("receiverName") || form.getValues("receiverPhone")) && (
                         <div className="space-y-1 p-3 bg-muted/30 rounded-lg sm:col-span-2">
@@ -2784,7 +2791,7 @@ export default function BookMove() {
                         <Button
                           type="submit"
                           size="lg"
-                          disabled={createMove.isPending}
+                          disabled={createMove.isPending || (!isImmediate && !scheduledDateValue)}
                           className="px-8"
                           data-testid="button-confirm"
                         >

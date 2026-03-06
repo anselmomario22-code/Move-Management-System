@@ -38,14 +38,20 @@ export function useCreateMove() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: async (data: InsertMove) => {
-      const validated = api.moves.create.input.parse(data);
+      const body: any = { ...data };
+      if (body.scheduledDate instanceof Date) {
+        body.scheduledDate = body.scheduledDate.toISOString();
+      }
       const res = await fetch(api.moves.create.path, {
         method: api.moves.create.method,
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(validated),
+        body: JSON.stringify(body),
         credentials: "include",
       });
-      if (!res.ok) throw new Error("Failed to create move");
+      if (!res.ok) {
+        const errorData = await res.json().catch(() => ({}));
+        throw new Error(errorData.message || "Failed to create move");
+      }
       return api.moves.create.responses[201].parse(await res.json());
     },
     onSuccess: () => {

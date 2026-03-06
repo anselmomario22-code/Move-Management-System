@@ -2374,7 +2374,14 @@ export async function registerRoutes(
     }
 
     try {
-      const input = api.moves.create.input.parse(req.body);
+      const body = { ...req.body };
+      if (typeof body.scheduledDate === "string" && body.scheduledDate) {
+        body.scheduledDate = new Date(body.scheduledDate);
+      }
+      if (body.scheduledDate === null || body.scheduledDate === "") {
+        body.scheduledDate = undefined;
+      }
+      const input = api.moves.create.input.parse(body);
       
       let price = input.price;
       if (!price) {
@@ -2402,7 +2409,8 @@ export async function registerRoutes(
       if (err instanceof z.ZodError) {
         return res.status(400).json({ message: err.errors[0].message });
       }
-      throw err;
+      console.error("Move creation error:", err);
+      return res.status(500).json({ message: t("common.error", req) });
     }
   });
 
