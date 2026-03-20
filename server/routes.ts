@@ -121,6 +121,7 @@ async function seedVehicleTypes() {
       { type: 'light_truck' as const, name: 'Light Truck', description: 'Home moves, large items', maxWeight: 2000, maxVolume: '4m x 2m x 2m', basePrice: 5000, pricePerKm: 300, icon: 'truck' },
       { type: 'medium_truck' as const, name: 'Medium Truck', description: 'Full home relocations', maxWeight: 5000, maxVolume: '6m x 2.5m x 2.5m', basePrice: 8000, pricePerKm: 400, icon: 'truck' },
       { type: 'heavy_truck' as const, name: 'Heavy Truck', description: 'Commercial, industrial', maxWeight: 10000, maxVolume: '8m x 2.5m x 3m', basePrice: 15000, pricePerKm: 600, icon: 'truck' },
+      { type: 'refrigerated_van' as const, name: 'Refrigerated Van', description: 'Temperature-controlled, perishable goods', maxWeight: 2000, maxVolume: '4m x 1.8m x 1.8m', basePrice: 8000, pricePerKm: 450, icon: 'truck' },
       { type: 'freezer' as const, name: 'Freezer', description: 'Temperature-controlled, frozen goods', maxWeight: 3000, maxVolume: '5m x 2m x 2.2m', basePrice: 10000, pricePerKm: 500, icon: 'truck' },
     ];
     
@@ -130,19 +131,18 @@ async function seedVehicleTypes() {
     console.log('Seeded vehicle types');
   } else {
     const existingTypes = await storage.getVehicleTypes();
-    const hasFreezer = existingTypes.some(v => v.type === 'freezer');
-    if (!hasFreezer) {
-      await db.insert(vehicleTypes).values({
-        type: 'freezer' as any,
-        name: 'Freezer',
-        description: 'Temperature-controlled, frozen goods',
-        maxWeight: 3000,
-        maxVolume: '5m x 2m x 2.2m',
-        basePrice: 10000,
-        pricePerKm: 500,
-        icon: 'truck',
-      });
-      console.log('Seeded freezer vehicle type');
+    const missingTypes: Array<{ type: string; name: string; description: string; maxWeight: number; maxVolume: string; basePrice: number; pricePerKm: number; icon: string }> = [];
+    
+    if (!existingTypes.some(v => v.type === 'refrigerated_van')) {
+      missingTypes.push({ type: 'refrigerated_van', name: 'Refrigerated Van', description: 'Temperature-controlled, perishable goods', maxWeight: 2000, maxVolume: '4m x 1.8m x 1.8m', basePrice: 8000, pricePerKm: 450, icon: 'truck' });
+    }
+    if (!existingTypes.some(v => v.type === 'freezer')) {
+      missingTypes.push({ type: 'freezer', name: 'Freezer', description: 'Temperature-controlled, frozen goods', maxWeight: 3000, maxVolume: '5m x 2m x 2.2m', basePrice: 10000, pricePerKm: 500, icon: 'truck' });
+    }
+    
+    for (const vt of missingTypes) {
+      await db.insert(vehicleTypes).values(vt as any);
+      console.log(`Seeded missing vehicle type: ${vt.type}`);
     }
   }
 }
