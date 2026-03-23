@@ -1367,7 +1367,10 @@ export default function BookMove() {
                             <span>{t("booking.estimatedTime")}</span>
                           </div>
                         </div>
-                        <p className="text-xs text-muted-foreground/70 italic mt-1" data-testid="text-traffic-disclaimer">* Tempo estimado sem considerar o trânsito local</p>
+                        <div className="bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg p-3 mt-2" data-testid="text-traffic-disclaimer">
+                          <p className="text-xs text-amber-800 dark:text-amber-200 font-medium mb-1">{t("booking.disclaimerTitle")}</p>
+                          <p className="text-xs text-amber-700 dark:text-amber-300 leading-relaxed">{t("booking.disclaimerText")}</p>
+                        </div>
                       </div>
                     )}
 
