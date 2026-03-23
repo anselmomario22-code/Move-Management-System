@@ -16,7 +16,7 @@ import { randomUUID } from "crypto";
 import bcrypt from "bcryptjs";
 import cors from "cors";
 import jwt from "jsonwebtoken";
-import { sendVerificationEmail, sendWelcomeEmail, sendQuoteRequestEmail, sendPasswordResetEmail, getEmailLanguage, sendDriverAccountCreatedEmail, sendDriverDocumentsSubmittedEmail, sendDriverApprovedEmail, sendDriverRejectedEmail, sendNewDriverNotificationToAdmin } from "./email";
+import { sendVerificationEmail, sendWelcomeEmail, sendQuoteRequestEmail, sendPasswordResetEmail, getEmailLanguage, sendDriverAccountCreatedEmail, sendDriverDocumentsSubmittedEmail, sendDriverApprovedEmail, sendDriverRejectedEmail, sendNewDriverNotificationToAdmin, sendOrderEditedNotificationToDriver } from "./email";
 import { t } from "./i18n";
 import * as paymentService from "./services/payment";
 
@@ -2653,6 +2653,114 @@ export async function registerRoutes(
       refundAmount,
       feeApplied 
     });
+  });
+
+  app.patch("/api/moves/:id/edit", isAuthenticated, async (req: any, res) => {
+    const userId = req.user.claims.sub;
+    const allProfiles = await storage.getProfilesByUserId(userId);
+    const id = parseInt(req.params.id);
+
+    if (!allProfiles || allProfiles.length === 0) {
+      return res.status(403).json({ message: "Profile required" });
+    }
+
+    const move = await storage.getMove(id);
+    if (!move) return res.status(404).json({ message: t("move.notFound", req) });
+
+    const isOwner = allProfiles.some(p => p.id === move.customerId);
+    if (!isOwner) {
+      return res.status(403).json({ message: "You can only edit your own orders" });
+    }
+
+    if (!['pending', 'accepted'].includes(move.status)) {
+      return res.status(400).json({ message: "Can only edit active orders" });
+    }
+
+    if (move.createdAt) {
+      const diffMinutes = (Date.now() - new Date(move.createdAt).getTime()) / (1000 * 60);
+      if (diffMinutes > 30) {
+        return res.status(400).json({ message: "edit_window_expired" });
+      }
+    }
+
+    try {
+      const editSchema = z.object({
+        description: z.string().optional(),
+        itemCount: z.number().min(1).optional(),
+        requiresHelper: z.boolean().optional(),
+        helpersCount: z.number().min(0).optional(),
+        receiverName: z.string().optional().nullable(),
+        receiverPhone: z.string().optional().nullable(),
+        receiverEmail: z.string().optional().nullable(),
+        pickupContactName: z.string().optional().nullable(),
+        pickupContactPhone: z.string().optional().nullable(),
+        pickupContactEmail: z.string().optional().nullable(),
+        pickupDetails: z.string().optional().nullable(),
+        dropoffDetails: z.string().optional().nullable(),
+        scheduledDate: z.string().optional().nullable(),
+        isImmediate: z.boolean().optional(),
+        deliveryNotes: z.string().optional().nullable(),
+      });
+
+      const input = editSchema.parse(req.body);
+      const updates: any = {};
+
+      if (input.description !== undefined) updates.description = input.description;
+      if (input.itemCount !== undefined) updates.itemCount = input.itemCount;
+      if (input.requiresHelper !== undefined) updates.requiresHelper = input.requiresHelper;
+      if (input.helpersCount !== undefined) updates.helpersCount = input.helpersCount;
+      if (input.receiverName !== undefined) updates.receiverName = input.receiverName;
+      if (input.receiverPhone !== undefined) updates.receiverPhone = input.receiverPhone;
+      if (input.receiverEmail !== undefined) updates.receiverEmail = input.receiverEmail;
+      if (input.pickupContactName !== undefined) updates.pickupContactName = input.pickupContactName;
+      if (input.pickupContactPhone !== undefined) updates.pickupContactPhone = input.pickupContactPhone;
+      if (input.pickupContactEmail !== undefined) updates.pickupContactEmail = input.pickupContactEmail;
+      if (input.pickupDetails !== undefined) updates.pickupDetails = input.pickupDetails;
+      if (input.dropoffDetails !== undefined) updates.dropoffDetails = input.dropoffDetails;
+      if (input.deliveryNotes !== undefined) updates.deliveryNotes = input.deliveryNotes;
+      if (input.scheduledDate !== undefined) {
+        updates.scheduledDate = input.scheduledDate ? new Date(input.scheduledDate) : null;
+      }
+      if (input.isImmediate !== undefined) updates.isImmediate = input.isImmediate;
+
+      if (Object.keys(updates).length === 0) {
+        return res.status(400).json({ message: "No changes provided" });
+      }
+
+      const updated = await storage.updateMove(id, updates);
+
+      if (move.driverId && move.driver?.user) {
+        try {
+          const driverUser = move.driver.user;
+          if (driverUser?.email) {
+            const driverProfile = move.driver;
+            const lang = getEmailLanguage(driverProfile.countryCode || move.countryCode || undefined);
+            const customerUser = move.customer?.user;
+            const customerName = customerUser
+              ? `${customerUser.firstName || ''} ${customerUser.lastName || ''}`.trim()
+              : "Cliente";
+            const changedFields = Object.keys(updates);
+            await sendOrderEditedNotificationToDriver({
+              driverEmail: driverUser.email,
+              driverName: driverUser.firstName || "Motorista",
+              customerName,
+              orderNumber: move.orderNumber || `#${move.id}`,
+              changedFields,
+              lang,
+            });
+          }
+        } catch (emailErr) {
+          console.error("Error sending edit notification to driver:", emailErr);
+        }
+      }
+
+      res.json(stripBase64FromMove(updated));
+    } catch (err) {
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: err.errors[0].message });
+      }
+      throw err;
+    }
   });
 
   // === Stats ===

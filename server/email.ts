@@ -885,6 +885,152 @@ export async function sendDriverRejectedEmail(
   }
 }
 
+export async function sendOrderEditedNotificationToDriver(data: {
+  driverEmail: string;
+  driverName: string;
+  customerName: string;
+  orderNumber: string;
+  changedFields: string[];
+  lang: EmailLang;
+}): Promise<boolean> {
+  if (!process.env.SMTP_USER || !process.env.SMTP_PASS) {
+    console.log(`[email] SMTP not configured. Skipping order edit notification for driver ${data.driverName}`);
+    return false;
+  }
+
+  const fieldLabels: Record<EmailLang, Record<string, string>> = {
+    pt: {
+      description: "Descrição",
+      itemCount: "Quantidade de itens",
+      requiresHelper: "Ajudante necessário",
+      helpersCount: "Número de ajudantes",
+      receiverName: "Nome do destinatário",
+      receiverPhone: "Telefone do destinatário",
+      receiverEmail: "E-mail do destinatário",
+      pickupContactName: "Nome do contato de coleta",
+      pickupContactPhone: "Telefone do contato de coleta",
+      pickupContactEmail: "E-mail do contato de coleta",
+      pickupDetails: "Detalhes do local de coleta",
+      dropoffDetails: "Detalhes do local de entrega",
+      scheduledDate: "Data agendada",
+      isImmediate: "Envio imediato",
+      deliveryNotes: "Notas de entrega",
+    },
+    en: {
+      description: "Description",
+      itemCount: "Item count",
+      requiresHelper: "Helper required",
+      helpersCount: "Number of helpers",
+      receiverName: "Receiver name",
+      receiverPhone: "Receiver phone",
+      receiverEmail: "Receiver email",
+      pickupContactName: "Pickup contact name",
+      pickupContactPhone: "Pickup contact phone",
+      pickupContactEmail: "Pickup contact email",
+      pickupDetails: "Pickup location details",
+      dropoffDetails: "Dropoff location details",
+      scheduledDate: "Scheduled date",
+      isImmediate: "Immediate delivery",
+      deliveryNotes: "Delivery notes",
+    },
+    ar: {
+      description: "الوصف",
+      itemCount: "عدد العناصر",
+      requiresHelper: "مساعد مطلوب",
+      helpersCount: "عدد المساعدين",
+      receiverName: "اسم المستلم",
+      receiverPhone: "هاتف المستلم",
+      receiverEmail: "بريد المستلم",
+      pickupContactName: "اسم جهة الاستلام",
+      pickupContactPhone: "هاتف جهة الاستلام",
+      pickupContactEmail: "بريد جهة الاستلام",
+      pickupDetails: "تفاصيل موقع الاستلام",
+      dropoffDetails: "تفاصيل موقع التسليم",
+      scheduledDate: "التاريخ المحدد",
+      isImmediate: "تسليم فوري",
+      deliveryNotes: "ملاحظات التسليم",
+    },
+    es: {
+      description: "Descripción",
+      itemCount: "Cantidad de ítems",
+      requiresHelper: "Ayudante requerido",
+      helpersCount: "Número de ayudantes",
+      receiverName: "Nombre del destinatario",
+      receiverPhone: "Teléfono del destinatario",
+      receiverEmail: "Correo del destinatario",
+      pickupContactName: "Nombre del contacto de recogida",
+      pickupContactPhone: "Teléfono del contacto de recogida",
+      pickupContactEmail: "Correo del contacto de recogida",
+      pickupDetails: "Detalles del lugar de recogida",
+      dropoffDetails: "Detalles del lugar de entrega",
+      scheduledDate: "Fecha programada",
+      isImmediate: "Envío inmediato",
+      deliveryNotes: "Notas de entrega",
+    },
+  };
+
+  const subjects: Record<EmailLang, string> = {
+    pt: `Pedido ${data.orderNumber} foi alterado pelo cliente`,
+    en: `Order ${data.orderNumber} was modified by the customer`,
+    ar: `تم تعديل الطلب ${data.orderNumber} من قبل العميل`,
+    es: `Pedido ${data.orderNumber} fue modificado por el cliente`,
+  };
+
+  const greetings: Record<EmailLang, string> = {
+    pt: `Olá, ${data.driverName}!`,
+    en: `Hello, ${data.driverName}!`,
+    ar: `مرحبًا، ${data.driverName}!`,
+    es: `¡Hola, ${data.driverName}!`,
+  };
+
+  const bodyText: Record<EmailLang, string> = {
+    pt: `O cliente <strong>${data.customerName}</strong> realizou alterações no pedido <strong>${data.orderNumber}</strong>. Confira abaixo os campos que foram atualizados:`,
+    en: `The customer <strong>${data.customerName}</strong> made changes to order <strong>${data.orderNumber}</strong>. See below the fields that were updated:`,
+    ar: `قام العميل <strong>${data.customerName}</strong> بإجراء تعديلات على الطلب <strong>${data.orderNumber}</strong>. تحقق من الحقول المحدثة أدناه:`,
+    es: `El cliente <strong>${data.customerName}</strong> realizó cambios en el pedido <strong>${data.orderNumber}</strong>. Consulte a continuación los campos que se actualizaron:`,
+  };
+
+  const labels = fieldLabels[data.lang] || fieldLabels.pt;
+  const changedFieldsHtml = data.changedFields
+    .map(f => `<li style="padding: 4px 0; color: #555;">${labels[f] || f}</li>`)
+    .join("");
+
+  try {
+    await transporter.sendMail({
+      from: `"${APP_NAME}" <${FROM_EMAIL}>`,
+      to: data.driverEmail,
+      subject: `${APP_NAME} - ${subjects[data.lang] || subjects.pt}`,
+      html: wrapEmailHtml(`
+        ${emailHeader()}
+        <div style="padding: 30px 0;">
+          <h2 style="color: #333; font-size: 20px;">${greetings[data.lang] || greetings.pt}</h2>
+          <p style="color: #555; font-size: 16px; line-height: 1.6;">
+            ${bodyText[data.lang] || bodyText.pt}
+          </p>
+          <ul style="margin: 20px 0; padding-left: 20px;">
+            ${changedFieldsHtml}
+          </ul>
+          <p style="color: #555; font-size: 14px; margin-top: 20px;">
+            ${data.lang === "pt" ? "Acesse a plataforma para ver os detalhes atualizados." :
+              data.lang === "es" ? "Acceda a la plataforma para ver los detalles actualizados." :
+              data.lang === "ar" ? "قم بالوصول إلى المنصة لعرض التفاصيل المحدثة." :
+              "Access the platform to see the updated details."}
+          </p>
+        </div>
+        ${emailFooter(data.lang === "pt" ? "Seu parceiro logístico" :
+          data.lang === "es" ? "Tu socio logístico" :
+          data.lang === "ar" ? "شريكك اللوجستي" :
+          "Your logistics partner")}
+      `, data.lang),
+    });
+    console.log(`[email] Order edit notification sent to driver ${data.driverEmail} for order ${data.orderNumber}`);
+    return true;
+  } catch (error) {
+    console.error(`[email] Failed to send order edit notification:`, error);
+    return false;
+  }
+}
+
 export async function sendNewDriverNotificationToAdmin(
   driverName: string,
   driverEmail: string,

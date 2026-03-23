@@ -1,3 +1,4 @@
+import { useState, useEffect, useRef, useCallback } from "react";
 import { useMoves } from "@/hooks/use-moves";
 import { MoveCard } from "@/components/MoveCard";
 import { Button } from "@/components/ui/button";
@@ -52,6 +53,30 @@ export default function CustomerDashboard() {
   const { data: profile } = useProfile();
   const { data: moves, isLoading } = useMoves();
   const { t } = useTranslation();
+  const [activeTab, setActiveTab] = useState("overview");
+  const [scrollToMoveId, setScrollToMoveId] = useState<number | null>(null);
+
+  const handleRecentOrderClick = useCallback((moveId: number) => {
+    setActiveTab("orders");
+    setScrollToMoveId(moveId);
+  }, []);
+
+  useEffect(() => {
+    if (scrollToMoveId && activeTab === "orders") {
+      const timer = setTimeout(() => {
+        const el = document.querySelector(`[data-testid="move-card-${scrollToMoveId}"]`);
+        if (el) {
+          el.scrollIntoView({ behavior: "smooth", block: "center" });
+          el.classList.add("ring-2", "ring-primary", "ring-offset-2");
+          setTimeout(() => {
+            el.classList.remove("ring-2", "ring-primary", "ring-offset-2");
+          }, 2000);
+        }
+        setScrollToMoveId(null);
+      }, 150);
+      return () => clearTimeout(timer);
+    }
+  }, [scrollToMoveId, activeTab]);
 
   const { data: stats } = useQuery<CustomerStats>({
     queryKey: ["/api/dashboard/customer-stats"],
@@ -269,7 +294,7 @@ export default function CustomerDashboard() {
         ))}
       </div>
 
-      <Tabs defaultValue="overview" className="space-y-6">
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
         <TabsList className="bg-muted/50 p-1 rounded-md">
           <TabsTrigger
             value="overview"
@@ -323,8 +348,12 @@ export default function CustomerDashboard() {
                     {recentMoves.map((move) => (
                       <div
                         key={move.id}
-                        className="p-3 rounded-md bg-muted/30 border border-border/40 space-y-2"
+                        className="p-3 rounded-md bg-muted/30 border border-border/40 space-y-2 cursor-pointer hover:bg-muted/50 hover:border-primary/30 transition-all duration-200"
                         data-testid={`recent-order-${move.id}`}
+                        onClick={() => handleRecentOrderClick(move.id)}
+                        role="button"
+                        tabIndex={0}
+                        onKeyDown={(e) => { if (e.key === "Enter") handleRecentOrderClick(move.id); }}
                       >
                         <div className="flex items-center justify-between">
                           <div className="flex items-center gap-1.5 text-xs font-semibold text-primary">
@@ -478,7 +507,7 @@ export default function CustomerDashboard() {
             {activeMoves && activeMoves.length > 0 ? (
               <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {activeMoves.map((move) => (
-                  <MoveCard key={move.id} move={move} showTrack />
+                  <MoveCard key={move.id} move={move} showTrack showEdit />
                 ))}
               </div>
             ) : (

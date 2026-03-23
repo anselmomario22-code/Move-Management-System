@@ -3,7 +3,7 @@ import { Card, CardContent, CardFooter, CardHeader } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { differenceInMinutes } from "date-fns";
-import { MapPin, Calendar, Package, ArrowRight, Truck, Clock, User, Navigation, X, ExternalLink, CreditCard, CheckCircle2, AlertTriangle, ChevronDown, ChevronUp, Camera, Route, Timer, Users, FileText, Ruler, Layers, Phone, Mail, Hash } from "lucide-react";
+import { MapPin, Calendar, Package, ArrowRight, Truck, Clock, User, Navigation, X, ExternalLink, CreditCard, CheckCircle2, AlertTriangle, ChevronDown, ChevronUp, Camera, Route, Timer, Users, FileText, Ruler, Layers, Phone, Mail, Hash, Pencil, Info } from "lucide-react";
 import { formatShortDate, formatDate } from "@/lib/date-format";
 import { useLocation } from "wouter";
 import type { MoveWithDetails } from "@shared/schema";
@@ -11,6 +11,7 @@ import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { PaymentDialog } from "./PaymentDialog";
+import { EditOrderDialog } from "./EditOrderDialog";
 import { formatCurrency, getUserCurrencyCode } from "@/lib/currency";
 import { useTranslation, tVehicleName } from "@/lib/i18n";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
@@ -22,6 +23,7 @@ interface MoveCardProps {
   actionLabel?: string;
   actionVariant?: "default" | "secondary" | "destructive" | "outline";
   showTrack?: boolean;
+  showEdit?: boolean;
 }
 
 const statusColors: Record<string, string> = {
@@ -32,12 +34,14 @@ const statusColors: Record<string, string> = {
   cancelled: "bg-red-100 text-red-700 border-red-200",
 };
 
-export function MoveCard({ move, isDriverView, onAction, actionLabel, actionVariant = "default", showTrack = false }: MoveCardProps) {
+export function MoveCard({ move, isDriverView, onAction, actionLabel, actionVariant = "default", showTrack = false, showEdit = false }: MoveCardProps) {
   const [, setLocation] = useLocation();
   const { toast } = useToast();
   const { t } = useTranslation();
   const [paymentOpen, setPaymentOpen] = useState(false);
   const [cancelDialogOpen, setCancelDialogOpen] = useState(false);
+  const [editBlockedDialogOpen, setEditBlockedDialogOpen] = useState(false);
+  const [editDialogOpen, setEditDialogOpen] = useState(false);
   const [detailsExpanded, setDetailsExpanded] = useState(false);
   const displayDate = move.scheduledDate || move.createdAt;
 
@@ -441,8 +445,29 @@ export function MoveCard({ move, isDriverView, onAction, actionLabel, actionVari
         )}
       </CardContent>
 
-      {(onAction && actionLabel) || showTrack || canCancel || showPayment ? (
+      {(onAction && actionLabel) || showTrack || canCancel || showPayment || (showEdit && canCancel) ? (
         <CardFooter className="p-4 sm:p-5 bg-muted/10 border-t border-border/50 gap-2 flex-wrap">
+          {showEdit && canCancel && (
+            <Button
+              className="flex-1 font-semibold"
+              variant="outline"
+              onClick={() => {
+                const editWindowMinutes = 30;
+                const minSinceCreation = move.createdAt
+                  ? differenceInMinutes(new Date(), new Date(move.createdAt))
+                  : 0;
+                if (minSinceCreation > editWindowMinutes) {
+                  setEditBlockedDialogOpen(true);
+                } else {
+                  setEditDialogOpen(true);
+                }
+              }}
+              data-testid={`button-edit-${move.id}`}
+            >
+              <Pencil className="w-4 h-4 mr-2" />
+              {t("common.edit")}
+            </Button>
+          )}
           {showTrack && (move.status === 'accepted' || move.status === 'in_progress') && (
             <Button 
               className="flex-1 font-semibold"
@@ -500,6 +525,7 @@ export function MoveCard({ move, isDriverView, onAction, actionLabel, actionVari
       ) : null}
 
       <PaymentDialog move={move} open={paymentOpen} onOpenChange={setPaymentOpen} />
+      <EditOrderDialog move={move} open={editDialogOpen} onOpenChange={setEditDialogOpen} />
 
       <Dialog open={cancelDialogOpen} onOpenChange={setCancelDialogOpen}>
         <DialogContent data-testid="cancel-confirmation-dialog">
@@ -556,6 +582,34 @@ export function MoveCard({ move, isDriverView, onAction, actionLabel, actionVari
               data-testid="button-confirm-cancel"
             >
               {cancelMutation.isPending ? t("moveCard.cancelling") : t("cancel.confirmCancel")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={editBlockedDialogOpen} onOpenChange={setEditBlockedDialogOpen}>
+        <DialogContent data-testid="edit-blocked-dialog">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <Info className="w-5 h-5 text-amber-500" />
+              {t("editOrder.blockedTitle")}
+            </DialogTitle>
+            <DialogDescription>
+              {t("editOrder.blockedDescription")}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="p-4 rounded-md bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800">
+            <p className="text-sm text-amber-700 dark:text-amber-400">
+              {t("editOrder.blockedInfo")}
+            </p>
+          </div>
+          <DialogFooter>
+            <Button
+              variant="outline"
+              onClick={() => setEditBlockedDialogOpen(false)}
+              data-testid="button-edit-blocked-close"
+            >
+              {t("common.close")}
             </Button>
           </DialogFooter>
         </DialogContent>
