@@ -1,4 +1,4 @@
-import { format } from "date-fns";
+import { format, isToday } from "date-fns";
 
 export const DATE_FORMAT_HINT = "DD-MM-YYYY";
 export const DATETIME_FORMAT_HINT = "DD-MM-YYYY, HH:MM";
@@ -39,6 +39,20 @@ export function formatShortDate(date: string | Date | null | undefined): string 
     const d = typeof date === "string" ? new Date(date) : date;
     if (isNaN(d.getTime())) return "";
     return format(d, "dd-MM-yyyy HH:mm");
+  } catch {
+    return "";
+  }
+}
+
+export function formatDateSmart(date: string | Date | null | undefined): string {
+  if (!date) return "";
+  try {
+    const d = typeof date === "string" ? new Date(date) : date;
+    if (isNaN(d.getTime())) return "";
+    if (isToday(d)) {
+      return `HOJE ${format(d, "HH:mm")}`;
+    }
+    return format(d, "dd-MM-yyyy");
   } catch {
     return "";
   }

@@ -2262,9 +2262,15 @@ export default function BookMove() {
                         <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.vehicle")}</span>
                         <p className="font-medium">{selectedVehicle ? tVehicleName(selectedVehicle.type) : selectedVehicle?.name}</p>
                       </div>
-                      <div className="space-y-1 p-3 bg-muted/30 rounded-lg">
-                        <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.items")}</span>
-                        <p className="font-medium">{itemCount} {t("booking.item")}</p>
+                      <div className={`space-y-1 p-3 rounded-lg ${!isImmediate && !scheduledDateValue ? "bg-destructive/10 border border-destructive/30" : "bg-muted/30"}`}>
+                        <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.when")}</span>
+                        {isImmediate ? (
+                          <p className="font-medium">{t("booking.asap")}</p>
+                        ) : scheduledDateValue ? (
+                          <p className="font-medium">{scheduledDateValue}</p>
+                        ) : (
+                          <p className="font-medium text-destructive" data-testid="text-date-required">{t("booking.dateRequired")}</p>
+                        )}
                       </div>
                       <div className="space-y-1 p-3 bg-muted/30 rounded-lg">
                         <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.from")}</span>
@@ -2278,16 +2284,43 @@ export default function BookMove() {
                           {form.getValues("dropoffAddress")}, {form.getValues("dropoffNumber")}{form.getValues("dropoffComplement") ? ` - ${form.getValues("dropoffComplement")}` : ""}
                         </p>
                       </div>
-                      <div className={`space-y-1 p-3 rounded-lg ${!isImmediate && !scheduledDateValue ? "bg-destructive/10 border border-destructive/30" : "bg-muted/30"}`}>
-                        <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.when")}</span>
-                        {isImmediate ? (
-                          <p className="font-medium">{t("booking.asap")}</p>
-                        ) : scheduledDateValue ? (
-                          <p className="font-medium">{scheduledDateValue}</p>
-                        ) : (
-                          <p className="font-medium text-destructive" data-testid="text-date-required">{t("booking.dateRequired")}</p>
-                        )}
+                      {routeDistance && (
+                        <div className="space-y-1 p-3 bg-muted/30 rounded-lg">
+                          <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.estimatedDistance")}</span>
+                          <p className="font-medium">{routeDistance} km</p>
+                        </div>
+                      )}
+                      {routeDuration && (
+                        <div className="space-y-1 p-3 bg-muted/30 rounded-lg">
+                          <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.estimatedDuration")}</span>
+                          <p className="font-medium">
+                            {routeDuration >= 60
+                              ? `${Math.floor(routeDuration / 60)}${t("booking.hours")} ${routeDuration % 60}${t("booking.minutes")}`
+                              : `${routeDuration} ${t("booking.minutes")}`}
+                          </p>
+                        </div>
+                      )}
+                      <div className="space-y-1 p-3 bg-muted/30 rounded-lg">
+                        <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.items")}</span>
+                        <p className="font-medium">{itemCount} {t("booking.item")}</p>
                       </div>
+                      {form.getValues("description") && (
+                        <div className="space-y-1 p-3 bg-muted/30 rounded-lg sm:col-span-2">
+                          <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.whatMoving")}</span>
+                          <p className="font-medium text-sm">{form.getValues("description")}</p>
+                        </div>
+                      )}
+                      {(form.getValues("cargoWeightKg") || form.getValues("cargoLengthCm") || form.getValues("cargoWidthCm") || form.getValues("cargoHeightCm")) && (
+                        <div className="space-y-1 p-3 bg-muted/30 rounded-lg sm:col-span-2">
+                          <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.cargoDetails")}</span>
+                          <div className="flex flex-wrap gap-3 text-sm">
+                            {form.getValues("cargoWeightKg") ? <span>{form.getValues("cargoWeightKg")} kg</span> : null}
+                            {form.getValues("cargoLengthCm") ? <span>{form.getValues("cargoLengthCm")} cm (C)</span> : null}
+                            {form.getValues("cargoWidthCm") ? <span>{form.getValues("cargoWidthCm")} cm (L)</span> : null}
+                            {form.getValues("cargoHeightCm") ? <span>{form.getValues("cargoHeightCm")} cm (A)</span> : null}
+                          </div>
+                        </div>
+                      )}
                       {(form.getValues("pickupContactName") || form.getValues("pickupContactPhone") || form.getValues("pickupContactEmail")) && (
                         <div className="space-y-1 p-3 bg-muted/30 rounded-lg sm:col-span-2" data-testid="review-pickup-contact-info">
                           <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.pickupContactInfo")}</span>
@@ -2324,6 +2357,13 @@ export default function BookMove() {
                         {helperFeeEach > 0 && (
                           <p className="text-xs opacity-80">{t("booking.totalHelpersCost")}: {formatCurrency(helperFeeEach * (helpersCount || 1), helperCurrency)}</p>
                         )}
+                      </div>
+                    )}
+
+                    {cargoPhotoUrl && (
+                      <div className="space-y-1">
+                        <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.cargoPhoto")}</span>
+                        <img src={cargoPhotoUrl} alt="Cargo" className="w-24 h-24 object-cover rounded-lg border border-border" />
                       </div>
                     )}
                   </div>
@@ -2533,8 +2573,8 @@ export default function BookMove() {
                             <p className="font-medium">{selectedVehicle ? tVehicleName(selectedVehicle.type) : selectedVehicle?.name}</p>
                           </div>
                           <div className="space-y-1 p-3 bg-muted/30 rounded-lg">
-                            <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.items")}</span>
-                            <p className="font-medium">{itemCount} {t("booking.item")}</p>
+                            <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.when")}</span>
+                            <p className="font-medium">{isImmediate ? t("booking.asap") : form.getValues("scheduledDate") || t("booking.notSet")}</p>
                           </div>
                           <div className="space-y-1 p-3 bg-muted/30 rounded-lg">
                             <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.from")}</span>
@@ -2548,10 +2588,43 @@ export default function BookMove() {
                               {form.getValues("dropoffAddress")}, {form.getValues("dropoffNumber")}{form.getValues("dropoffComplement") ? ` - ${form.getValues("dropoffComplement")}` : ""}
                             </p>
                           </div>
+                          {routeDistance && (
+                            <div className="space-y-1 p-3 bg-muted/30 rounded-lg">
+                              <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.estimatedDistance")}</span>
+                              <p className="font-medium">{routeDistance} km</p>
+                            </div>
+                          )}
+                          {routeDuration && (
+                            <div className="space-y-1 p-3 bg-muted/30 rounded-lg">
+                              <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.estimatedDuration")}</span>
+                              <p className="font-medium">
+                                {routeDuration >= 60
+                                  ? `${Math.floor(routeDuration / 60)}${t("booking.hours")} ${routeDuration % 60}${t("booking.minutes")}`
+                                  : `${routeDuration} ${t("booking.minutes")}`}
+                              </p>
+                            </div>
+                          )}
                           <div className="space-y-1 p-3 bg-muted/30 rounded-lg">
-                            <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.when")}</span>
-                            <p className="font-medium">{isImmediate ? t("booking.asap") : form.getValues("scheduledDate") || t("booking.notSet")}</p>
+                            <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.items")}</span>
+                            <p className="font-medium">{itemCount} {t("booking.item")}</p>
                           </div>
+                          {form.getValues("description") && (
+                            <div className="space-y-1 p-3 bg-muted/30 rounded-lg sm:col-span-2">
+                              <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.whatMoving")}</span>
+                              <p className="font-medium text-sm">{form.getValues("description")}</p>
+                            </div>
+                          )}
+                          {(form.getValues("cargoWeightKg") || form.getValues("cargoLengthCm") || form.getValues("cargoWidthCm") || form.getValues("cargoHeightCm")) && (
+                            <div className="space-y-1 p-3 bg-muted/30 rounded-lg sm:col-span-2">
+                              <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.cargoDetails")}</span>
+                              <div className="flex flex-wrap gap-3 text-sm">
+                                {form.getValues("cargoWeightKg") ? <span>{form.getValues("cargoWeightKg")} kg</span> : null}
+                                {form.getValues("cargoLengthCm") ? <span>{form.getValues("cargoLengthCm")} cm (C)</span> : null}
+                                {form.getValues("cargoWidthCm") ? <span>{form.getValues("cargoWidthCm")} cm (L)</span> : null}
+                                {form.getValues("cargoHeightCm") ? <span>{form.getValues("cargoHeightCm")} cm (A)</span> : null}
+                              </div>
+                            </div>
+                          )}
                           {(form.getValues("pickupContactName") || form.getValues("pickupContactPhone") || form.getValues("pickupContactEmail")) && (
                             <div className="space-y-1 p-3 bg-muted/30 rounded-lg sm:col-span-2" data-testid="review-guest-pickup-contact-info">
                               <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.pickupContactInfo")}</span>
@@ -2581,6 +2654,22 @@ export default function BookMove() {
                             </div>
                           )}
                         </div>
+
+                        {requiresHelper && (
+                          <div className="p-3 bg-amber-50 dark:bg-amber-900/20 border border-amber-200 dark:border-amber-800 rounded-lg text-amber-800 dark:text-amber-200 text-sm space-y-1">
+                            <p className="font-medium">{(helpersCount || 1)} {(helpersCount || 1) === 1 ? t("booking.helperSingular") : t("booking.helperPlural")} {t("booking.helperIncluded")}</p>
+                            {helperFeeEach > 0 && (
+                              <p className="text-xs opacity-80">{t("booking.totalHelpersCost")}: {formatCurrency(helperFeeEach * (helpersCount || 1), helperCurrency)}</p>
+                            )}
+                          </div>
+                        )}
+
+                        {cargoPhotoUrl && (
+                          <div className="space-y-1">
+                            <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.cargoPhoto")}</span>
+                            <img src={cargoPhotoUrl} alt="Cargo" className="w-24 h-24 object-cover rounded-lg border border-border" />
+                          </div>
+                        )}
 
                         <div className="border-t pt-6">
                           <div className="flex items-center gap-2 text-lg font-semibold mb-4">
@@ -2865,7 +2954,7 @@ export default function BookMove() {
                 {/* Navigation buttons */}
                 <div className="flex justify-between pt-4 border-t gap-4">
                   {/* Hide back button on payment success or verification/review/payment steps for guests */}
-                  {!(isGuestFlow && step === GUEST_REVIEW_STEP && paymentStep === "success") && !(!isGuestFlow && step === LOGGED_PAYMENT_STEP) && (
+                  {!(isGuestFlow && step === GUEST_REVIEW_STEP && paymentStep === "success") && !(!isGuestFlow && step === LOGGED_PAYMENT_STEP && paymentStep === "success") && (
                     <Button
                       type="button"
                       variant="outline"
@@ -2883,7 +2972,7 @@ export default function BookMove() {
                       disabled={(isGuestFlow && step >= GUEST_VERIFY_STEP)}
                       data-testid="button-step-back"
                     >
-                      {t("common.back")}
+                      {step === LOGGED_REVIEW_STEP && !isGuestFlow ? t("booking.editBooking") : t("common.back")}
                     </Button>
                   )}
 

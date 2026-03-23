@@ -33,7 +33,7 @@ import { useTranslation } from "@/lib/i18n";
 import { useAuth } from "@/hooks/use-auth";
 import { useProfile } from "@/hooks/use-profiles";
 import { formatCurrency } from "@/lib/currency";
-import { formatDate } from "@/lib/date-format";
+import { formatDate, formatDateSmart } from "@/lib/date-format";
 import { RoleSwitchBanner } from "@/components/RoleSwitchBanner";
 
 interface CustomerStats {
@@ -142,7 +142,13 @@ export default function CustomerDashboard() {
   const pastMoves = moves?.filter((m) =>
     ["completed", "cancelled"].includes(m.status)
   );
-  const recentMoves = moves?.slice(0, 5);
+  const recentMoves = moves
+    ? [...moves].sort((a, b) => {
+        const dateA = a.createdAt ? new Date(a.createdAt).getTime() : 0;
+        const dateB = b.createdAt ? new Date(b.createdAt).getTime() : 0;
+        return dateB - dateA;
+      }).slice(0, 5)
+    : undefined;
 
   const totalOrders = stats?.totalOrders ?? moves?.length ?? 0;
   const activeOrders = stats?.activeOrders ?? activeMoves?.length ?? 0;
@@ -327,12 +333,10 @@ export default function CustomerDashboard() {
                           <p className="text-xs text-muted-foreground truncate mt-0.5">
                             {move.dropoffAddress}
                           </p>
-                          {move.scheduledDate && (
-                            <div className="flex items-center gap-1 mt-1 text-xs text-muted-foreground">
-                              <Clock className="w-3 h-3" />
-                              {formatDate(move.scheduledDate)}
-                            </div>
-                          )}
+                          <div className="flex items-center gap-1 mt-1 text-xs text-muted-foreground">
+                            <Clock className="w-3 h-3" />
+                            {formatDateSmart(move.createdAt)}
+                          </div>
                         </div>
                         <div className="text-right shrink-0">
                           <p className="text-sm font-semibold text-primary">
