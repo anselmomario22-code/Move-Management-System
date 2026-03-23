@@ -2196,8 +2196,23 @@ export default function BookMove() {
                           <p className="font-medium text-destructive" data-testid="text-date-required">{t("booking.dateRequired")}</p>
                         )}
                       </div>
+                      <div className="space-y-1 p-3 bg-muted/30 rounded-lg sm:col-span-2" data-testid="review-sender-info">
+                        <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.senderInfo")}</span>
+                        {(user?.firstName || user?.lastName) && (
+                          <p className="font-medium text-sm" data-testid="text-review-sender-name">{[user?.firstName, user?.lastName].filter(Boolean).join(" ")}</p>
+                        )}
+                        {profile?.phone && (
+                          <p className="text-xs text-muted-foreground" data-testid="text-review-sender-phone">{profile.phone}</p>
+                        )}
+                        {profile?.whatsapp && profile.whatsapp !== profile.phone && (
+                          <p className="text-xs text-muted-foreground" data-testid="text-review-sender-whatsapp">WhatsApp: {profile.whatsapp}</p>
+                        )}
+                        {profile?.email && (
+                          <p className="text-xs text-muted-foreground" data-testid="text-review-sender-email">{profile.email}</p>
+                        )}
+                      </div>
                       {(form.getValues("receiverName") || form.getValues("receiverPhone")) && (
-                        <div className="space-y-1 p-3 bg-muted/30 rounded-lg sm:col-span-2">
+                        <div className="space-y-1 p-3 bg-muted/30 rounded-lg sm:col-span-2" data-testid="review-receiver-info">
                           <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.receiverInfo")}</span>
                           {form.getValues("receiverName") && (
                             <p className="font-medium text-sm" data-testid="text-review-receiver-name">{form.getValues("receiverName")}</p>
