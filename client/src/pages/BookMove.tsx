@@ -2461,9 +2461,15 @@ export default function BookMove() {
                             <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.when")}</span>
                             <p className="font-medium">{isImmediate ? t("booking.asap") : form.getValues("scheduledDate") || t("booking.notSet")}</p>
                           </div>
-                          <div className="space-y-1 p-3 bg-muted/30 rounded-lg">
-                            <span className="text-xs text-muted-foreground uppercase font-bold">{t("guest.contact")}</span>
+                          <div className="space-y-1 p-3 bg-muted/30 rounded-lg sm:col-span-2" data-testid="review-guest-sender-info">
+                            <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.senderInfo")}</span>
                             <p className="font-medium text-sm">{form.getValues("guestFirstName")} {form.getValues("guestLastName")}</p>
+                            {form.getValues("guestPhone") && (
+                              <p className="text-xs text-muted-foreground">{form.getValues("guestPhone")}</p>
+                            )}
+                            {form.getValues("guestWhatsapp") && form.getValues("guestWhatsapp") !== form.getValues("guestPhone") && (
+                              <p className="text-xs text-muted-foreground">WhatsApp: {form.getValues("guestWhatsapp")}</p>
+                            )}
                             <p className="text-xs text-muted-foreground">{form.getValues("guestEmail")}</p>
                           </div>
                         </div>
