@@ -16,7 +16,7 @@ import { DateInput } from "@/components/DateInput";
 import { formatDate } from "@/lib/date-format";
 import { GoogleMap, DirectionsRenderer } from "@react-google-maps/api";
 import { useGoogleMaps } from "@/hooks/use-google-maps";
-import { ArrowLeft, ArrowDown, ArrowRight, MapPin, Calendar as CalendarIcon, Package, Bike, Car, Truck, Check, Loader2, LogIn, CreditCard, QrCode, Copy, CheckCircle2, Mail, Lock, Eye, EyeOff, LayoutDashboard, CircleDot, Flag, Smartphone, Wallet, FileText, Ruler, Weight, Sparkles, Navigation, Clock, Camera, ImagePlus, X, User, AlertTriangle, Banknote, Building2, Globe, AlertCircle } from "lucide-react";
+import { ArrowLeft, ArrowDown, ArrowRight, MapPin, Calendar as CalendarIcon, Package, Bike, Car, Truck, Check, Loader2, LogIn, CreditCard, QrCode, Copy, CheckCircle2, Mail, Lock, Eye, EyeOff, LayoutDashboard, CircleDot, Flag, Smartphone, Wallet, FileText, Ruler, Weight, Sparkles, Navigation, Clock, Camera, ImagePlus, X, User, AlertTriangle, Banknote, Building2, Globe, AlertCircle, ChevronDown } from "lucide-react";
 import { SiApplepay, SiGooglepay } from "react-icons/si";
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogAction, AlertDialogCancel } from "@/components/ui/alert-dialog";
 import { z } from "zod";
@@ -53,6 +53,9 @@ function createFormSchema(t: (key: any) => string) {
     dropoffComplement: z.string().optional().default(""),
     dropoffLat: z.number().optional(),
     dropoffLng: z.number().optional(),
+    pickupContactName: z.string().min(2, t("booking.pickupContactNameRequired")).optional().or(z.literal("")),
+    pickupContactPhone: z.string().min(8, t("booking.pickupContactPhoneRequired")).optional().or(z.literal("")),
+    pickupContactEmail: z.string().email(t("validation.invalidEmail")).optional().or(z.literal("")),
     receiverName: z.string().min(2, t("booking.receiverNameRequired")).optional().or(z.literal("")),
     receiverPhone: z.string().min(8, t("booking.receiverPhoneRequired")).optional().or(z.literal("")),
     receiverEmail: z.string().email(t("validation.invalidEmail")).optional().or(z.literal("")),
@@ -175,7 +178,10 @@ export default function BookMove() {
   const [guestPhoneCountry, setGuestPhoneCountry] = useState(countryCode || "BR");
   const [guestWhatsappCountry, setGuestWhatsappCountry] = useState(countryCode || "BR");
   const [guestWhatsappSameAsPhone, setGuestWhatsappSameAsPhone] = useState(false);
+  const [pickupContactPhoneCountry, setPickupContactPhoneCountry] = useState(countryCode || "BR");
   const [receiverPhoneCountry, setReceiverPhoneCountry] = useState(countryCode || "BR");
+  const [showPickupContact, setShowPickupContact] = useState(false);
+  const [showReceiverContact, setShowReceiverContact] = useState(false);
   const [startedAsGuest, setStartedAsGuest] = useState(!user);
   const isGuestFlow = startedAsGuest;
 
@@ -204,6 +210,9 @@ export default function BookMove() {
       dropoffComplement: "",
       dropoffLat: undefined,
       dropoffLng: undefined,
+      pickupContactName: "",
+      pickupContactPhone: "",
+      pickupContactEmail: "",
       receiverName: "",
       receiverPhone: "",
       receiverEmail: "",
@@ -661,6 +670,9 @@ export default function BookMove() {
         dropoffDetails: [data.dropoffNumber, data.dropoffComplement].filter(Boolean).join(", ") || null,
         dropoffLat: data.dropoffLat || null,
         dropoffLng: data.dropoffLng || null,
+        pickupContactName: data.pickupContactName || null,
+        pickupContactPhone: data.pickupContactPhone || null,
+        pickupContactEmail: data.pickupContactEmail || null,
         receiverName: data.receiverName || null,
         receiverPhone: data.receiverPhone || null,
         receiverEmail: data.receiverEmail || null,
@@ -874,6 +886,9 @@ export default function BookMove() {
       dropoffDetails: [data.dropoffNumber, data.dropoffComplement].filter(Boolean).join(", ") || null,
       dropoffLat: data.dropoffLat || null,
       dropoffLng: data.dropoffLng || null,
+      pickupContactName: data.pickupContactName || null,
+      pickupContactPhone: data.pickupContactPhone || null,
+      pickupContactEmail: data.pickupContactEmail || null,
       receiverName: data.receiverName || null,
       receiverPhone: data.receiverPhone || null,
       receiverEmail: data.receiverEmail || null,
@@ -1250,73 +1265,150 @@ export default function BookMove() {
                       </div>
                     </div>
 
-                    <div className="space-y-3 pt-2">
-                      <div className="flex items-center gap-2 text-sm font-semibold">
-                        <User className="w-4 h-4 text-primary" />
-                        {t("booking.receiverInfo")}
-                      </div>
-                      <p className="text-xs text-muted-foreground">{t("booking.receiverInfoDesc")}</p>
-                      <div className="grid gap-3 sm:grid-cols-2">
-                        <FormField
-                          control={form.control}
-                          name="receiverName"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel className="text-xs">{t("booking.receiverName")}</FormLabel>
-                              <FormControl>
-                                <Input data-testid="input-receiver-name" placeholder={t("booking.receiverNamePlaceholder")} {...field} />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                        <FormField
-                          control={form.control}
-                          name="receiverPhone"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel className="text-xs">{t("booking.receiverPhone")}</FormLabel>
-                              <FormControl>
-                                <PhoneCountrySelector
-                                  selectedCountry={receiverPhoneCountry}
-                                  onCountryChange={setReceiverPhoneCountry}
-                                  phone={field.value || ""}
-                                  onPhoneChange={field.onChange}
-                                  data-testid="input-receiver-phone"
-                                />
-                              </FormControl>
-                              <FormMessage />
-                            </FormItem>
-                          )}
-                        />
-                      </div>
-                      <FormField
-                        control={form.control}
-                        name="receiverEmail"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel className="text-xs">{t("booking.receiverEmail")}</FormLabel>
-                            <FormControl>
-                              <Input
-                                data-testid="input-receiver-email"
-                                type="email"
-                                placeholder={t("booking.receiverEmailPlaceholder")}
-                                {...field}
-                                onChange={(e) => { field.onChange(e); if (receiverEmailError) setReceiverEmailError(""); }}
-                                onBlur={() => { field.onBlur(); if (field.value && !validateEmailValue(field.value)) setReceiverEmailError("E-mail inválido - deve conter @"); else setReceiverEmailError(""); }}
-                                className={receiverEmailError ? "border-destructive" : ""}
-                              />
-                            </FormControl>
-                            {receiverEmailError && (
-                              <div className="flex items-center gap-1 text-xs text-destructive mt-1">
-                                <AlertCircle className="w-3 h-3 shrink-0" />
-                                <span>{receiverEmailError}</span>
-                              </div>
+                    <div className="space-y-2 pt-2">
+                      <button
+                        type="button"
+                        className="w-full flex items-center justify-between p-3 rounded-lg border border-border hover:bg-muted/50 transition-colors"
+                        onClick={() => setShowPickupContact(!showPickupContact)}
+                        data-testid="toggle-pickup-contact"
+                      >
+                        <div className="flex items-center gap-2 text-sm font-semibold">
+                          <User className="w-4 h-4 text-primary" />
+                          {t("booking.pickupContactInfo")}
+                        </div>
+                        <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${showPickupContact ? "rotate-180" : ""}`} />
+                      </button>
+                      {showPickupContact && (
+                        <div className="space-y-3 p-3 border border-border rounded-lg bg-muted/10 animate-in fade-in duration-200">
+                          <p className="text-xs text-muted-foreground">{t("booking.pickupContactDesc")}</p>
+                          <div className="grid gap-3 sm:grid-cols-2">
+                            <FormField
+                              control={form.control}
+                              name="pickupContactName"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel className="text-xs">{t("booking.pickupContactName")}</FormLabel>
+                                  <FormControl>
+                                    <Input data-testid="input-pickup-contact-name" placeholder={t("booking.pickupContactNamePlaceholder")} {...field} />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                            <FormField
+                              control={form.control}
+                              name="pickupContactPhone"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel className="text-xs">{t("booking.pickupContactPhone")}</FormLabel>
+                                  <FormControl>
+                                    <PhoneCountrySelector
+                                      selectedCountry={pickupContactPhoneCountry}
+                                      onCountryChange={setPickupContactPhoneCountry}
+                                      phone={field.value || ""}
+                                      onPhoneChange={field.onChange}
+                                      data-testid="input-pickup-contact-phone"
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                          </div>
+                          <FormField
+                            control={form.control}
+                            name="pickupContactEmail"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel className="text-xs">{t("booking.pickupContactEmail")}</FormLabel>
+                                <FormControl>
+                                  <Input data-testid="input-pickup-contact-email" type="email" placeholder={t("booking.pickupContactEmailPlaceholder")} {...field} />
+                                </FormControl>
+                                <FormMessage />
+                              </FormItem>
                             )}
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
+                          />
+                        </div>
+                      )}
+
+                      <button
+                        type="button"
+                        className="w-full flex items-center justify-between p-3 rounded-lg border border-border hover:bg-muted/50 transition-colors"
+                        onClick={() => setShowReceiverContact(!showReceiverContact)}
+                        data-testid="toggle-receiver-contact"
+                      >
+                        <div className="flex items-center gap-2 text-sm font-semibold">
+                          <User className="w-4 h-4 text-primary" />
+                          {t("booking.receiverInfo")}
+                        </div>
+                        <ChevronDown className={`w-4 h-4 text-muted-foreground transition-transform ${showReceiverContact ? "rotate-180" : ""}`} />
+                      </button>
+                      {showReceiverContact && (
+                        <div className="space-y-3 p-3 border border-border rounded-lg bg-muted/10 animate-in fade-in duration-200">
+                          <p className="text-xs text-muted-foreground">{t("booking.receiverInfoDesc")}</p>
+                          <div className="grid gap-3 sm:grid-cols-2">
+                            <FormField
+                              control={form.control}
+                              name="receiverName"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel className="text-xs">{t("booking.receiverName")}</FormLabel>
+                                  <FormControl>
+                                    <Input data-testid="input-receiver-name" placeholder={t("booking.receiverNamePlaceholder")} {...field} />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                            <FormField
+                              control={form.control}
+                              name="receiverPhone"
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel className="text-xs">{t("booking.receiverPhone")}</FormLabel>
+                                  <FormControl>
+                                    <PhoneCountrySelector
+                                      selectedCountry={receiverPhoneCountry}
+                                      onCountryChange={setReceiverPhoneCountry}
+                                      phone={field.value || ""}
+                                      onPhoneChange={field.onChange}
+                                      data-testid="input-receiver-phone"
+                                    />
+                                  </FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                          </div>
+                          <FormField
+                            control={form.control}
+                            name="receiverEmail"
+                            render={({ field }) => (
+                              <FormItem>
+                                <FormLabel className="text-xs">{t("booking.receiverEmail")}</FormLabel>
+                                <FormControl>
+                                  <Input
+                                    data-testid="input-receiver-email"
+                                    type="email"
+                                    placeholder={t("booking.receiverEmailPlaceholder")}
+                                    {...field}
+                                    onChange={(e) => { field.onChange(e); if (receiverEmailError) setReceiverEmailError(""); }}
+                                    onBlur={() => { field.onBlur(); if (field.value && !validateEmailValue(field.value)) setReceiverEmailError("E-mail inválido - deve conter @"); else setReceiverEmailError(""); }}
+                                    className={receiverEmailError ? "border-destructive" : ""}
+                                  />
+                                </FormControl>
+                                {receiverEmailError && (
+                                  <div className="flex items-center gap-1 text-xs text-destructive mt-1">
+                                    <AlertCircle className="w-3 h-3 shrink-0" />
+                                    <span>{receiverEmailError}</span>
+                                  </div>
+                                )}
+                                <FormMessage />
+                              </FormItem>
+                            )}
+                          />
+                        </div>
+                      )}
                     </div>
 
                     {directionsResult && googleMapsLoaded && (
@@ -2196,22 +2288,21 @@ export default function BookMove() {
                           <p className="font-medium text-destructive" data-testid="text-date-required">{t("booking.dateRequired")}</p>
                         )}
                       </div>
-                      <div className="space-y-1 p-3 bg-muted/30 rounded-lg sm:col-span-2" data-testid="review-sender-info">
-                        <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.senderInfo")}</span>
-                        {(user?.firstName || user?.lastName) && (
-                          <p className="font-medium text-sm" data-testid="text-review-sender-name">{[user?.firstName, user?.lastName].filter(Boolean).join(" ")}</p>
-                        )}
-                        {profile?.phone && (
-                          <p className="text-xs text-muted-foreground" data-testid="text-review-sender-phone">{profile.phone}</p>
-                        )}
-                        {profile?.whatsapp && profile.whatsapp !== profile.phone && (
-                          <p className="text-xs text-muted-foreground" data-testid="text-review-sender-whatsapp">WhatsApp: {profile.whatsapp}</p>
-                        )}
-                        {profile?.email && (
-                          <p className="text-xs text-muted-foreground" data-testid="text-review-sender-email">{profile.email}</p>
-                        )}
-                      </div>
-                      {(form.getValues("receiverName") || form.getValues("receiverPhone")) && (
+                      {(form.getValues("pickupContactName") || form.getValues("pickupContactPhone") || form.getValues("pickupContactEmail")) && (
+                        <div className="space-y-1 p-3 bg-muted/30 rounded-lg sm:col-span-2" data-testid="review-pickup-contact-info">
+                          <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.pickupContactInfo")}</span>
+                          {form.getValues("pickupContactName") && (
+                            <p className="font-medium text-sm" data-testid="text-review-pickup-contact-name">{form.getValues("pickupContactName")}</p>
+                          )}
+                          {form.getValues("pickupContactPhone") && (
+                            <p className="text-xs text-muted-foreground" data-testid="text-review-pickup-contact-phone">{form.getValues("pickupContactPhone")}</p>
+                          )}
+                          {form.getValues("pickupContactEmail") && (
+                            <p className="text-xs text-muted-foreground" data-testid="text-review-pickup-contact-email">{form.getValues("pickupContactEmail")}</p>
+                          )}
+                        </div>
+                      )}
+                      {(form.getValues("receiverName") || form.getValues("receiverPhone") || form.getValues("receiverEmail")) && (
                         <div className="space-y-1 p-3 bg-muted/30 rounded-lg sm:col-span-2" data-testid="review-receiver-info">
                           <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.receiverInfo")}</span>
                           {form.getValues("receiverName") && (
@@ -2461,17 +2552,34 @@ export default function BookMove() {
                             <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.when")}</span>
                             <p className="font-medium">{isImmediate ? t("booking.asap") : form.getValues("scheduledDate") || t("booking.notSet")}</p>
                           </div>
-                          <div className="space-y-1 p-3 bg-muted/30 rounded-lg sm:col-span-2" data-testid="review-guest-sender-info">
-                            <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.senderInfo")}</span>
-                            <p className="font-medium text-sm">{form.getValues("guestFirstName")} {form.getValues("guestLastName")}</p>
-                            {form.getValues("guestPhone") && (
-                              <p className="text-xs text-muted-foreground">{form.getValues("guestPhone")}</p>
-                            )}
-                            {form.getValues("guestWhatsapp") && form.getValues("guestWhatsapp") !== form.getValues("guestPhone") && (
-                              <p className="text-xs text-muted-foreground">WhatsApp: {form.getValues("guestWhatsapp")}</p>
-                            )}
-                            <p className="text-xs text-muted-foreground">{form.getValues("guestEmail")}</p>
-                          </div>
+                          {(form.getValues("pickupContactName") || form.getValues("pickupContactPhone") || form.getValues("pickupContactEmail")) && (
+                            <div className="space-y-1 p-3 bg-muted/30 rounded-lg sm:col-span-2" data-testid="review-guest-pickup-contact-info">
+                              <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.pickupContactInfo")}</span>
+                              {form.getValues("pickupContactName") && (
+                                <p className="font-medium text-sm">{form.getValues("pickupContactName")}</p>
+                              )}
+                              {form.getValues("pickupContactPhone") && (
+                                <p className="text-xs text-muted-foreground">{form.getValues("pickupContactPhone")}</p>
+                              )}
+                              {form.getValues("pickupContactEmail") && (
+                                <p className="text-xs text-muted-foreground">{form.getValues("pickupContactEmail")}</p>
+                              )}
+                            </div>
+                          )}
+                          {(form.getValues("receiverName") || form.getValues("receiverPhone") || form.getValues("receiverEmail")) && (
+                            <div className="space-y-1 p-3 bg-muted/30 rounded-lg sm:col-span-2" data-testid="review-guest-receiver-info">
+                              <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.receiverInfo")}</span>
+                              {form.getValues("receiverName") && (
+                                <p className="font-medium text-sm">{form.getValues("receiverName")}</p>
+                              )}
+                              {form.getValues("receiverPhone") && (
+                                <p className="text-xs text-muted-foreground">{form.getValues("receiverPhone")}</p>
+                              )}
+                              {form.getValues("receiverEmail") && (
+                                <p className="text-xs text-muted-foreground">{form.getValues("receiverEmail")}</p>
+                              )}
+                            </div>
+                          )}
                         </div>
 
                         <div className="border-t pt-6">
