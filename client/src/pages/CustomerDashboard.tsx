@@ -323,28 +323,17 @@ export default function CustomerDashboard() {
                     {recentMoves.map((move) => (
                       <div
                         key={move.id}
-                        className="flex items-center justify-between gap-3 p-3 rounded-md bg-muted/30 border border-border/40"
+                        className="p-3 rounded-md bg-muted/30 border border-border/40 space-y-2"
                         data-testid={`recent-order-${move.id}`}
                       >
-                        <div className="min-w-0 flex-1">
-                          <p className="text-sm font-medium truncate">
-                            {move.pickupAddress}
-                          </p>
-                          <p className="text-xs text-muted-foreground truncate mt-0.5">
-                            {move.dropoffAddress}
-                          </p>
-                          <div className="flex items-center gap-1 mt-1 text-xs text-muted-foreground">
-                            <Clock className="w-3 h-3" />
-                            {formatDateSmart(move.createdAt)}
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-1.5 text-xs font-semibold text-primary">
+                            <Clock className="w-3.5 h-3.5" />
+                            {formatDateSmart(move.createdAt, t("common.today"))}
                           </div>
-                        </div>
-                        <div className="text-right shrink-0">
-                          <p className="text-sm font-semibold text-primary">
-                            {formatCurrency(move.price, move.currency || undefined)}
-                          </p>
                           <Badge
                             variant="outline"
-                            className="text-[10px] capitalize mt-1"
+                            className="text-[10px] capitalize"
                           >
                             {move.status === "pending"
                               ? t("status.pending")
@@ -356,6 +345,19 @@ export default function CustomerDashboard() {
                                     ? t("status.completed")
                                     : t("status.cancelled")}
                           </Badge>
+                        </div>
+                        <div className="flex items-center justify-between gap-3">
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm font-medium truncate">
+                              {move.pickupAddress}
+                            </p>
+                            <p className="text-xs text-muted-foreground truncate mt-0.5">
+                              {move.dropoffAddress}
+                            </p>
+                          </div>
+                          <p className="text-sm font-semibold text-primary shrink-0">
+                            {formatCurrency(move.price, move.currency || undefined)}
+                          </p>
                         </div>
                       </div>
                     ))}

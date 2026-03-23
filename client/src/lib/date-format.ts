@@ -44,15 +44,15 @@ export function formatShortDate(date: string | Date | null | undefined): string 
   }
 }
 
-export function formatDateSmart(date: string | Date | null | undefined): string {
+export function formatDateSmart(date: string | Date | null | undefined, todayLabel: string = "HOJE"): string {
   if (!date) return "";
   try {
     const d = typeof date === "string" ? new Date(date) : date;
     if (isNaN(d.getTime())) return "";
     if (isToday(d)) {
-      return `HOJE ${format(d, "HH:mm")}`;
+      return `${todayLabel} ${format(d, "HH:mm")}`;
     }
-    return format(d, "dd-MM-yyyy");
+    return format(d, "dd-MM-yyyy, HH:mm");
   } catch {
     return "";
   }
