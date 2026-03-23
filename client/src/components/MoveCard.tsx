@@ -154,7 +154,7 @@ export function MoveCard({ move, isDriverView, onAction, actionLabel, actionVari
             </div>
             <div className="min-w-0 flex-1">
               <div className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider">{t("moveCard.pickupAt")}</div>
-              <p className="font-medium text-foreground text-sm truncate" data-testid={`text-pickup-address-${move.id}`}>
+              <p className="font-medium text-foreground text-sm break-words" data-testid={`text-pickup-address-${move.id}`}>
                 {move.pickupAddress}{move.pickupDetails ? `, ${move.pickupDetails}` : ""}
               </p>
               {move.pickupPostalCode && (
@@ -185,7 +185,7 @@ export function MoveCard({ move, isDriverView, onAction, actionLabel, actionVari
             </div>
             <div className="min-w-0 flex-1">
               <div className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider">{t("moveCard.dropoffAt")}</div>
-              <p className="font-medium text-foreground text-sm truncate" data-testid={`text-dropoff-address-${move.id}`}>
+              <p className="font-medium text-foreground text-sm break-words" data-testid={`text-dropoff-address-${move.id}`}>
                 {move.dropoffAddress}{move.dropoffDetails ? `, ${move.dropoffDetails}` : ""}
               </p>
               {move.dropoffPostalCode && (
@@ -235,214 +235,225 @@ export function MoveCard({ move, isDriverView, onAction, actionLabel, actionVari
           )}
         </div>
 
-        {!isDriverView && move.receiverName && (
-          <div className="pt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
-            <User className="w-3.5 h-3.5" />
-            <span className="font-medium">{t("moveCard.receiver")}:</span>
-            <span>{move.receiverName}</span>
-            {move.receiverPhone && (
+        <div className="pt-2">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="w-full text-xs text-muted-foreground"
+            onClick={() => setDetailsExpanded(!detailsExpanded)}
+            data-testid={`button-toggle-details-${move.id}`}
+          >
+            {detailsExpanded ? (
               <>
-                <span className="text-border">|</span>
-                <Phone className="w-3 h-3" />
-                <span>{move.receiverPhone}</span>
+                <ChevronUp className="w-4 h-4 mr-1" />
+                {t("moveCard.hideDetails")}
+              </>
+            ) : (
+              <>
+                <ChevronDown className="w-4 h-4 mr-1" />
+                {t("moveCard.showDetails")}
               </>
             )}
-          </div>
-        )}
+          </Button>
 
-        {isDriverView && (
-          <div className="pt-2">
-            <Button
-              variant="ghost"
-              size="sm"
-              className="w-full text-xs text-muted-foreground"
-              onClick={() => setDetailsExpanded(!detailsExpanded)}
-              data-testid={`button-toggle-details-${move.id}`}
-            >
-              {detailsExpanded ? (
-                <>
-                  <ChevronUp className="w-4 h-4 mr-1" />
-                  {t("moveCard.hideDetails")}
-                </>
-              ) : (
-                <>
-                  <ChevronDown className="w-4 h-4 mr-1" />
-                  {t("moveCard.showDetails")}
-                </>
-              )}
-            </Button>
-
-            {detailsExpanded && (
-              <div className="mt-3 space-y-3 text-sm" data-testid={`details-section-${move.id}`}>
-                {move.description && (
-                  <div className="p-3 bg-muted/30 rounded-lg space-y-1">
-                    <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                      <FileText className="w-3.5 h-3.5" />
-                      {t("moveCard.description")}
-                    </div>
-                    <p className="text-foreground text-sm">{move.description}</p>
+          {detailsExpanded && (
+            <div className="mt-3 space-y-3 text-sm" data-testid={`details-section-${move.id}`}>
+              {move.description && (
+                <div className="p-3 bg-muted/30 rounded-lg space-y-1">
+                  <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                    <FileText className="w-3.5 h-3.5" />
+                    {t("moveCard.description")}
                   </div>
-                )}
-
-                {move.cargoPhotoUrl && (
-                  <div className="space-y-2">
-                    <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                      <Camera className="w-3.5 h-3.5" />
-                      {t("moveCard.cargoPhoto")}
-                    </div>
-                    <img
-                      src={move.cargoPhotoUrl}
-                      alt={t("moveCard.cargoPhoto")}
-                      className="w-full max-h-48 object-cover rounded-lg border border-border/50"
-                      data-testid={`img-cargo-photo-${move.id}`}
-                    />
-                  </div>
-                )}
-
-                <div className="grid grid-cols-2 gap-2">
-                  {move.scheduledDate && (
-                    <div className="p-2 bg-muted/30 rounded-lg">
-                      <div className="text-[10px] text-muted-foreground font-medium uppercase">{t("moveCard.scheduledDate")}</div>
-                      <p className="font-medium text-xs">{move.isImmediate ? t("booking.asap") : formatShortDate(move.scheduledDate)}</p>
-                    </div>
-                  )}
-                  {move.estimatedMinutes && (
-                    <div className="p-2 bg-muted/30 rounded-lg">
-                      <div className="text-[10px] text-muted-foreground font-medium uppercase flex items-center gap-1">
-                        <Timer className="w-3 h-3" />
-                        {t("moveCard.estimatedTime")}
-                      </div>
-                      <p className="font-medium text-xs">{move.estimatedMinutes} min</p>
-                    </div>
-                  )}
-                  {move.distanceKm && (
-                    <div className="p-2 bg-muted/30 rounded-lg">
-                      <div className="text-[10px] text-muted-foreground font-medium uppercase flex items-center gap-1">
-                        <Ruler className="w-3 h-3" />
-                        {t("moveCard.distance")}
-                      </div>
-                      <p className="font-medium text-xs">{move.distanceKm.toFixed(1)} km</p>
-                    </div>
-                  )}
-                  {(move.floorsCount ?? 0) > 0 && (
-                    <div className="p-2 bg-muted/30 rounded-lg">
-                      <div className="text-[10px] text-muted-foreground font-medium uppercase flex items-center gap-1">
-                        <Layers className="w-3 h-3" />
-                        {t("moveCard.floors")}
-                      </div>
-                      <p className="font-medium text-xs">{move.floorsCount}</p>
-                    </div>
-                  )}
-                  {(move.helpersCount ?? 0) > 0 && (
-                    <div className="p-2 bg-muted/30 rounded-lg">
-                      <div className="text-[10px] text-muted-foreground font-medium uppercase flex items-center gap-1">
-                        <Users className="w-3 h-3" />
-                        {t("moveCard.helpersNeeded")}
-                      </div>
-                      <p className="font-medium text-xs">{move.helpersCount}</p>
-                    </div>
-                  )}
-                  {(move.extraStopsCount ?? 0) > 0 && (
-                    <div className="p-2 bg-muted/30 rounded-lg">
-                      <div className="text-[10px] text-muted-foreground font-medium uppercase flex items-center gap-1">
-                        <MapPin className="w-3 h-3" />
-                        {t("moveCard.extraStops")}
-                      </div>
-                      <p className="font-medium text-xs">{move.extraStopsCount}</p>
-                    </div>
-                  )}
-                  {(move.waitingMinutes ?? 0) > 0 && (
-                    <div className="p-2 bg-muted/30 rounded-lg">
-                      <div className="text-[10px] text-muted-foreground font-medium uppercase flex items-center gap-1">
-                        <Clock className="w-3 h-3" />
-                        {t("moveCard.waitingTime")}
-                      </div>
-                      <p className="font-medium text-xs">{move.waitingMinutes} min</p>
-                    </div>
-                  )}
+                  <p className="text-foreground text-sm">{move.description}</p>
                 </div>
+              )}
 
-                {(move.receiverName || move.receiverPhone || move.receiverEmail) && (
-                  <div className="p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg space-y-2" data-testid={`receiver-info-${move.id}`}>
-                    <div className="text-[10px] text-blue-700 dark:text-blue-300 font-medium uppercase tracking-wider flex items-center gap-1.5">
-                      <User className="w-3.5 h-3.5" />
-                      {t("moveCard.receiverContact")}
-                    </div>
-                    {move.receiverName && (
-                      <p className="text-sm font-medium text-foreground" data-testid={`text-receiver-name-${move.id}`}>{move.receiverName}</p>
-                    )}
-                    <div className="flex flex-col gap-1">
-                      {move.receiverPhone && (
-                        <a href={`tel:${move.receiverPhone}`} className="flex items-center gap-1.5 text-xs text-blue-600 dark:text-blue-400" data-testid={`link-receiver-phone-${move.id}`}>
-                          <Phone className="w-3 h-3" />
-                          {move.receiverPhone}
-                        </a>
-                      )}
-                      {move.receiverEmail && (
-                        <a href={`mailto:${move.receiverEmail}`} className="flex items-center gap-1.5 text-xs text-blue-600 dark:text-blue-400" data-testid={`link-receiver-email-${move.id}`}>
-                          <Mail className="w-3 h-3" />
-                          {move.receiverEmail}
-                        </a>
-                      )}
-                    </div>
+              {move.deliveryNotes && (
+                <div className="p-3 bg-muted/30 rounded-lg space-y-1">
+                  <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                    <FileText className="w-3.5 h-3.5" />
+                    {t("editOrder.deliveryNotes")}
+                  </div>
+                  <p className="text-foreground text-sm">{move.deliveryNotes}</p>
+                </div>
+              )}
+
+              {move.cargoPhotoUrl && (
+                <div className="space-y-2">
+                  <div className="flex items-center gap-1.5 text-xs font-medium text-muted-foreground uppercase tracking-wider">
+                    <Camera className="w-3.5 h-3.5" />
+                    {t("moveCard.cargoPhoto")}
+                  </div>
+                  <img
+                    src={move.cargoPhotoUrl}
+                    alt={t("moveCard.cargoPhoto")}
+                    className="w-full max-h-48 object-cover rounded-lg border border-border/50"
+                    data-testid={`img-cargo-photo-${move.id}`}
+                  />
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 gap-2">
+                {move.scheduledDate && (
+                  <div className="p-2 bg-muted/30 rounded-lg">
+                    <div className="text-[10px] text-muted-foreground font-medium uppercase">{t("moveCard.scheduledDate")}</div>
+                    <p className="font-medium text-xs">{move.isImmediate ? t("booking.asap") : formatShortDate(move.scheduledDate)}</p>
                   </div>
                 )}
-
-                {breakdown && (
-                  <div className="p-3 bg-muted/30 rounded-lg space-y-1.5">
-                    <div className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider mb-2">{t("moveCard.priceBreakdown")}</div>
-                    {breakdown.baseFare != null && (
-                      <div className="flex justify-between text-xs">
-                        <span className="text-muted-foreground">{t("moveCard.baseFare")}</span>
-                        <span>{formatCurrency(breakdown.baseFare, move.currency || getUserCurrencyCode())}</span>
-                      </div>
-                    )}
-                    {breakdown.distanceCost != null && breakdown.distanceCost > 0 && (
-                      <div className="flex justify-between text-xs">
-                        <span className="text-muted-foreground">{t("moveCard.distanceCost")}</span>
-                        <span>{formatCurrency(breakdown.distanceCost, move.currency || getUserCurrencyCode())}</span>
-                      </div>
-                    )}
-                    {breakdown.durationCost != null && breakdown.durationCost > 0 && (
-                      <div className="flex justify-between text-xs">
-                        <span className="text-muted-foreground">{t("moveCard.durationCost")}</span>
-                        <span>{formatCurrency(breakdown.durationCost, move.currency || getUserCurrencyCode())}</span>
-                      </div>
-                    )}
-                    {breakdown.helpersCount > 0 && (
-                      <div className="flex justify-between text-xs">
-                        <span className="text-muted-foreground">{t("moveCard.helpersCost")} (x{breakdown.helpersCount})</span>
-                        <span>{formatCurrency(breakdown.helpersCost || 0, move.currency || getUserCurrencyCode())}</span>
-                      </div>
-                    )}
-                    {breakdown.stairsCost > 0 && (
-                      <div className="flex justify-between text-xs">
-                        <span className="text-muted-foreground">{t("moveCard.stairsCost")}</span>
-                        <span>{formatCurrency(breakdown.stairsCost, move.currency || getUserCurrencyCode())}</span>
-                      </div>
-                    )}
-                    {breakdown.extraStopsCost > 0 && (
-                      <div className="flex justify-between text-xs">
-                        <span className="text-muted-foreground">{t("moveCard.extraStopsCost")}</span>
-                        <span>{formatCurrency(breakdown.extraStopsCost, move.currency || getUserCurrencyCode())}</span>
-                      </div>
-                    )}
-                    {breakdown.waitingCost > 0 && (
-                      <div className="flex justify-between text-xs">
-                        <span className="text-muted-foreground">{t("moveCard.waitingCost")}</span>
-                        <span>{formatCurrency(breakdown.waitingCost, move.currency || getUserCurrencyCode())}</span>
-                      </div>
-                    )}
-                    <div className="border-t border-border/50 pt-1.5 flex justify-between text-xs font-semibold">
-                      <span>{t("moveCard.totalPrice")}</span>
-                      <span className="text-primary">{formatCurrency(move.price, move.currency || getUserCurrencyCode())}</span>
+                {move.estimatedMinutes && (
+                  <div className="p-2 bg-muted/30 rounded-lg">
+                    <div className="text-[10px] text-muted-foreground font-medium uppercase flex items-center gap-1">
+                      <Timer className="w-3 h-3" />
+                      {t("moveCard.estimatedTime")}
                     </div>
+                    <p className="font-medium text-xs">{move.estimatedMinutes} min</p>
+                  </div>
+                )}
+                {move.distanceKm && (
+                  <div className="p-2 bg-muted/30 rounded-lg">
+                    <div className="text-[10px] text-muted-foreground font-medium uppercase flex items-center gap-1">
+                      <Ruler className="w-3 h-3" />
+                      {t("moveCard.distance")}
+                    </div>
+                    <p className="font-medium text-xs">{move.distanceKm.toFixed(1)} km</p>
+                  </div>
+                )}
+                {(move.floorsCount ?? 0) > 0 && (
+                  <div className="p-2 bg-muted/30 rounded-lg">
+                    <div className="text-[10px] text-muted-foreground font-medium uppercase flex items-center gap-1">
+                      <Layers className="w-3 h-3" />
+                      {t("moveCard.floors")}
+                    </div>
+                    <p className="font-medium text-xs">{move.floorsCount}</p>
+                  </div>
+                )}
+                {(move.helpersCount ?? 0) > 0 && (
+                  <div className="p-2 bg-muted/30 rounded-lg">
+                    <div className="text-[10px] text-muted-foreground font-medium uppercase flex items-center gap-1">
+                      <Users className="w-3 h-3" />
+                      {t("moveCard.helpersNeeded")}
+                    </div>
+                    <p className="font-medium text-xs">{move.helpersCount}</p>
+                  </div>
+                )}
+                {(move.extraStopsCount ?? 0) > 0 && (
+                  <div className="p-2 bg-muted/30 rounded-lg">
+                    <div className="text-[10px] text-muted-foreground font-medium uppercase flex items-center gap-1">
+                      <MapPin className="w-3 h-3" />
+                      {t("moveCard.extraStops")}
+                    </div>
+                    <p className="font-medium text-xs">{move.extraStopsCount}</p>
+                  </div>
+                )}
+                {(move.waitingMinutes ?? 0) > 0 && (
+                  <div className="p-2 bg-muted/30 rounded-lg">
+                    <div className="text-[10px] text-muted-foreground font-medium uppercase flex items-center gap-1">
+                      <Clock className="w-3 h-3" />
+                      {t("moveCard.waitingTime")}
+                    </div>
+                    <p className="font-medium text-xs">{move.waitingMinutes} min</p>
                   </div>
                 )}
               </div>
-            )}
-          </div>
-        )}
+
+              {(move.pickupContactName || move.pickupContactPhone) && (
+                <div className="p-3 bg-green-50 dark:bg-green-900/20 border border-green-200 dark:border-green-800 rounded-lg space-y-2">
+                  <div className="text-[10px] text-green-700 dark:text-green-300 font-medium uppercase tracking-wider flex items-center gap-1.5">
+                    <User className="w-3.5 h-3.5" />
+                    {t("moveCard.pickupContact")}
+                  </div>
+                  {move.pickupContactName && (
+                    <p className="text-sm font-medium text-foreground">{move.pickupContactName}</p>
+                  )}
+                  {move.pickupContactPhone && (
+                    <a href={`tel:${move.pickupContactPhone}`} className="flex items-center gap-1.5 text-xs text-green-600 dark:text-green-400">
+                      <Phone className="w-3 h-3" />
+                      {move.pickupContactPhone}
+                    </a>
+                  )}
+                </div>
+              )}
+
+              {(move.receiverName || move.receiverPhone || move.receiverEmail) && (
+                <div className="p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded-lg space-y-2" data-testid={`receiver-info-${move.id}`}>
+                  <div className="text-[10px] text-blue-700 dark:text-blue-300 font-medium uppercase tracking-wider flex items-center gap-1.5">
+                    <User className="w-3.5 h-3.5" />
+                    {t("moveCard.receiverContact")}
+                  </div>
+                  {move.receiverName && (
+                    <p className="text-sm font-medium text-foreground" data-testid={`text-receiver-name-${move.id}`}>{move.receiverName}</p>
+                  )}
+                  <div className="flex flex-col gap-1">
+                    {move.receiverPhone && (
+                      <a href={`tel:${move.receiverPhone}`} className="flex items-center gap-1.5 text-xs text-blue-600 dark:text-blue-400" data-testid={`link-receiver-phone-${move.id}`}>
+                        <Phone className="w-3 h-3" />
+                        {move.receiverPhone}
+                      </a>
+                    )}
+                    {move.receiverEmail && (
+                      <a href={`mailto:${move.receiverEmail}`} className="flex items-center gap-1.5 text-xs text-blue-600 dark:text-blue-400" data-testid={`link-receiver-email-${move.id}`}>
+                        <Mail className="w-3 h-3" />
+                        {move.receiverEmail}
+                      </a>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {breakdown && (
+                <div className="p-3 bg-muted/30 rounded-lg space-y-1.5">
+                  <div className="text-[10px] text-muted-foreground font-medium uppercase tracking-wider mb-2">{t("moveCard.priceBreakdown")}</div>
+                  {breakdown.baseFare != null && (
+                    <div className="flex justify-between text-xs">
+                      <span className="text-muted-foreground">{t("moveCard.baseFare")}</span>
+                      <span>{formatCurrency(breakdown.baseFare, move.currency || getUserCurrencyCode())}</span>
+                    </div>
+                  )}
+                  {breakdown.distanceCost != null && breakdown.distanceCost > 0 && (
+                    <div className="flex justify-between text-xs">
+                      <span className="text-muted-foreground">{t("moveCard.distanceCost")}</span>
+                      <span>{formatCurrency(breakdown.distanceCost, move.currency || getUserCurrencyCode())}</span>
+                    </div>
+                  )}
+                  {breakdown.durationCost != null && breakdown.durationCost > 0 && (
+                    <div className="flex justify-between text-xs">
+                      <span className="text-muted-foreground">{t("moveCard.durationCost")}</span>
+                      <span>{formatCurrency(breakdown.durationCost, move.currency || getUserCurrencyCode())}</span>
+                    </div>
+                  )}
+                  {breakdown.helpersCount > 0 && (
+                    <div className="flex justify-between text-xs">
+                      <span className="text-muted-foreground">{t("moveCard.helpersCost")} (x{breakdown.helpersCount})</span>
+                      <span>{formatCurrency(breakdown.helpersCost || 0, move.currency || getUserCurrencyCode())}</span>
+                    </div>
+                  )}
+                  {breakdown.stairsCost > 0 && (
+                    <div className="flex justify-between text-xs">
+                      <span className="text-muted-foreground">{t("moveCard.stairsCost")}</span>
+                      <span>{formatCurrency(breakdown.stairsCost, move.currency || getUserCurrencyCode())}</span>
+                    </div>
+                  )}
+                  {breakdown.extraStopsCost > 0 && (
+                    <div className="flex justify-between text-xs">
+                      <span className="text-muted-foreground">{t("moveCard.extraStopsCost")}</span>
+                      <span>{formatCurrency(breakdown.extraStopsCost, move.currency || getUserCurrencyCode())}</span>
+                    </div>
+                  )}
+                  {breakdown.waitingCost > 0 && (
+                    <div className="flex justify-between text-xs">
+                      <span className="text-muted-foreground">{t("moveCard.waitingCost")}</span>
+                      <span>{formatCurrency(breakdown.waitingCost, move.currency || getUserCurrencyCode())}</span>
+                    </div>
+                  )}
+                  <div className="border-t border-border/50 pt-1.5 flex justify-between text-xs font-semibold">
+                    <span>{t("moveCard.totalPrice")}</span>
+                    <span className="text-primary">{formatCurrency(move.price, move.currency || getUserCurrencyCode())}</span>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
       </CardContent>
 
       {(onAction && actionLabel) || showTrack || canCancel || showPayment || (showEdit && canCancel) ? (
