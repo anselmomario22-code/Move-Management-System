@@ -283,6 +283,7 @@ export default function BookMove() {
   const [cardCvv, setCardCvv] = useState("");
 
   const [suggestedVehicleId, setSuggestedVehicleId] = useState<number | null>(null);
+  const [cargoItems, setCargoItems] = useState<Array<{ weightKg?: number; lengthCm?: number; widthCm?: number; heightCm?: number }>>([{}]);
   const [showCargoWarning, setShowCargoWarning] = useState(false);
   const [showHelperWarning, setShowHelperWarning] = useState(false);
   const [showSameAddressWarning, setShowSameAddressWarning] = useState(false);
@@ -357,22 +358,56 @@ export default function BookMove() {
     }
   }, [selectedVehicleId, requiresHelper, helpersCount]);
 
-  const cargoWeight = form.watch("cargoWeightKg");
-  const cargoLength = form.watch("cargoLengthCm");
-  const cargoWidth = form.watch("cargoWidthCm");
-  const cargoHeight = form.watch("cargoHeightCm");
   const pickupLat = form.watch("pickupLat");
   const pickupLng = form.watch("pickupLng");
   const dropoffLat = form.watch("dropoffLat");
   const dropoffLng = form.watch("dropoffLng");
 
   useEffect(() => {
+    const count = itemCount || 1;
+    setCargoItems(prev => {
+      if (prev.length === count) return prev;
+      if (prev.length < count) {
+        return [...prev, ...Array(count - prev.length).fill(null).map(() => ({}))];
+      }
+      return prev.slice(0, count);
+    });
+  }, [itemCount]);
+
+  const updateCargoItem = useCallback((index: number, field: string, value: number | undefined) => {
+    setCargoItems(prev => {
+      const updated = [...prev];
+      updated[index] = { ...updated[index], [field]: value };
+      return updated;
+    });
+  }, []);
+
+  const aggregatedCargo = useMemo(() => {
+    let totalWeight = 0;
+    let maxLength = 0;
+    let maxWidth = 0;
+    let maxHeight = 0;
+    let hasAnyData = false;
+    for (const item of cargoItems) {
+      if (item.weightKg) { totalWeight += item.weightKg; hasAnyData = true; }
+      if (item.lengthCm) { maxLength = Math.max(maxLength, item.lengthCm); hasAnyData = true; }
+      if (item.widthCm) { maxWidth = Math.max(maxWidth, item.widthCm); hasAnyData = true; }
+      if (item.heightCm) { maxHeight = Math.max(maxHeight, item.heightCm); hasAnyData = true; }
+    }
+    return { totalWeight, maxLength, maxWidth, maxHeight, hasAnyData };
+  }, [cargoItems]);
+
+  useEffect(() => {
+    form.setValue("cargoWeightKg", aggregatedCargo.totalWeight || undefined);
+    form.setValue("cargoLengthCm", aggregatedCargo.maxLength || undefined);
+    form.setValue("cargoWidthCm", aggregatedCargo.maxWidth || undefined);
+    form.setValue("cargoHeightCm", aggregatedCargo.maxHeight || undefined);
+  }, [aggregatedCargo]);
+
+  useEffect(() => {
     if (!vehicleTypes || vehicleTypes.length === 0) return;
-    const w = cargoWeight || 0;
-    const l = cargoLength || 0;
-    const wi = cargoWidth || 0;
-    const h = cargoHeight || 0;
-    if (w === 0 && l === 0 && wi === 0 && h === 0) {
+    const { totalWeight, maxLength, maxWidth, maxHeight, hasAnyData } = aggregatedCargo;
+    if (!hasAnyData) {
       setSuggestedVehicleId(null);
       return;
     }
@@ -380,20 +415,20 @@ export default function BookMove() {
     let best: typeof sorted[0] | null = null;
     for (const vt of sorted) {
       const maxW = vt.maxWeight || 0;
-      if (w > 0 && maxW < w) continue;
+      if (totalWeight > 0 && maxW < totalWeight) continue;
       const dims = parseMaxVolume(vt.maxVolume);
       if (dims) {
         let dimExceeds = false;
-        if (l > 0 && l > dims.l) dimExceeds = true;
-        if (wi > 0 && wi > dims.w) dimExceeds = true;
-        if (h > 0 && h > dims.h) dimExceeds = true;
+        if (maxLength > 0 && maxLength > dims.l) dimExceeds = true;
+        if (maxWidth > 0 && maxWidth > dims.w) dimExceeds = true;
+        if (maxHeight > 0 && maxHeight > dims.h) dimExceeds = true;
         if (dimExceeds) continue;
       }
       best = vt;
       break;
     }
     setSuggestedVehicleId(best ? best.id : null);
-  }, [cargoWeight, cargoLength, cargoWidth, cargoHeight, vehicleTypes]);
+  }, [aggregatedCargo, vehicleTypes]);
 
   useEffect(() => {
     if (!pickupLat || !pickupLng || !dropoffLat || !dropoffLng) {
@@ -920,10 +955,10 @@ export default function BookMove() {
 
     const details: string[] = [];
     let cargoExceeds = false;
-    const w = cargoWeight || 0;
-    const l = cargoLength || 0;
-    const wi = cargoWidth || 0;
-    const h = cargoHeight || 0;
+    const w = aggregatedCargo.totalWeight;
+    const l = aggregatedCargo.maxLength;
+    const wi = aggregatedCargo.maxWidth;
+    const h = aggregatedCargo.maxHeight;
 
     if (w > 0 && vehicle.maxWeight && w > vehicle.maxWeight) {
       cargoExceeds = true;
@@ -991,6 +1026,12 @@ export default function BookMove() {
     }
 
     if (step === 2 && isValid) {
+      const currentIsImmediate = form.getValues("isImmediate");
+      const currentScheduledDate = form.getValues("scheduledDate");
+      if (!currentIsImmediate && (!currentScheduledDate || currentScheduledDate.trim() === "")) {
+        form.setError("scheduledDate", { message: t("booking.selectScheduleError") });
+        return;
+      }
       const { cargoExceeds, helperExceeds, cargoDetails } = checkCargoAndHelperWarnings();
       if (cargoExceeds) {
         setCargoWarningDetails(cargoDetails);
@@ -1482,49 +1523,87 @@ export default function BookMove() {
                       {t("booking.moveDetails")}
                     </div>
 
-                    <FormField
-                      control={form.control}
-                      name="isImmediate"
-                      render={({ field }) => (
-                        <FormItem className="flex items-center gap-3">
-                          <FormControl>
-                            <Checkbox
-                              data-testid="checkbox-immediate"
-                              checked={field.value}
-                              onCheckedChange={(checked) => {
-                                field.onChange(checked);
-                                if (checked) {
-                                  form.setValue("scheduledDate", "");
-                                }
-                              }}
-                            />
-                          </FormControl>
-                          <FormLabel className="!mt-0 cursor-pointer">{t("booking.immediate")}</FormLabel>
-                        </FormItem>
-                      )}
-                    />
+                    <div className="space-y-3">
+                      <FormLabel className="text-sm font-semibold">{t("booking.when")}</FormLabel>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div
+                          className={`relative cursor-pointer rounded-xl border-2 p-4 transition-all ${
+                            isImmediate
+                              ? "border-primary bg-primary/5 shadow-sm"
+                              : "border-border hover:border-primary/40"
+                          }`}
+                          onClick={() => {
+                            form.setValue("isImmediate", true);
+                            form.setValue("scheduledDate", "");
+                          }}
+                          data-testid="option-send-now"
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                              isImmediate ? "border-primary" : "border-muted-foreground/40"
+                            }`}>
+                              {isImmediate && <div className="w-2.5 h-2.5 rounded-full bg-primary" />}
+                            </div>
+                            <div>
+                              <div className="flex items-center gap-2">
+                                <Clock className="w-4 h-4 text-primary" />
+                                <span className="font-semibold text-sm">{t("booking.sendNow")}</span>
+                              </div>
+                              <p className="text-xs text-muted-foreground mt-0.5">{t("booking.sendNowDesc")}</p>
+                            </div>
+                          </div>
+                        </div>
 
-                    {!isImmediate && (
-                      <FormField
-                        control={form.control}
-                        name="scheduledDate"
-                        render={({ field }) => (
-                          <FormItem>
-                            <FormLabel>{t("booking.scheduleDateLabel")}</FormLabel>
-                            <FormControl>
-                              <DateInput
-                                data-testid="input-schedule"
-                                value={field.value || ""}
-                                onChange={field.onChange}
-                                includeTime
-                                minDate={new Date()}
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    )}
+                        <div
+                          className={`relative cursor-pointer rounded-xl border-2 p-4 transition-all ${
+                            !isImmediate
+                              ? "border-primary bg-primary/5 shadow-sm"
+                              : "border-border hover:border-primary/40"
+                          }`}
+                          onClick={() => {
+                            form.setValue("isImmediate", false);
+                          }}
+                          data-testid="option-schedule-later"
+                        >
+                          <div className="flex items-center gap-3">
+                            <div className={`w-5 h-5 rounded-full border-2 flex items-center justify-center shrink-0 ${
+                              !isImmediate ? "border-primary" : "border-muted-foreground/40"
+                            }`}>
+                              {!isImmediate && <div className="w-2.5 h-2.5 rounded-full bg-primary" />}
+                            </div>
+                            <div>
+                              <div className="flex items-center gap-2">
+                                <CalendarIcon className="w-4 h-4 text-primary" />
+                                <span className="font-semibold text-sm">{t("booking.scheduleOther")}</span>
+                              </div>
+                              <p className="text-xs text-muted-foreground mt-0.5">{t("booking.scheduleOtherDesc")}</p>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+
+                      {!isImmediate && (
+                        <FormField
+                          control={form.control}
+                          name="scheduledDate"
+                          render={({ field }) => (
+                            <FormItem className="mt-2">
+                              <FormLabel>{t("booking.scheduleDateLabel")}</FormLabel>
+                              <FormControl>
+                                <DateInput
+                                  data-testid="input-schedule"
+                                  value={field.value || ""}
+                                  onChange={field.onChange}
+                                  includeTime
+                                  minDate={new Date()}
+                                />
+                              </FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )}
+                        />
+                      )}
+                    </div>
 
                     <FormField
                       control={form.control}
@@ -1626,91 +1705,90 @@ export default function BookMove() {
                       )}
                     </div>
 
+                    <FormField
+                      control={form.control}
+                      name="itemCount"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormLabel>{t("booking.itemCountLabel")}</FormLabel>
+                          <FormControl>
+                            <Input
+                              data-testid="input-item-count"
+                              type="number"
+                              min={1}
+                              max={50}
+                              className="h-12 w-24"
+                              {...field}
+                              onChange={e => field.onChange(Math.min(50, Math.max(1, parseInt(e.target.value) || 1)))}
+                            />
+                          </FormControl>
+                        </FormItem>
+                      )}
+                    />
+
+                    {(itemCount ?? 1) >= 1 && (
                     <div className="space-y-3">
                       <div className="flex items-center gap-2 text-sm font-semibold">
                         <Ruler className="w-4 h-4 text-primary" />
-                        {t("booking.cargoDetails")}
+                        {t("booking.perItemDimensions")}
                         <span className="text-xs font-normal text-muted-foreground ml-1">({t("common.optional")})</span>
                       </div>
-                      <p className="text-xs text-muted-foreground">{t("booking.cargoDetailsDesc")}</p>
+                      <p className="text-xs text-muted-foreground">{t("booking.perItemDimensionsDesc")}</p>
 
-                      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                        <FormField
-                          control={form.control}
-                          name="cargoWeightKg"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel className="text-xs">{t("booking.weightKg")}</FormLabel>
-                              <FormControl>
+                      <div className="space-y-4">
+                        {cargoItems.map((item, idx) => (
+                          <div key={idx} className="p-3 bg-muted/20 border border-border/50 rounded-lg space-y-2">
+                            <div className="text-xs font-semibold text-primary uppercase tracking-wider">
+                              {t("booking.itemNumber")} {idx + 1}
+                            </div>
+                            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                              <div>
+                                <label className="text-xs text-muted-foreground font-medium">{t("booking.weightKg")}</label>
                                 <Input
-                                  data-testid="input-cargo-weight"
+                                  data-testid={`input-cargo-weight-${idx}`}
                                   type="number"
                                   min={0}
                                   placeholder="0"
-                                  value={field.value ?? ""}
-                                  onChange={e => field.onChange(e.target.value ? parseFloat(e.target.value) : undefined)}
+                                  value={item.weightKg ?? ""}
+                                  onChange={e => updateCargoItem(idx, "weightKg", e.target.value ? parseFloat(e.target.value) : undefined)}
                                 />
-                              </FormControl>
-                            </FormItem>
-                          )}
-                        />
-                        <FormField
-                          control={form.control}
-                          name="cargoLengthCm"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel className="text-xs">{t("booking.lengthCm")}</FormLabel>
-                              <FormControl>
+                              </div>
+                              <div>
+                                <label className="text-xs text-muted-foreground font-medium">{t("booking.lengthCm")}</label>
                                 <Input
-                                  data-testid="input-cargo-length"
+                                  data-testid={`input-cargo-length-${idx}`}
                                   type="number"
                                   min={0}
                                   placeholder="0"
-                                  value={field.value ?? ""}
-                                  onChange={e => field.onChange(e.target.value ? parseFloat(e.target.value) : undefined)}
+                                  value={item.lengthCm ?? ""}
+                                  onChange={e => updateCargoItem(idx, "lengthCm", e.target.value ? parseFloat(e.target.value) : undefined)}
                                 />
-                              </FormControl>
-                            </FormItem>
-                          )}
-                        />
-                        <FormField
-                          control={form.control}
-                          name="cargoWidthCm"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel className="text-xs">{t("booking.widthCm")}</FormLabel>
-                              <FormControl>
+                              </div>
+                              <div>
+                                <label className="text-xs text-muted-foreground font-medium">{t("booking.widthCm")}</label>
                                 <Input
-                                  data-testid="input-cargo-width"
+                                  data-testid={`input-cargo-width-${idx}`}
                                   type="number"
                                   min={0}
                                   placeholder="0"
-                                  value={field.value ?? ""}
-                                  onChange={e => field.onChange(e.target.value ? parseFloat(e.target.value) : undefined)}
+                                  value={item.widthCm ?? ""}
+                                  onChange={e => updateCargoItem(idx, "widthCm", e.target.value ? parseFloat(e.target.value) : undefined)}
                                 />
-                              </FormControl>
-                            </FormItem>
-                          )}
-                        />
-                        <FormField
-                          control={form.control}
-                          name="cargoHeightCm"
-                          render={({ field }) => (
-                            <FormItem>
-                              <FormLabel className="text-xs">{t("booking.heightCm")}</FormLabel>
-                              <FormControl>
+                              </div>
+                              <div>
+                                <label className="text-xs text-muted-foreground font-medium">{t("booking.heightCm")}</label>
                                 <Input
-                                  data-testid="input-cargo-height"
+                                  data-testid={`input-cargo-height-${idx}`}
                                   type="number"
                                   min={0}
                                   placeholder="0"
-                                  value={field.value ?? ""}
-                                  onChange={e => field.onChange(e.target.value ? parseFloat(e.target.value) : undefined)}
+                                  value={item.heightCm ?? ""}
+                                  onChange={e => updateCargoItem(idx, "heightCm", e.target.value ? parseFloat(e.target.value) : undefined)}
                                 />
-                              </FormControl>
-                            </FormItem>
-                          )}
-                        />
+                              </div>
+                            </div>
+                          </div>
+                        ))}
                       </div>
 
                       {suggestedVehicleId && vehicleTypes && (() => {
@@ -1751,32 +1829,13 @@ export default function BookMove() {
                         );
                       })()}
 
-                      {(cargoWeight || cargoLength || cargoWidth || cargoHeight) && !suggestedVehicleId && vehicleTypes && vehicleTypes.length > 0 && (
+                      {aggregatedCargo.hasAnyData && !suggestedVehicleId && vehicleTypes && vehicleTypes.length > 0 && (
                         <div className="p-3 bg-destructive/10 border border-destructive/20 rounded-xl text-sm text-destructive" data-testid="text-cargo-too-large">
                           {t("booking.cargoTooLarge")}
                         </div>
                       )}
                     </div>
-
-                    <FormField
-                      control={form.control}
-                      name="itemCount"
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormLabel>{t("booking.itemCountLabel")}</FormLabel>
-                          <FormControl>
-                            <Input
-                              data-testid="input-item-count"
-                              type="number"
-                              min={1}
-                              className="h-12 w-24"
-                              {...field}
-                              onChange={e => field.onChange(parseInt(e.target.value) || 1)}
-                            />
-                          </FormControl>
-                        </FormItem>
-                      )}
-                    />
+                    )}
 
                     <FormField
                       control={form.control}
@@ -2310,15 +2369,29 @@ export default function BookMove() {
                           <p className="font-medium text-sm">{form.getValues("description")}</p>
                         </div>
                       )}
-                      {(form.getValues("cargoWeightKg") || form.getValues("cargoLengthCm") || form.getValues("cargoWidthCm") || form.getValues("cargoHeightCm")) && (
-                        <div className="space-y-1 p-3 bg-muted/30 rounded-lg sm:col-span-2">
+                      {aggregatedCargo.hasAnyData && (
+                        <div className="space-y-2 p-3 bg-muted/30 rounded-lg sm:col-span-2">
                           <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.cargoDetails")}</span>
-                          <div className="flex flex-wrap gap-3 text-sm">
-                            {form.getValues("cargoWeightKg") ? <span>{form.getValues("cargoWeightKg")} kg</span> : null}
-                            {form.getValues("cargoLengthCm") ? <span>{form.getValues("cargoLengthCm")} cm (C)</span> : null}
-                            {form.getValues("cargoWidthCm") ? <span>{form.getValues("cargoWidthCm")} cm (L)</span> : null}
-                            {form.getValues("cargoHeightCm") ? <span>{form.getValues("cargoHeightCm")} cm (A)</span> : null}
-                          </div>
+                          {cargoItems.map((item, idx) => {
+                            const hasItemData = item.weightKg || item.lengthCm || item.widthCm || item.heightCm;
+                            if (!hasItemData) return null;
+                            return (
+                              <div key={idx} className="text-sm">
+                                <span className="font-medium text-xs text-primary">{t("booking.itemNumber")} {idx + 1}: </span>
+                                <span className="flex flex-wrap gap-2">
+                                  {item.weightKg ? <span>{item.weightKg} kg</span> : null}
+                                  {item.lengthCm ? <span>{item.lengthCm} cm (C)</span> : null}
+                                  {item.widthCm ? <span>{item.widthCm} cm (L)</span> : null}
+                                  {item.heightCm ? <span>{item.heightCm} cm (A)</span> : null}
+                                </span>
+                              </div>
+                            );
+                          })}
+                          {cargoItems.length > 1 && (
+                            <div className="text-xs text-muted-foreground border-t pt-1 mt-1">
+                              {t("booking.totalWeight")}: {aggregatedCargo.totalWeight} kg
+                            </div>
+                          )}
                         </div>
                       )}
                       {(form.getValues("pickupContactName") || form.getValues("pickupContactPhone") || form.getValues("pickupContactEmail")) && (
@@ -2614,15 +2687,29 @@ export default function BookMove() {
                               <p className="font-medium text-sm">{form.getValues("description")}</p>
                             </div>
                           )}
-                          {(form.getValues("cargoWeightKg") || form.getValues("cargoLengthCm") || form.getValues("cargoWidthCm") || form.getValues("cargoHeightCm")) && (
-                            <div className="space-y-1 p-3 bg-muted/30 rounded-lg sm:col-span-2">
+                          {aggregatedCargo.hasAnyData && (
+                            <div className="space-y-2 p-3 bg-muted/30 rounded-lg sm:col-span-2">
                               <span className="text-xs text-muted-foreground uppercase font-bold">{t("booking.cargoDetails")}</span>
-                              <div className="flex flex-wrap gap-3 text-sm">
-                                {form.getValues("cargoWeightKg") ? <span>{form.getValues("cargoWeightKg")} kg</span> : null}
-                                {form.getValues("cargoLengthCm") ? <span>{form.getValues("cargoLengthCm")} cm (C)</span> : null}
-                                {form.getValues("cargoWidthCm") ? <span>{form.getValues("cargoWidthCm")} cm (L)</span> : null}
-                                {form.getValues("cargoHeightCm") ? <span>{form.getValues("cargoHeightCm")} cm (A)</span> : null}
-                              </div>
+                              {cargoItems.map((item, idx) => {
+                                const hasItemData = item.weightKg || item.lengthCm || item.widthCm || item.heightCm;
+                                if (!hasItemData) return null;
+                                return (
+                                  <div key={idx} className="text-sm">
+                                    <span className="font-medium text-xs text-primary">{t("booking.itemNumber")} {idx + 1}: </span>
+                                    <span className="flex flex-wrap gap-2">
+                                      {item.weightKg ? <span>{item.weightKg} kg</span> : null}
+                                      {item.lengthCm ? <span>{item.lengthCm} cm (C)</span> : null}
+                                      {item.widthCm ? <span>{item.widthCm} cm (L)</span> : null}
+                                      {item.heightCm ? <span>{item.heightCm} cm (A)</span> : null}
+                                    </span>
+                                  </div>
+                                );
+                              })}
+                              {cargoItems.length > 1 && (
+                                <div className="text-xs text-muted-foreground border-t pt-1 mt-1">
+                                  {t("booking.totalWeight")}: {aggregatedCargo.totalWeight} kg
+                                </div>
+                              )}
                             </div>
                           )}
                           {(form.getValues("pickupContactName") || form.getValues("pickupContactPhone") || form.getValues("pickupContactEmail")) && (
