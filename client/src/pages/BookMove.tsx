@@ -22,7 +22,7 @@ import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, A
 import { z } from "zod";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { formatCurrency, getUserCurrencyCode, getUserCountryCode, getResolvedCountryCode } from "@/lib/currency";
+import { formatCurrency, getCurrencySymbol, getUserCurrencyCode, getUserCountryCode, getResolvedCountryCode } from "@/lib/currency";
 import { getRegionalConfig, applyPhoneMask } from "@/lib/regional";
 import { PhoneCountrySelector, getFullPhoneNumber } from "@/components/PhoneCountrySelector";
 import { useTranslation, tVehicleName, tVehicleDesc } from "@/lib/i18n";
@@ -1658,15 +1658,20 @@ export default function BookMove() {
                           <div>
                             <Label className="text-sm font-medium">{t("booking.invoiceValue")}</Label>
                             <p className="text-xs text-muted-foreground mb-2">{t("booking.invoiceValueDesc")}</p>
-                            <Input
-                              data-testid="input-invoice-value"
-                              type="number"
-                              min={0}
-                              placeholder="0"
-                              value={invoiceValue ?? ""}
-                              onChange={e => setInvoiceValue(e.target.value ? parseFloat(e.target.value) : undefined)}
-                              className="h-12"
-                            />
+                            <div className="relative">
+                              <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-medium text-muted-foreground pointer-events-none">
+                                {getCurrencySymbol(priceCurrency)}
+                              </span>
+                              <Input
+                                data-testid="input-invoice-value"
+                                type="number"
+                                min={0}
+                                placeholder="0.00"
+                                value={invoiceValue ?? ""}
+                                onChange={e => setInvoiceValue(e.target.value ? parseFloat(e.target.value) : undefined)}
+                                className="h-12 pl-12"
+                              />
+                            </div>
                           </div>
                           {invoiceValue && invoiceValue > 0 && insurancePercentage > 0 && (
                             <div className="bg-background/80 rounded-lg p-3 space-y-1">

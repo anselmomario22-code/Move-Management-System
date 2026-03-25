@@ -216,6 +216,33 @@ export function refreshCurrencyDetection(): void {
   initCurrencyDetection();
 }
 
+export function getCurrencySymbol(currency?: string): string {
+  const detected = detectUserCurrency();
+  const curr = currency || detected.currency;
+  let locale: string;
+  if (curr === detected.currency) {
+    locale = detected.locale;
+  } else if (curr === "BRL") {
+    locale = "pt-BR";
+  } else if (curr === "USD") {
+    locale = "en-US";
+  } else if (curr === "EUR") {
+    locale = "de-DE";
+  } else if (curr === "GBP") {
+    locale = "en-GB";
+  } else if (curr === "AED") {
+    locale = "ar-AE";
+  } else {
+    locale = "en-US";
+  }
+  return new Intl.NumberFormat(locale, {
+    style: "currency",
+    currency: curr,
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 0,
+  }).format(0).replace(/[\d\s.,]/g, "").trim();
+}
+
 export function formatCurrency(cents: number, currency?: string): string {
   const detected = detectUserCurrency();
   const curr = currency || detected.currency;
