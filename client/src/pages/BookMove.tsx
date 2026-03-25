@@ -1677,7 +1677,7 @@ export default function BookMove() {
                             <p className="text-xs text-muted-foreground mb-2">{t("booking.invoiceValueDesc")}</p>
                             <div className="relative">
                               <span className="absolute left-3 top-1/2 -translate-y-1/2 text-sm font-medium text-muted-foreground pointer-events-none">
-                                {getCurrencySymbol(priceCurrency)}
+                                {getCurrencySymbol()}
                               </span>
                               <Input
                                 data-testid="input-invoice-value"
