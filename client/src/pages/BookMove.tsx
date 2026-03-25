@@ -1641,6 +1641,7 @@ export default function BookMove() {
                         <Checkbox
                           data-testid="checkbox-insurance"
                           checked={wantsInsurance}
+                          onClick={(e) => e.stopPropagation()}
                           onCheckedChange={(checked) => {
                             setWantsInsurance(!!checked);
                             if (!checked) setInvoiceValue(undefined);
