@@ -250,9 +250,18 @@ export default function BookMove() {
   useEffect(() => {
     onCurrencyDetected(() => {
       const detected = getUserCurrencyCode();
-      setPriceCurrency(detected);
-      setHelperCurrency(detected);
+      setPriceCurrency(prev => prev !== detected ? detected : prev);
+      setHelperCurrency(prev => prev !== detected ? detected : prev);
     });
+    fetch("/api/geo/currency")
+      .then(r => r.json())
+      .then(data => {
+        if (data.currency) {
+          setPriceCurrency(data.currency);
+          setHelperCurrency(data.currency);
+        }
+      })
+      .catch(() => {});
   }, []);
   const [isCalculating, setIsCalculating] = useState(false);
 
