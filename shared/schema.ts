@@ -219,6 +219,8 @@ export const moves = pgTable("moves", {
   price: integer("price").notNull(),
   priceBreakdown: jsonb("price_breakdown").$type<PriceBreakdown>(),
   currency: varchar("currency", { length: 10 }).default("BRL"),
+  insuranceCost: integer("insurance_cost").default(0),
+  invoiceValue: integer("invoice_value").default(0),
   tip: integer("tip").default(0),
   paymentStatus: paymentStatusEnum("payment_status").default("pending"),
   paymentMethod: paymentMethodEnum("payment_method_used"),

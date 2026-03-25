@@ -155,6 +155,18 @@ export default function AdminSettings() {
       category: "driver",
     },
     {
+      key: "cargo_insurance_percentage",
+      label: t("admin.cargoInsurancePercentage"),
+      description: t("admin.cargoInsurancePercentageDesc"),
+      type: "number",
+      defaultValue: "0",
+      min: 0,
+      max: 100,
+      unit: "%",
+      appScope: "cross_platform",
+      category: "payment",
+    },
+    {
       key: "cancellation_fee_percentage",
       label: t("admin.settingCancellationFee"),
       description: t("admin.settingCancellationFeeDesc"),

@@ -1738,6 +1738,8 @@ export async function registerRoutes(
         helpersCount: z.number().min(0).max(10).default(0),
         distanceKm: z.number().nullish(),
         price: z.number(),
+        insuranceCost: z.number().default(0),
+        invoiceValue: z.number().default(0),
       });
 
       const input = guestSchema.parse(req.body);
@@ -1827,6 +1829,8 @@ export async function registerRoutes(
         distanceKm: input.distanceKm || 10,
         customerId: profileId,
         price: finalPrice,
+        insuranceCost: input.insuranceCost || 0,
+        invoiceValue: input.invoiceValue || 0,
       };
 
       const move = await storage.createMove(moveData);
@@ -3680,17 +3684,6 @@ export async function registerRoutes(
     }
   });
 
-  app.get('/api/settings/:key', isAuthenticated, async (req: any, res) => {
-    try {
-      const setting = await storage.getSetting(req.params.key);
-      if (!setting) {
-        return res.json({ key: req.params.key, value: null });
-      }
-      res.json(setting);
-    } catch (err) {
-      res.status(500).json({ message: "Error fetching setting" });
-    }
-  });
 
   app.put('/api/admin/settings/:key', isAuthenticated, isAdmin, async (req: any, res) => {
     try {

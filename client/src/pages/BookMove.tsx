@@ -284,6 +284,9 @@ export default function BookMove() {
 
   const [suggestedVehicleId, setSuggestedVehicleId] = useState<number | null>(null);
   const [cargoItems, setCargoItems] = useState<Array<{ weightKg?: number; lengthCm?: number; widthCm?: number; heightCm?: number }>>([{}]);
+  const [wantsInsurance, setWantsInsurance] = useState(false);
+  const [invoiceValue, setInvoiceValue] = useState<number | undefined>(undefined);
+  const [insurancePercentage, setInsurancePercentage] = useState(0);
   const [showCargoWarning, setShowCargoWarning] = useState(false);
   const [showHelperWarning, setShowHelperWarning] = useState(false);
   const [showSameAddressWarning, setShowSameAddressWarning] = useState(false);
@@ -326,6 +329,24 @@ export default function BookMove() {
       })
       .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    fetch("/api/settings/cargo_insurance_percentage")
+      .then(r => r.json())
+      .then(data => {
+        if (data.value) setInsurancePercentage(parseFloat(data.value));
+      })
+      .catch(() => {});
+  }, []);
+
+  const insuranceCost = useMemo(() => {
+    if (!wantsInsurance || !invoiceValue || insurancePercentage <= 0) return 0;
+    return Math.round(invoiceValue * (insurancePercentage / 100));
+  }, [wantsInsurance, invoiceValue, insurancePercentage]);
+
+  const totalWithInsurance = useMemo(() => {
+    return estimatedPrice + insuranceCost;
+  }, [estimatedPrice, insuranceCost]);
 
   const calculatePriceMutation = useMutation({
     mutationFn: async (params: { vehicleTypeId: number; distanceKm: number; requiresHelper: boolean; helpersCount: number; scheduledDate?: string }) => {
@@ -719,7 +740,9 @@ export default function BookMove() {
         requiresHelper: data.requiresHelper,
         helpersCount: data.requiresHelper ? (data.helpersCount || 1) : 0,
         distanceKm: data.distanceKm || 10,
-        price: estimatedPrice,
+        price: totalWithInsurance,
+        insuranceCost: wantsInsurance ? insuranceCost : 0,
+        invoiceValue: wantsInsurance ? (invoiceValue || 0) : 0,
       });
 
       setGuestMoveId(result.moveId);
@@ -935,7 +958,9 @@ export default function BookMove() {
       requiresHelper: data.requiresHelper,
       helpersCount: data.requiresHelper ? (data.helpersCount || 1) : 0,
       distanceKm: data.distanceKm || 10,
-      price: estimatedPrice,
+      price: totalWithInsurance,
+      insuranceCost: wantsInsurance ? insuranceCost : 0,
+      invoiceValue: wantsInsurance ? (invoiceValue || 0) : 0,
       customerId: 0,
     }, {
       onSuccess: (result: any) => {
@@ -1910,6 +1935,60 @@ export default function BookMove() {
                         </FormItem>
                       )}
                     />
+
+                    {insurancePercentage > 0 && (
+                      <div className="p-4 bg-muted/50 rounded-xl space-y-3">
+                        <div className="flex items-center gap-3">
+                          <Checkbox
+                            data-testid="checkbox-insurance"
+                            checked={wantsInsurance}
+                            onCheckedChange={(checked) => {
+                              setWantsInsurance(!!checked);
+                              if (!checked) setInvoiceValue(undefined);
+                            }}
+                          />
+                          <div className="flex-1">
+                            <Label className="!mt-0 cursor-pointer font-medium">{t("booking.cargoInsurance")}</Label>
+                            <p className="text-sm text-muted-foreground">{t("booking.cargoInsuranceDesc")}</p>
+                          </div>
+                        </div>
+                        {wantsInsurance && (
+                          <div className="space-y-3 pt-2 border-t border-border/50">
+                            <div>
+                              <Label className="text-sm font-medium">{t("booking.invoiceValue")}</Label>
+                              <p className="text-xs text-muted-foreground mb-2">{t("booking.invoiceValueDesc")}</p>
+                              <Input
+                                data-testid="input-invoice-value"
+                                type="number"
+                                min={0}
+                                placeholder="0"
+                                value={invoiceValue ?? ""}
+                                onChange={e => setInvoiceValue(e.target.value ? parseFloat(e.target.value) : undefined)}
+                                className="h-12"
+                              />
+                            </div>
+                            {invoiceValue && invoiceValue > 0 && (
+                              <div className="bg-background/80 rounded-lg p-3 space-y-1">
+                                <div className="flex items-center justify-between text-sm">
+                                  <span className="text-muted-foreground">{t("booking.insuranceRate")}</span>
+                                  <span className="font-medium">{insurancePercentage}%</span>
+                                </div>
+                                <div className="flex items-center justify-between text-sm">
+                                  <span className="text-muted-foreground">{t("booking.declaredValue")}</span>
+                                  <span className="font-medium">{formatCurrency(invoiceValue, priceCurrency)}</span>
+                                </div>
+                                <div className="flex items-center justify-between text-sm font-semibold">
+                                  <span>{t("booking.insuranceCost")}</span>
+                                  <span className="text-primary" data-testid="text-insurance-cost">
+                                    {formatCurrency(insuranceCost, priceCurrency)}
+                                  </span>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 )}
 
@@ -2310,10 +2389,16 @@ export default function BookMove() {
                         {isCalculating ? (
                           <Loader2 className="w-6 h-6 animate-spin" />
                         ) : (
-                          formatCurrency(estimatedPrice, priceCurrency)
+                          formatCurrency(totalWithInsurance, priceCurrency)
                         )}
                       </div>
                       <p className="text-muted-foreground">{t("booking.estimatedTotal")}</p>
+                      {insuranceCost > 0 && (
+                        <div className="text-xs text-muted-foreground mt-1 space-y-0.5">
+                          <p>{t("booking.serviceFee")}: {formatCurrency(estimatedPrice, priceCurrency)}</p>
+                          <p>{t("booking.insuranceCost")}: {formatCurrency(insuranceCost, priceCurrency)}</p>
+                        </div>
+                      )}
                     </div>
 
                     <div className="grid sm:grid-cols-2 gap-4">
@@ -2457,9 +2542,15 @@ export default function BookMove() {
 
                         <div className="bg-primary/10 p-6 rounded-2xl border border-primary/20">
                           <div className="flex items-center gap-3 text-3xl font-bold text-primary mb-1">
-                            {formatCurrency(estimatedPrice, priceCurrency)}
+                            {formatCurrency(totalWithInsurance, priceCurrency)}
                           </div>
                           <p className="text-muted-foreground">{t("booking.estimatedTotal")}</p>
+                          {insuranceCost > 0 && (
+                            <div className="text-xs text-muted-foreground mt-1 space-y-0.5">
+                              <p>{t("booking.serviceFee")}: {formatCurrency(estimatedPrice, priceCurrency)}</p>
+                              <p>{t("booking.insuranceCost")}: {formatCurrency(insuranceCost, priceCurrency)}</p>
+                            </div>
+                          )}
                         </div>
 
                         <div className="border-t pt-6">
@@ -2518,7 +2609,7 @@ export default function BookMove() {
                                 ) : (
                                   <>
                                     <CreditCard className="w-4 h-4 mr-2" />
-                                    {t("guest.payNow")} - {formatCurrency(estimatedPrice, priceCurrency)}
+                                    {t("guest.payNow")} - {formatCurrency(totalWithInsurance, priceCurrency)}
                                   </>
                                 )}
                               </Button>
@@ -2635,9 +2726,15 @@ export default function BookMove() {
 
                         <div className="bg-primary/10 p-6 rounded-2xl border border-primary/20">
                           <div className="flex items-center gap-3 text-3xl font-bold text-primary mb-1">
-                            {formatCurrency(estimatedPrice, priceCurrency)}
+                            {formatCurrency(totalWithInsurance, priceCurrency)}
                           </div>
                           <p className="text-muted-foreground">{t("booking.estimatedTotal")}</p>
+                          {insuranceCost > 0 && (
+                            <div className="text-xs text-muted-foreground mt-1 space-y-0.5">
+                              <p>{t("booking.serviceFee")}: {formatCurrency(estimatedPrice, priceCurrency)}</p>
+                              <p>{t("booking.insuranceCost")}: {formatCurrency(insuranceCost, priceCurrency)}</p>
+                            </div>
+                          )}
                         </div>
 
                         <div className="grid sm:grid-cols-2 gap-4">
@@ -2877,7 +2974,7 @@ export default function BookMove() {
                                 ) : (
                                   <>
                                     <CreditCard className="w-4 h-4 mr-2" />
-                                    {`${t("payment.payAmount")} ${formatCurrency(estimatedPrice, priceCurrency)}`}
+                                    {`${t("payment.payAmount")} ${formatCurrency(totalWithInsurance, priceCurrency)}`}
                                   </>
                                 )}
                               </Button>
@@ -3010,7 +3107,7 @@ export default function BookMove() {
                           {t("payment.paymentConfirmed")}
                         </p>
                         <p className="text-sm text-muted-foreground text-center">
-                          {t("payment.paymentConfirmedDesc").replace("{amount}", formatCurrency(estimatedPrice, priceCurrency))}
+                          {t("payment.paymentConfirmedDesc").replace("{amount}", formatCurrency(totalWithInsurance, priceCurrency))}
                         </p>
                         <p className="text-sm font-medium text-primary">
                           {t("payment.trackingCodeLabel")} {guestTrackingCode}
@@ -3152,7 +3249,7 @@ export default function BookMove() {
               {t("booking.cargoExceedsVehicle")}
             </AlertDialogTitle>
             <AlertDialogDescription className="space-y-2">
-              <p>{t("booking.cargoExceedsVehicleDesc").replace("{vehicle}", selectedVehicle ? tVehicleName(selectedVehicle.type) : "")}</p>
+              <p>{t("booking.cargoExceedsBlocked").replace("{vehicle}", selectedVehicle ? tVehicleName(selectedVehicle.type) : "")}</p>
               {cargoWarningDetails.length > 0 && (
                 <ul className="list-disc pl-5 space-y-1 text-sm">
                   {cargoWarningDetails.map((detail, i) => (
@@ -3160,24 +3257,12 @@ export default function BookMove() {
                   ))}
                 </ul>
               )}
+              <p className="text-sm font-medium mt-2">{t("booking.cargoExceedsAction")}</p>
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel onClick={() => { setShowCargoWarning(false); setPendingNextStep(false); }} data-testid="button-cargo-warning-back">
-              {t("booking.warningGoBack")}
-            </AlertDialogCancel>
-            <AlertDialogAction
-              onClick={() => {
-                setShowCargoWarning(false);
-                if (pendingNextStep) {
-                  setShowHelperWarning(true);
-                } else {
-                  proceedToNextStep();
-                }
-              }}
-              data-testid="button-cargo-warning-continue"
-            >
-              {t("booking.warningContinue")}
+            <AlertDialogAction onClick={() => { setShowCargoWarning(false); setPendingNextStep(false); }} data-testid="button-cargo-warning-back">
+              {t("booking.adjustCargoOrVehicle")}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
