@@ -1936,8 +1936,7 @@ export default function BookMove() {
                       )}
                     />
 
-                    {insurancePercentage > 0 && (
-                      <div className="p-4 bg-muted/50 rounded-xl space-y-3">
+                    <div className="p-4 bg-muted/50 rounded-xl space-y-3">
                         <div className="flex items-center gap-3">
                           <Checkbox
                             data-testid="checkbox-insurance"
@@ -1967,7 +1966,7 @@ export default function BookMove() {
                                 className="h-12"
                               />
                             </div>
-                            {invoiceValue && invoiceValue > 0 && (
+                            {invoiceValue && invoiceValue > 0 && insurancePercentage > 0 && (
                               <div className="bg-background/80 rounded-lg p-3 space-y-1">
                                 <div className="flex items-center justify-between text-sm">
                                   <span className="text-muted-foreground">{t("booking.insuranceRate")}</span>
@@ -1988,9 +1987,9 @@ export default function BookMove() {
                           </div>
                         )}
                       </div>
-                    )}
                   </div>
                 )}
+
 
                 {/* Guest Step 3: Your Data with Password */}
                 {step === GUEST_DATA_STEP && isGuestFlow && (
