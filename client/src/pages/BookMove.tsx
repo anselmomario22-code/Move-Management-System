@@ -22,7 +22,7 @@ import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, A
 import { z } from "zod";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { formatCurrency, getCurrencySymbol, getUserCurrencyCode, getUserCountryCode, getResolvedCountryCode } from "@/lib/currency";
+import { formatCurrency, getCurrencySymbol, getUserCurrencyCode, getUserCountryCode, getResolvedCountryCode, onCurrencyDetected } from "@/lib/currency";
 import { getRegionalConfig, applyPhoneMask } from "@/lib/regional";
 import { PhoneCountrySelector, getFullPhoneNumber } from "@/components/PhoneCountrySelector";
 import { useTranslation, tVehicleName, tVehicleDesc } from "@/lib/i18n";
@@ -246,6 +246,14 @@ export default function BookMove() {
   const [priceCurrency, setPriceCurrency] = useState(getUserCurrencyCode());
   const [helperFeeEach, setHelperFeeEach] = useState(0);
   const [helperCurrency, setHelperCurrency] = useState(getUserCurrencyCode());
+
+  useEffect(() => {
+    onCurrencyDetected(() => {
+      const detected = getUserCurrencyCode();
+      setPriceCurrency(detected);
+      setHelperCurrency(detected);
+    });
+  }, []);
   const [isCalculating, setIsCalculating] = useState(false);
 
   const [guestMoveId, setGuestMoveId] = useState<number | null>(null);
