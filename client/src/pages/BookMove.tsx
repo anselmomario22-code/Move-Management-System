@@ -16,7 +16,7 @@ import { DateInput } from "@/components/DateInput";
 import { formatDate } from "@/lib/date-format";
 import { GoogleMap, DirectionsRenderer } from "@react-google-maps/api";
 import { useGoogleMaps } from "@/hooks/use-google-maps";
-import { ArrowLeft, ArrowDown, ArrowRight, MapPin, Calendar as CalendarIcon, Package, Bike, Car, Truck, Check, Loader2, LogIn, CreditCard, QrCode, Copy, CheckCircle2, Mail, Lock, Eye, EyeOff, LayoutDashboard, CircleDot, Flag, Smartphone, Wallet, FileText, Ruler, Weight, Sparkles, Navigation, Clock, Camera, ImagePlus, X, User, AlertTriangle, Banknote, Building2, Globe, AlertCircle, ChevronDown } from "lucide-react";
+import { ArrowLeft, ArrowDown, ArrowRight, MapPin, Calendar as CalendarIcon, Package, Bike, Car, Truck, Check, Loader2, LogIn, CreditCard, QrCode, Copy, CheckCircle2, Mail, Lock, Eye, EyeOff, LayoutDashboard, CircleDot, Flag, Smartphone, Wallet, FileText, Ruler, Weight, Sparkles, Navigation, Clock, Camera, ImagePlus, X, User, AlertTriangle, Banknote, Building2, Globe, AlertCircle, ChevronDown, ShieldCheck } from "lucide-react";
 import { SiApplepay, SiGooglepay } from "react-icons/si";
 import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, AlertDialogDescription, AlertDialogFooter, AlertDialogAction, AlertDialogCancel } from "@/components/ui/alert-dialog";
 import { z } from "zod";
@@ -1936,57 +1936,64 @@ export default function BookMove() {
                       )}
                     />
 
-                    <div className="p-4 bg-muted/50 rounded-xl space-y-3">
-                        <div className="flex items-center gap-3">
-                          <Checkbox
-                            data-testid="checkbox-insurance"
-                            checked={wantsInsurance}
-                            onCheckedChange={(checked) => {
-                              setWantsInsurance(!!checked);
-                              if (!checked) setInvoiceValue(undefined);
-                            }}
-                          />
-                          <div className="flex-1">
-                            <Label className="!mt-0 cursor-pointer font-medium">{t("booking.cargoInsurance")}</Label>
-                            <p className="text-sm text-muted-foreground">{t("booking.cargoInsuranceDesc")}</p>
-                          </div>
+                    <div className="border border-primary/20 rounded-xl overflow-hidden" data-testid="section-cargo-insurance">
+                      <div
+                        className={`flex items-center gap-3 p-4 cursor-pointer transition-colors ${wantsInsurance ? "bg-primary/10" : "bg-muted/30 hover:bg-muted/50"}`}
+                        onClick={() => {
+                          setWantsInsurance(!wantsInsurance);
+                          if (wantsInsurance) setInvoiceValue(undefined);
+                        }}
+                      >
+                        <Checkbox
+                          data-testid="checkbox-insurance"
+                          checked={wantsInsurance}
+                          onCheckedChange={(checked) => {
+                            setWantsInsurance(!!checked);
+                            if (!checked) setInvoiceValue(undefined);
+                          }}
+                        />
+                        <ShieldCheck className={`w-5 h-5 ${wantsInsurance ? "text-primary" : "text-muted-foreground"}`} />
+                        <div className="flex-1">
+                          <Label className="!mt-0 cursor-pointer font-medium text-base">{t("booking.cargoInsurance")}</Label>
+                          <p className="text-sm text-muted-foreground">{t("booking.cargoInsuranceDesc")}</p>
                         </div>
-                        {wantsInsurance && (
-                          <div className="space-y-3 pt-2 border-t border-border/50">
-                            <div>
-                              <Label className="text-sm font-medium">{t("booking.invoiceValue")}</Label>
-                              <p className="text-xs text-muted-foreground mb-2">{t("booking.invoiceValueDesc")}</p>
-                              <Input
-                                data-testid="input-invoice-value"
-                                type="number"
-                                min={0}
-                                placeholder="0"
-                                value={invoiceValue ?? ""}
-                                onChange={e => setInvoiceValue(e.target.value ? parseFloat(e.target.value) : undefined)}
-                                className="h-12"
-                              />
-                            </div>
-                            {invoiceValue && invoiceValue > 0 && insurancePercentage > 0 && (
-                              <div className="bg-background/80 rounded-lg p-3 space-y-1">
-                                <div className="flex items-center justify-between text-sm">
-                                  <span className="text-muted-foreground">{t("booking.insuranceRate")}</span>
-                                  <span className="font-medium">{insurancePercentage}%</span>
-                                </div>
-                                <div className="flex items-center justify-between text-sm">
-                                  <span className="text-muted-foreground">{t("booking.declaredValue")}</span>
-                                  <span className="font-medium">{formatCurrency(invoiceValue, priceCurrency)}</span>
-                                </div>
-                                <div className="flex items-center justify-between text-sm font-semibold">
-                                  <span>{t("booking.insuranceCost")}</span>
-                                  <span className="text-primary" data-testid="text-insurance-cost">
-                                    {formatCurrency(insuranceCost, priceCurrency)}
-                                  </span>
-                                </div>
-                              </div>
-                            )}
-                          </div>
-                        )}
                       </div>
+                      {wantsInsurance && (
+                        <div className="p-4 space-y-3 border-t border-primary/20 bg-primary/5">
+                          <div>
+                            <Label className="text-sm font-medium">{t("booking.invoiceValue")}</Label>
+                            <p className="text-xs text-muted-foreground mb-2">{t("booking.invoiceValueDesc")}</p>
+                            <Input
+                              data-testid="input-invoice-value"
+                              type="number"
+                              min={0}
+                              placeholder="0"
+                              value={invoiceValue ?? ""}
+                              onChange={e => setInvoiceValue(e.target.value ? parseFloat(e.target.value) : undefined)}
+                              className="h-12"
+                            />
+                          </div>
+                          {invoiceValue && invoiceValue > 0 && insurancePercentage > 0 && (
+                            <div className="bg-background/80 rounded-lg p-3 space-y-1">
+                              <div className="flex items-center justify-between text-sm">
+                                <span className="text-muted-foreground">{t("booking.insuranceRate")}</span>
+                                <span className="font-medium">{insurancePercentage}%</span>
+                              </div>
+                              <div className="flex items-center justify-between text-sm">
+                                <span className="text-muted-foreground">{t("booking.declaredValue")}</span>
+                                <span className="font-medium">{formatCurrency(invoiceValue, priceCurrency)}</span>
+                              </div>
+                              <div className="flex items-center justify-between text-sm font-semibold">
+                                <span>{t("booking.insuranceCost")}</span>
+                                <span className="text-primary" data-testid="text-insurance-cost">
+                                  {formatCurrency(insuranceCost, priceCurrency)}
+                                </span>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
                   </div>
                 )}
 
