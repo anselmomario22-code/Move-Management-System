@@ -1630,6 +1630,65 @@ export default function BookMove() {
                       )}
                     </div>
 
+                    <div className="border border-primary/20 rounded-xl overflow-hidden" data-testid="section-cargo-insurance">
+                      <div
+                        className={`flex items-center gap-3 p-4 cursor-pointer transition-colors ${wantsInsurance ? "bg-primary/10" : "bg-muted/30 hover:bg-muted/50"}`}
+                        onClick={() => {
+                          setWantsInsurance(!wantsInsurance);
+                          if (wantsInsurance) setInvoiceValue(undefined);
+                        }}
+                      >
+                        <Checkbox
+                          data-testid="checkbox-insurance"
+                          checked={wantsInsurance}
+                          onCheckedChange={(checked) => {
+                            setWantsInsurance(!!checked);
+                            if (!checked) setInvoiceValue(undefined);
+                          }}
+                        />
+                        <ShieldCheck className={`w-5 h-5 ${wantsInsurance ? "text-primary" : "text-muted-foreground"}`} />
+                        <div className="flex-1">
+                          <Label className="!mt-0 cursor-pointer font-medium text-base">{t("booking.cargoInsurance")}</Label>
+                          <p className="text-sm text-muted-foreground">{t("booking.cargoInsuranceDesc")}</p>
+                        </div>
+                      </div>
+                      {wantsInsurance && (
+                        <div className="p-4 space-y-3 border-t border-primary/20 bg-primary/5">
+                          <div>
+                            <Label className="text-sm font-medium">{t("booking.invoiceValue")}</Label>
+                            <p className="text-xs text-muted-foreground mb-2">{t("booking.invoiceValueDesc")}</p>
+                            <Input
+                              data-testid="input-invoice-value"
+                              type="number"
+                              min={0}
+                              placeholder="0"
+                              value={invoiceValue ?? ""}
+                              onChange={e => setInvoiceValue(e.target.value ? parseFloat(e.target.value) : undefined)}
+                              className="h-12"
+                            />
+                          </div>
+                          {invoiceValue && invoiceValue > 0 && insurancePercentage > 0 && (
+                            <div className="bg-background/80 rounded-lg p-3 space-y-1">
+                              <div className="flex items-center justify-between text-sm">
+                                <span className="text-muted-foreground">{t("booking.insuranceRate")}</span>
+                                <span className="font-medium">{insurancePercentage}%</span>
+                              </div>
+                              <div className="flex items-center justify-between text-sm">
+                                <span className="text-muted-foreground">{t("booking.declaredValue")}</span>
+                                <span className="font-medium">{formatCurrency(invoiceValue, priceCurrency)}</span>
+                              </div>
+                              <div className="flex items-center justify-between text-sm font-semibold">
+                                <span>{t("booking.insuranceCost")}</span>
+                                <span className="text-primary" data-testid="text-insurance-cost">
+                                  {formatCurrency(insuranceCost, priceCurrency)}
+                                </span>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+
                     <FormField
                       control={form.control}
                       name="description"
@@ -1935,65 +1994,6 @@ export default function BookMove() {
                         </FormItem>
                       )}
                     />
-
-                    <div className="border border-primary/20 rounded-xl overflow-hidden" data-testid="section-cargo-insurance">
-                      <div
-                        className={`flex items-center gap-3 p-4 cursor-pointer transition-colors ${wantsInsurance ? "bg-primary/10" : "bg-muted/30 hover:bg-muted/50"}`}
-                        onClick={() => {
-                          setWantsInsurance(!wantsInsurance);
-                          if (wantsInsurance) setInvoiceValue(undefined);
-                        }}
-                      >
-                        <Checkbox
-                          data-testid="checkbox-insurance"
-                          checked={wantsInsurance}
-                          onCheckedChange={(checked) => {
-                            setWantsInsurance(!!checked);
-                            if (!checked) setInvoiceValue(undefined);
-                          }}
-                        />
-                        <ShieldCheck className={`w-5 h-5 ${wantsInsurance ? "text-primary" : "text-muted-foreground"}`} />
-                        <div className="flex-1">
-                          <Label className="!mt-0 cursor-pointer font-medium text-base">{t("booking.cargoInsurance")}</Label>
-                          <p className="text-sm text-muted-foreground">{t("booking.cargoInsuranceDesc")}</p>
-                        </div>
-                      </div>
-                      {wantsInsurance && (
-                        <div className="p-4 space-y-3 border-t border-primary/20 bg-primary/5">
-                          <div>
-                            <Label className="text-sm font-medium">{t("booking.invoiceValue")}</Label>
-                            <p className="text-xs text-muted-foreground mb-2">{t("booking.invoiceValueDesc")}</p>
-                            <Input
-                              data-testid="input-invoice-value"
-                              type="number"
-                              min={0}
-                              placeholder="0"
-                              value={invoiceValue ?? ""}
-                              onChange={e => setInvoiceValue(e.target.value ? parseFloat(e.target.value) : undefined)}
-                              className="h-12"
-                            />
-                          </div>
-                          {invoiceValue && invoiceValue > 0 && insurancePercentage > 0 && (
-                            <div className="bg-background/80 rounded-lg p-3 space-y-1">
-                              <div className="flex items-center justify-between text-sm">
-                                <span className="text-muted-foreground">{t("booking.insuranceRate")}</span>
-                                <span className="font-medium">{insurancePercentage}%</span>
-                              </div>
-                              <div className="flex items-center justify-between text-sm">
-                                <span className="text-muted-foreground">{t("booking.declaredValue")}</span>
-                                <span className="font-medium">{formatCurrency(invoiceValue, priceCurrency)}</span>
-                              </div>
-                              <div className="flex items-center justify-between text-sm font-semibold">
-                                <span>{t("booking.insuranceCost")}</span>
-                                <span className="text-primary" data-testid="text-insurance-cost">
-                                  {formatCurrency(insuranceCost, priceCurrency)}
-                                </span>
-                              </div>
-                            </div>
-                          )}
-                        </div>
-                      )}
-                    </div>
                   </div>
                 )}
 
